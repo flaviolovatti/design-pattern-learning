@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Command</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<style>
+/* Específico desta página: editor do simulador e pilhas de undo/redo. */
+.editor { font-family: var(--font-mono); font-size: 0.95rem; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-height: 3.2em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); vertical-align: text-bottom; margin-left: 1px; }
+.editor .empty { color: var(--muted); font-style: italic; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row input[type="text"], .row input[type="number"] { font: 0.88rem var(--font-mono); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); min-width: 0; }
+.row input[type="text"] { flex: 1 1 140px; }
+.row input[type="number"] { width: 5.5em; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+.stack { display: flex; flex-direction: column; gap: 4px; min-height: 2em; }
+.chip { font-family: var(--font-mono); font-size: 0.76rem; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); overflow-wrap: anywhere; }
+.chip.top { border-color: var(--accent); background: var(--accent-soft); }
+.chip.snap { color: var(--muted); }
+.stack .empty { font-size: 0.8rem; color: var(--muted); font-style: italic; }
+.stacks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.meter { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.bar { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.bar i.bad { background: var(--bad); }
+.wire { font-family: var(--font-mono); font-size: 0.76rem; display: flex; flex-direction: column; gap: 3px; color: var(--muted); max-height: 11em; overflow-y: auto; }
+.wire b { color: var(--fg); font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html" aria-current="page">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">04 · Comportamental · GoF</span>
+  <h1>Command</h1>
+  <p class="lede">Transformar uma operação em objeto. Com isso ela pode ser executada depois, desfeita, refeita,
+    agrupada com outras, enfileirada ou gravada num log. O exemplo é um editor de texto com undo e redo,
+    agrupamento de digitação e "substituir tudo" desfeito com um único Ctrl+Z.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Um editor de verdade, com as pilhas à mostra</h2>
+  <p class="hint">A semântica é a mesma do Java: um comando novo esvazia o redo, e a digitação contínua é agrupada até um espaço. Troque para "antes" para ver quanto custa o undo por cópia do documento inteiro.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação (trocar reinicia o documento)</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: snapshots</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: comandos</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Agrupar digitação (mergeWith)</span>
+        <div class="seg" role="group" aria-label="Agrupar digitação">
+          <button type="button" data-merge="on" aria-pressed="true">ligado</button>
+          <button type="button" data-merge="off" aria-pressed="false">desligado</button>
+        </div>
+      </div>
+    </div>
+    <div class="editor" id="ed" aria-live="polite"></div>
+    <div class="row">
+      <input type="text" id="typeIn" value="Olá mundo" aria-label="Texto a digitar">
+      <button type="button" id="bType">digitar (tecla a tecla)</button>
+      <button type="button" id="bPaste">colar 2.000 caracteres</button>
+    </div>
+    <div class="row">
+      <input type="number" id="delN" value="4" min="1" aria-label="Quantos caracteres apagar">
+      <button type="button" id="bDel">apagar N do fim</button>
+      <input type="text" id="findIn" value="o" aria-label="Procurar" style="flex:0 1 7em">
+      <span class="hint">→</span>
+      <input type="text" id="replIn" value="0" aria-label="Substituir por" style="flex:0 1 7em">
+      <button type="button" id="bRepl">substituir tudo</button>
+    </div>
+    <div class="row">
+      <button type="button" class="solid" id="bUndo">↶ undo</button>
+      <button type="button" id="bRedo">↷ redo</button>
+      <button type="button" id="bReset">limpar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pilhas do History <span id="implname"></span></h3>
+        <div class="stacks">
+          <div><span class="group-label">undo (topo primeiro)</span><div class="stack" id="undoS"></div></div>
+          <div><span class="group-label">redo</span><div class="stack" id="redoS"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Memória guardada para desfazer <span>caracteres</span></h3>
+        <div class="meter">
+          <div>snapshots (antes): <b id="mBefore">0</b></div>
+          <div class="bar"><i id="barB" class="bad"></i></div>
+          <div>deltas (comandos): <b id="mAfter">0</b></div>
+          <div class="bar"><i id="barA"></i></div>
+          <div class="hint" id="mNote"></div>
+        </div>
+        <h3>Log serializado <span>pacote modern</span></h3>
+        <div class="wire" id="wire"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o botão mexe direto no documento</h2>
+  <p>A toolbar, o atalho e o menu chamam <code>doc.insert</code> e <code>doc.delete</code>. A operação não existe como coisa: acontece e some.
+    Para ter undo, a saída foi guardar uma cópia inteira do texto antes de cada alteração.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">command/before/Editor.java</span>
+<pre><span class="k">public void</span> type(String s) {
+<span class="bad">  saveSnapshot();              <span class="c">// cópia do documento inteiro</span></span>
+  doc.insert(doc.length(), s);
+}
+
+<span class="k">public void</span> undo() {
+  <span class="k">if</span> (snapshots.isEmpty()) <span class="k">return</span>;
+  String previous = snapshots.pop();
+  doc.delete(0, doc.length());
+  doc.insert(0, previous);
+}
+<span class="c">// redo? macro? "desfazer a palavra"? não há o que repetir</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1 da demo</span>
+<pre>documento de 10 KB + 1.000 teclas
+Documento: 11.000 caracteres.
+<span class="bad">Guardado só para undo: 10.499.500 caracteres (~10 MB)</span>
+
+com comandos (cenário 2):
+<span class="hl">Guardado para undo: 11.000 caracteres (só os deltas)</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Memória proporcional a tamanho × teclas</h3><p>Cada tecla guarda o documento inteiro. Num texto de 10 KB, mil teclas viram quase mil vezes o documento. Os comandos guardam só o que mudou.</p></div>
+    <div class="note bad"><h3>Sem redo, sem macro, sem rótulo</h3><p>Como a operação não é um objeto, não dá para repetir, agrupar três alterações numa ou mostrar "Desfazer digitação" no menu.</p></div>
+    <div class="note bad"><h3>Lógica duplicada nos gatilhos</h3><p>Toolbar, atalho e menu precisam lembrar de chamar <code>saveSnapshot()</code> antes de mexer. Basta um esquecer para aquela ação não ter undo.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Cliente, invocador, comando e receptor</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: o cliente cria comandos e os entrega ao History, que guarda a interface Command; InsertText, DeleteText e MacroCommand implementam Command e alteram o Document</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <!-- Cliente -->
+        <rect x="20" y="40" width="180" height="84" rx="8" class="box-soft"/>
+        <text x="110" y="62" text-anchor="middle" class="t-stereo">cliente</text>
+        <text x="110" y="82" text-anchor="middle" class="t-title">Toolbar / atalho</text>
+        <text x="110" y="104" text-anchor="middle" class="t-small">cria o comando certo</text>
+        <!-- Invoker -->
+        <rect x="260" y="30" width="230" height="122" rx="8" class="box"/>
+        <text x="375" y="52" text-anchor="middle" class="t-stereo">invocador</text>
+        <text x="375" y="70" text-anchor="middle" class="t-title">History</text>
+        <line x1="260" y1="80" x2="490" y2="80" class="divider"/>
+        <text x="272" y="100" class="t-mono">- undo, redo: Deque&lt;Command&gt;</text>
+        <text x="272" y="120" class="t-mono">+ execute(c) / undo() / redo()</text>
+        <text x="272" y="140" class="t-mono">+ seal()</text>
+        <path d="M200 82 H258" class="edge" marker-end="url(#arr)"/>
+        <text x="229" y="74" text-anchor="middle" class="t-small">execute</text>
+        <!-- Interface -->
+        <rect x="560" y="30" width="230" height="122" rx="8" class="box-accent"/>
+        <text x="675" y="52" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="675" y="70" text-anchor="middle" class="t-title">Command</text>
+        <line x1="560" y1="80" x2="790" y2="80" class="divider"/>
+        <text x="572" y="100" class="t-mono">+ execute() / undo()</text>
+        <text x="572" y="120" class="t-mono">+ label(): String</text>
+        <text x="572" y="140" class="t-mono">+ mergeWith(next) = null</text>
+        <path d="M490 92 H558" class="edge" marker-end="url(#arr)"/>
+        <text x="524" y="84" text-anchor="middle" class="t-small">guarda *</text>
+        <!-- Concretas -->
+        <rect x="430" y="240" width="140" height="62" rx="8" class="box"/>
+        <text x="500" y="264" text-anchor="middle" class="t-title">InsertText</text>
+        <text x="500" y="284" text-anchor="middle" class="t-small">pos, text</text>
+        <rect x="600" y="240" width="140" height="62" rx="8" class="box"/>
+        <text x="670" y="264" text-anchor="middle" class="t-title">DeleteText</text>
+        <text x="670" y="284" text-anchor="middle" class="t-small">pos, len, removed</text>
+        <rect x="770" y="240" width="120" height="62" rx="8" class="box-ok"/>
+        <text x="830" y="264" text-anchor="middle" class="t-title">MacroCommand</text>
+        <text x="830" y="284" text-anchor="middle" class="t-ok">steps: List</text>
+        <path d="M500 240 V205 H830 V240" class="edge"/>
+        <path d="M670 240 V205" class="edge"/>
+        <path d="M675 205 V154" class="edge" marker-end="url(#tri)"/>
+        <path d="M890 270 C 905 200, 860 160, 792 120" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="862" y="196" text-anchor="end" class="t-small">contém Commands</text>
+        <!-- Receiver -->
+        <rect x="60" y="250" width="240" height="104" rx="8" class="box"/>
+        <text x="180" y="272" text-anchor="middle" class="t-stereo">receptor</text>
+        <text x="180" y="290" text-anchor="middle" class="t-title">Document</text>
+        <line x1="60" y1="300" x2="300" y2="300" class="divider"/>
+        <text x="72" y="320" class="t-mono">+ insert(pos, s)</text>
+        <text x="72" y="340" class="t-mono">+ delete(pos, len): String</text>
+        <path d="M430 285 H302" class="edge" marker-end="url(#arr)"/>
+        <path d="M600 296 C 520 360, 380 350, 302 330" class="edge" marker-end="url(#arr)"/>
+        <text x="370" y="276" text-anchor="middle" class="t-small">altera</text>
+        <text x="450" y="385" text-anchor="middle" class="t-small">O History não sabe o que um comando faz. O Document não sabe que existe undo.</text>
+      </svg>
+    </div>
+    <figcaption>Os quatro papéis: o <b>cliente</b> cria o comando, o <b>invocador</b> (<code>History</code>) executa e guarda, o <b>comando</b> sabe se executar e se desfazer, o <b>receptor</b> (<code>Document</code>) faz o trabalho de verdade. <code>MacroCommand</code> é um Composite: um comando feito de comandos.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Execute, undo e redo entre as duas pilhas</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: execute aplica o comando e o empilha no undo, limpando o redo; undo desempilha, desfaz e empilha no redo; redo faz o caminho inverso</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="30" y="16" width="120" height="34" rx="6" class="box-soft"/><text x="90" y="38" text-anchor="middle" class="t-title">Toolbar</text>
+        <rect x="220" y="16" width="140" height="34" rx="6" class="box"/><text x="290" y="38" text-anchor="middle" class="t-title">History</text>
+        <rect x="430" y="16" width="160" height="34" rx="6" class="box-accent"/><text x="510" y="38" text-anchor="middle" class="t-title">cmd: InsertText</text>
+        <rect x="670" y="16" width="160" height="34" rx="6" class="box"/><text x="750" y="38" text-anchor="middle" class="t-title">Document</text>
+        <line x1="90" y1="50" x2="90" y2="345" class="life"/><line x1="290" y1="50" x2="290" y2="345" class="life"/>
+        <line x1="510" y1="50" x2="510" y2="345" class="life"/><line x1="750" y1="50" x2="750" y2="345" class="life"/>
+        <!-- execute -->
+        <text x="20" y="78" class="t-accent">EXECUTE</text>
+        <path d="M90 92 H282" class="edge" marker-end="url(#a2)"/><text x="186" y="86" text-anchor="middle" class="t-mono">execute(cmd)</text>
+        <path d="M298 108 H502" class="edge" marker-end="url(#a2)"/><text x="400" y="102" text-anchor="middle" class="t-mono">execute()</text>
+        <path d="M518 124 H742" class="edge" marker-end="url(#a2)"/><text x="630" y="118" text-anchor="middle" class="t-mono">insert(pos, text)</text>
+        <text x="300" y="146" class="t-small">redo.clear() · merge com o topo? senão undo.push(cmd)</text>
+        <line x1="20" y1="160" x2="880" y2="160" class="divider"/>
+        <!-- undo -->
+        <text x="20" y="184" class="t-accent">UNDO</text>
+        <path d="M90 198 H282" class="edge" marker-end="url(#a2)"/><text x="186" y="192" text-anchor="middle" class="t-mono">undo()</text>
+        <path d="M298 214 H502" class="edge" marker-end="url(#a2)"/><text x="400" y="208" text-anchor="middle" class="t-mono">undo.poll().undo()</text>
+        <path d="M518 230 H742" class="edge" marker-end="url(#a2)"/><text x="630" y="224" text-anchor="middle" class="t-mono">delete(pos, text.length())</text>
+        <text x="300" y="252" class="t-small">redo.push(cmd)</text>
+        <line x1="20" y1="266" x2="880" y2="266" class="divider"/>
+        <!-- redo -->
+        <text x="20" y="290" class="t-accent">REDO</text>
+        <path d="M90 304 H282" class="edge" marker-end="url(#a2)"/><text x="186" y="298" text-anchor="middle" class="t-mono">redo()</text>
+        <path d="M298 320 H502" class="edge" marker-end="url(#a2)"/><text x="400" y="314" text-anchor="middle" class="t-mono">redo.poll().execute()</text>
+        <path d="M518 336 H742" class="edge" marker-end="url(#a2)"/><text x="630" y="330" text-anchor="middle" class="t-mono">insert(pos, text)</text>
+        <text x="770" y="352" class="t-small">undo.push(cmd)</text>
+      </svg>
+    </div>
+    <figcaption>O mesmo objeto atravessa as duas pilhas. Como ele guarda o próprio delta (<code>pos</code> e <code>text</code>, ou o <code>removed</code> de um delete), desfazer e refazer são operações locais, sem tocar no resto do documento.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A operação vira objeto</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">command/after/Command.java</span>
+<pre><span class="k">public interface</span> Command {
+  <span class="k">void</span> execute();
+  <span class="k">void</span> undo();
+  String label();
+  <span class="k">default</span> Command mergeWith(Command next) { <span class="k">return null</span>; }
+}</pre>
+      <span class="file-tag">command/after/DeleteText.java</span>
+<pre><span class="k">public void</span> execute() { removed = doc.delete(pos, len); }
+<span class="hl"><span class="k">public void</span> undo()    { doc.insert(pos, removed); }  <span class="c">// lembra o que apagou</span></span></pre>
+      <span class="file-tag">command/after/InsertText.java</span>
+<pre><span class="k">public</span> Command mergeWith(Command next) {
+  <span class="k">if</span> (next <span class="k">instanceof</span> InsertText n
+      && n.pos == pos + text.length()   <span class="c">// contínuo</span>
+      && !text.endsWith(" ")) {         <span class="c">// para na palavra</span>
+    <span class="k">return new</span> InsertText(doc, pos, text + n.text);
+  }
+  <span class="k">return null</span>;
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">command/after/History.java</span>
+<pre><span class="k">public void</span> execute(Command c) {
+  c.execute();
+<span class="hl">  redo.clear();   <span class="c">// ação nova invalida o futuro desfeito</span></span>
+  Command top = undo.peek();
+  Command merged = !sealed && top != <span class="k">null</span> ? top.mergeWith(c) : <span class="k">null</span>;
+  sealed = <span class="k">false</span>;
+  <span class="k">if</span> (merged != <span class="k">null</span>) { undo.pop(); undo.push(merged); }
+  <span class="k">else</span> { undo.push(c); <span class="k">if</span> (undo.size() > limit) undo.removeLast(); }
+}
+
+<span class="k">public boolean</span> undo() {
+  Command c = undo.poll();
+  <span class="k">if</span> (c == <span class="k">null</span>) <span class="k">return false</span>;
+  c.undo(); redo.push(c); <span class="k">return true</span>;
+}</pre>
+      <span class="file-tag">command/after/MacroCommand.java</span>
+<pre><span class="k">public void</span> undo() {   <span class="c">// ordem inversa</span>
+  <span class="k">for</span> (<span class="k">int</span> i = steps.size() - 1; i >= 0; i--) steps.get(i).undo();
+}</pre>
+    </div>
+  </div>
+  <p>Na demo, "Olá mundo" digitado tecla a tecla vira duas entradas na pilha: <code>Digitar "Olá "</code> e <code>Digitar "mundo"</code>.
+    "Substituir gato por cão" em <code>"gato preto, gato branco, gato"</code> vira um <code>MacroCommand</code> de 6 passos (um delete e um insert por ocorrência,
+    montados da direita para a esquerda para que as posições não se desloquem) e volta inteiro com um undo.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Comando como dado: records selados e um log</h2>
+  <p>O comando-objeto do GoF guarda uma referência ao documento. Se ele for só dado, sem referência a nada,
+    pode ser serializado, mandado pela rede e reaplicado em outra máquina. O inverso vira uma função pura, e o <code>switch</code> exaustivo garante que um tipo novo de edição não compila sem o seu inverso.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">command/modern/Edit.java</span>
+<pre><span class="k">public sealed interface</span> Edit {
+  <span class="k">record</span> Insert(<span class="k">int</span> pos, String text)    <span class="k">implements</span> Edit { }
+  <span class="k">record</span> Delete(<span class="k">int</span> pos, String removed) <span class="k">implements</span> Edit { }
+
+  <span class="k">static</span> Edit inverse(Edit e) {
+    <span class="k">return switch</span> (e) {
+      <span class="k">case</span> Insert(<span class="k">int</span> pos, String text)    -> <span class="k">new</span> Delete(pos, text);
+      <span class="k">case</span> Delete(<span class="k">int</span> pos, String removed) -> <span class="k">new</span> Insert(pos, removed);
+    };
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">command/modern/Editor.java</span>
+<pre><span class="k">case</span> Edit.Delete(<span class="k">int</span> pos, String removed) -> {
+<span class="hl">  <span class="k">if</span> (!text.startsWith(removed, pos))</span>
+<span class="hl">    <span class="k">throw new</span> IllegalStateException("conflito: o texto mudou");</span>
+  <span class="k">yield</span> text.substring(0, pos) + text.substring(pos + removed.length());
+}</pre>
+      <span class="file-tag">saída do cenário 5</span>
+<pre>log serializado: [I|0|Olá mundo, I|9|!]
+outra máquina reaplica o log: "Olá mundo!"  iguais? true
+aplicar Delete(0, "Oi") em "Olá mundo": conflito: o texto mudou</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>Ganha</th><th>Perde</th></tr></thead>
+      <tbody>
+        <tr><td>Objeto com receptor (after)</td><td>Encapsula tudo: quem invoca só chama <code>execute()</code>. Fácil de criar comandos com dependências.</td><td>Não serializa; o estado do undo (<code>removed</code>) só existe depois de executar.</td></tr>
+        <tr class="us"><td>Dado puro (modern)</td><td>Log, replay, rede, testes sem mock. O <code>Delete</code> carrega o texto apagado e detecta conflito.</td><td>A lógica de aplicar fica num lugar central (<code>Editor.apply</code>), longe de cada tipo.</td></tr>
+        <tr><td><code>Runnable</code> / lambda</td><td>Comando sem undo em uma linha: fila, agendamento, retry.</td><td>Sem undo, sem rótulo, sem merge.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Daqui para edição colaborativa é um passo: dois usuários geram <code>Edit</code>s concorrentes, e as posições precisam ser transformadas uma contra a outra (Operational Transformation) ou trocadas por identificadores estáveis (CRDT). É o assunto do 52 do caderno de system design. E um log de comandos aplicados, gravado como fonte da verdade, é a ideia de event sourcing (o 16 de lá).</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Efeitos externos não se desfazem</h3><p>Um comando que mandou e-mail ou cobrou cartão não tem <code>undo()</code> de verdade. O que existe é uma <em>compensação</em> (outro e-mail, um estorno). Em sistemas distribuídos isso vira Saga (15 do caderno de system design).</p></div>
+    <div class="note warn"><h3>Undo que depende do estado atual</h3><p>Um <code>undo()</code> que só funciona se o documento estiver exatamente como depois do <code>execute()</code> quebra se alguém mexer no meio. Por isso o <code>Delete</code> moderno carrega o texto e confere antes de apagar.</p></div>
+    <div class="note warn"><h3>Histórico sem limite</h3><p>Mesmo com deltas, uma sessão longa acumula. O <code>History</code> descarta o mais antigo acima de <code>limit</code>; editores reais também fecham grupos por tempo e por movimento do cursor (<code>seal()</code>).</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Você precisa de pelo menos um entre: desfazer, repetir, enfileirar, agendar, registrar ou mandar a operação para outro lugar. Se só precisa chamar um método, chame o método.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Command e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Command</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Command</td><td>Uma <em>ação a executar</em>, com tudo que precisa para isso e, opcionalmente, para se desfazer.</td></tr>
+        <tr><td>Memento</td><td>A alternativa ao delta: guardar o <em>estado</em> antes da ação. É o que o "antes" faz, e combina com Command quando calcular o inverso é difícil (ex.: filtro numa imagem).</td></tr>
+        <tr><td><a href="01-strategy.html">Strategy</a></td><td>Também é um objeto com um método, mas é um <em>jeito de calcular</em> injetado num contexto, não uma ação com identidade, histórico e undo.</td></tr>
+        <tr><td>Chain of Responsibility</td><td>Decide <em>quem</em> trata um pedido. Muitas vezes o pedido que percorre a cadeia é um comando.</td></tr>
+        <tr><td>Composite</td><td><code>MacroCommand</code>: comandos feitos de comandos, tratados como um só.</td></tr>
+        <tr><td>Evento (<a href="02-observer.html">Observer</a>)</td><td>Comando é intenção, no imperativo (<code>PagarPedido</code>), e pode ser recusado. Evento é fato, no passado (<code>PedidoPago</code>), e não se recusa. No CQRS, um command bus entrega cada comando a <em>um</em> handler; um evento vai para <em>todos</em> os interessados.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Command fora do editor de texto</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Comando</th><th>O que ganha</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Runnable</code>, <code>Callable</code> em <code>ExecutorService</code></td><td>Fila, agendamento (<code>ScheduledExecutorService</code>), execução em outra thread</td></tr>
+        <tr><td>JDK</td><td><code>javax.swing.Action</code>, <code>UndoManager</code> + <code>UndoableEdit</code></td><td>O mesmo comando no botão, no menu e no atalho; undo com merge (<code>addEdit</code>)</td></tr>
+        <tr><td>IDEs</td><td>Command palette do IntelliJ (<code>AnAction</code>) e do VS Code</td><td>Toda ação tem id, rótulo e atalho configurável</td></tr>
+        <tr><td>Front-end</td><td>Actions do Redux</td><td>Comando como dado: log, replay, time-travel debugging</td></tr>
+        <tr><td>Git</td><td>Cada commit</td><td><code>revert</code> é aplicar o inverso; <code>cherry-pick</code> é reaplicar em outro lugar</td></tr>
+        <tr><td>Bancos de dados</td><td>Registros do WAL / redo log</td><td>Recuperação após crash reaplicando o log (88 do caderno de system design)</td></tr>
+        <tr><td>Back-end</td><td>Jobs em fila, command bus (Axon, MediatR)</td><td>Retry, idempotência, auditoria de quem pediu o quê</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Como você implementaria undo e redo?</summary><p>Duas pilhas de comandos. Executar empilha no undo e esvazia o redo. Undo desempilha, chama <code>undo()</code> e empilha no redo. Redo faz o inverso. Os detalhes que mostram experiência: por que o redo é esvaziado (o futuro desfeito deixou de ser válido), limite de histórico e agrupamento de digitação.</p></details>
+    <details><summary>Delta ou snapshot?</summary><p>Delta (Command) quando o inverso é barato de calcular: inserir e apagar texto. Snapshot (Memento) quando o inverso é difícil ou impossível: aplicar um filtro com perda numa imagem. Muitos editores misturam: deltas com um snapshot a cada N comandos, para não reaplicar tudo desde o início.</p></details>
+    <details><summary>Como desfazer uma operação que chamou um serviço externo?</summary><p>Não se desfaz; compensa-se. O comando registra o que fez (ex.: id do pagamento) para que a compensação (estorno) seja possível e idempotente. Em vários serviços, isso é uma Saga.</p></details>
+    <details><summary>Qual a diferença entre o Command do GoF e o command do CQRS?</summary><p>O do GoF é um objeto que se executa (tem <code>execute()</code>). O do CQRS é uma mensagem com dados, entregue por um bus a um handler que decide o que fazer, podendo recusar. É a forma "comando como dado" do pacote <code>modern</code>.</p></details>
+    <details><summary>Por que o Delete guarda o texto apagado, se bastaria a posição e o tamanho?</summary><p>Para conseguir se desfazer (reinserir exatamente o que saiu) e, na versão como dado, para conferir se o texto ainda está lá antes de apagar. Sem isso, aplicar um log fora de ordem ou numa réplica divergente apagaria a coisa errada em silêncio.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 5 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=command</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: undo por snapshot num documento de 10 KB com 1.000 teclas: 10.499.500 caracteres guardados.</li>
+    <li><b>Cenário 2</b>: <code>InsertText</code> e <code>DeleteText</code> com undo e redo; ação nova descarta o redo; os mesmos 1.000 caracteres custam 11.000 de deltas.</li>
+    <li><b>Cenário 3</b>: 9 teclas viram duas entradas na pilha (<code>"Olá "</code> e <code>"mundo"</code>) graças a <code>mergeWith</code>.</li>
+    <li><b>Cenário 4</b>: "substituir tudo" como <code>MacroCommand</code> de 6 passos, desfeito com um undo.</li>
+    <li><b>Cenário 5</b>: edições como records selados, log serializado, réplica que reaplica o log e detecção de conflito.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/command</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LIMIT = 100;
+  let impl = "after", mergeOn = true;
+  let doc = "";
+  let undo = [], redo = [], sealed = false;   // depois: comandos (topo = fim do array)
+  let snaps = [];                            // antes: snapshots
+
+  // ---- comandos (mesma semântica do pacote after) ----
+  const ins = (pos, text) => ({ t: "ins", pos, text });
+  const del = (pos, len) => ({ t: "del", pos, len, removed: null });
+  const macro = (label, steps) => ({ t: "macro", label, steps });
+  function exec(c) {
+    if (c.t === "ins") doc = doc.slice(0, c.pos) + c.text + doc.slice(c.pos);
+    else if (c.t === "del") { c.removed = doc.substr(c.pos, c.len); doc = doc.slice(0, c.pos) + doc.slice(c.pos + c.len); }
+    else c.steps.forEach(exec);
+  }
+  function unexec(c) {
+    if (c.t === "ins") doc = doc.slice(0, c.pos) + doc.slice(c.pos + c.text.length);
+    else if (c.t === "del") doc = doc.slice(0, c.pos) + c.removed + doc.slice(c.pos);
+    else for (let i = c.steps.length - 1; i >= 0; i--) unexec(c.steps[i]);
+  }
+  const short = s => s.length > 24 ? s.slice(0, 21) + "…" : s;
+  function label(c) {
+    if (c.t === "ins") return 'Digitar "' + short(c.text) + '"';
+    if (c.t === "del") return "Apagar " + c.len + " caractere(s)";
+    return c.label + " (" + c.steps.length + " passos)";
+  }
+  function mergeWith(top, c) {
+    if (top.t === "ins" && c.t === "ins" && c.pos === top.pos + top.text.length && !top.text.endsWith(" ")) return ins(top.pos, top.text + c.text);
+    return null;
+  }
+  function execute(c) {
+    exec(c);
+    redo = [];
+    const top = undo[undo.length - 1];
+    const merged = mergeOn && !sealed && top ? mergeWith(top, c) : null;
+    sealed = false;
+    if (merged) undo[undo.length - 1] = merged;
+    else { undo.push(c); if (undo.length > LIMIT) undo.shift(); }
+  }
+  const deltaSize = c => c.t === "ins" ? c.text.length : c.t === "del" ? (c.removed || "").length : c.steps.reduce((a, s) => a + deltaSize(s), 0);
+
+  // ---- antes: snapshot do documento inteiro a cada alteração ----
+  function snapshot() { snaps.push(doc); if (snaps.length > LIMIT * 100) snaps.shift(); }
+
+  // ---- ações ----
+  function typeText(s) {
+    for (const ch of s) {
+      if (impl === "after") execute(ins(doc.length, ch));
+      else { snapshot(); doc += ch; }
+    }
+  }
+  function paste(s) {
+    if (impl === "after") execute(ins(doc.length, s)); else { snapshot(); doc += s; }
+  }
+  function deleteEnd(n) {
+    n = Math.min(n, doc.length);
+    if (n <= 0) return;
+    if (impl === "after") { sealed = true; execute(del(doc.length - n, n)); }
+    else { snapshot(); doc = doc.slice(0, doc.length - n); }
+  }
+  function replaceAll(find, repl) {
+    if (!find) return;
+    const pos = [];
+    for (let i = doc.indexOf(find); i >= 0; i = doc.indexOf(find, i + find.length)) pos.push(i);
+    if (!pos.length) return;
+    if (impl === "after") {
+      const steps = [];
+      for (let i = pos.length - 1; i >= 0; i--) { steps.push(del(pos[i], find.length)); steps.push(ins(pos[i], repl)); }
+      sealed = true;
+      execute(macro('Substituir "' + short(find) + '" por "' + short(repl) + '"', steps));
+      sealed = true;
+    } else { snapshot(); doc = doc.split(find).join(repl); }
+  }
+  function doUndo() {
+    if (impl === "after") { const c = undo.pop(); if (!c) return; unexec(c); redo.push(c); }
+    else { if (!snaps.length) return; doc = snaps.pop(); }
+  }
+  function doRedo() {
+    if (impl !== "after") return;
+    const c = redo.pop(); if (!c) return; exec(c); undo.push(c);
+  }
+  function reset() { doc = ""; undo = []; redo = []; snaps = []; sealed = false; }
+
+  // ---- log do pacote modern: I|pos|texto e D|pos|apagado ----
+  function encode(c, out) {
+    if (c.t === "ins") out.push("I|" + c.pos + "|" + c.text);
+    else if (c.t === "del") out.push("D|" + c.pos + "|" + c.removed);
+    else c.steps.forEach(s => encode(s, out));
+  }
+
+  // ---- render ----
+  function chip(text, cls) { const d = document.createElement("div"); d.className = "chip " + (cls || ""); d.textContent = text; return d; }
+  function empty(t) { const d = document.createElement("div"); d.className = "empty"; d.textContent = t; return d; }
+  function render() {
+    const ed = $("ed");
+    ed.replaceChildren();
+    if (doc) ed.append(document.createTextNode(doc.length > 600 ? doc.slice(0, 280) + " … [" + (doc.length - 560).toLocaleString("pt-BR") + " caracteres] … " + doc.slice(-280) : doc));
+    else { const s = document.createElement("span"); s.className = "empty"; s.textContent = "documento vazio"; ed.append(s); }
+    const caret = document.createElement("span"); caret.className = "caret"; ed.append(caret);
+
+    $("implname").textContent = impl === "after" ? "comandos" : "snapshots";
+    const uS = $("undoS"), rS = $("redoS");
+    uS.replaceChildren(); rS.replaceChildren();
+    if (impl === "after") {
+      undo.slice().reverse().forEach((c, i) => uS.append(chip(label(c), i === 0 ? "top" : "")));
+      redo.slice().reverse().forEach((c, i) => rS.append(chip(label(c), i === 0 ? "top" : "")));
+      if (!undo.length) uS.append(empty("vazia"));
+      if (!redo.length) rS.append(empty("vazia"));
+    } else {
+      const show = snaps.slice(-8).reverse();
+      show.forEach((s, i) => uS.append(chip("cópia de " + s.length.toLocaleString("pt-BR") + " caracteres", "snap" + (i === 0 ? " top" : ""))));
+      if (snaps.length > 8) uS.append(empty("+ " + (snaps.length - 8).toLocaleString("pt-BR") + " cópias"));
+      if (!snaps.length) uS.append(empty("vazia"));
+      rS.append(empty("não existe: a cópia não sabe se refazer"));
+    }
+    $("bRedo").disabled = impl !== "after" || !redo.length;
+    $("bUndo").disabled = impl === "after" ? !undo.length : !snaps.length;
+
+    const memB = snaps.reduce((a, s) => a + s.length, 0);
+    const memA = undo.concat(redo).reduce((a, c) => a + deltaSize(c), 0);
+    const shownB = impl === "before" ? memB : null, shownA = impl === "after" ? memA : null;
+    $("mBefore").textContent = shownB === null ? "— (modo depois)" : shownB.toLocaleString("pt-BR");
+    $("mAfter").textContent = shownA === null ? "— (modo antes)" : shownA.toLocaleString("pt-BR");
+    const max = Math.max(memB, memA, 1);
+    $("barB").style.width = (shownB === null ? 0 : 100 * memB / max) + "%";
+    $("barA").style.width = (shownA === null ? 0 : 100 * memA / max) + "%";
+    $("mNote").textContent = impl === "before"
+      ? "Cada tecla guarda o documento inteiro. Cole 2.000 caracteres e digite algumas teclas para ver a conta crescer."
+      : "Cada comando guarda só o que mudou: o texto inserido ou o texto apagado.";
+
+    const wire = $("wire");
+    wire.replaceChildren();
+    if (impl === "after") {
+      const out = [];
+      undo.forEach(c => encode(c, out));
+      if (!out.length) wire.append(empty("log vazio"));
+      out.slice(-30).forEach(l => { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = l.slice(0, 2); d.append(b, document.createTextNode(short(l.slice(2)).replace(/\n/g, "⏎"))); wire.append(d); });
+    } else wire.append(empty("snapshots não são serializáveis como operações"));
+  }
+
+  // ---- eventos ----
+  $("bType").addEventListener("click", () => { typeText($("typeIn").value); render(); });
+  $("bPaste").addEventListener("click", () => { paste("lorem ipsum ".repeat(167).slice(0, 2000)); render(); });
+  $("bDel").addEventListener("click", () => { deleteEnd(Math.max(1, parseInt($("delN").value, 10) || 1)); render(); });
+  $("bRepl").addEventListener("click", () => { replaceAll($("findIn").value, $("replIn").value); render(); });
+  $("bUndo").addEventListener("click", () => { doUndo(); render(); });
+  $("bRedo").addEventListener("click", () => { doRedo(); render(); });
+  $("bReset").addEventListener("click", () => { reset(); render(); });
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl;
+    document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    reset(); render();
+  }));
+  document.querySelectorAll("[data-merge]").forEach(b => b.addEventListener("click", () => {
+    mergeOn = b.dataset.merge === "on";
+    document.querySelectorAll("[data-merge]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    sealed = true; render();
+  }));
+  render();
+})();
+</script>
+</html>

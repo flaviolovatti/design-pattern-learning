@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Decorator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F3EE; --surface: #FFFFFF; --fg: #221C14; --muted: #6E6355; --line: #E2DACD;
+  --accent: #B87400; --accent-soft: #F8ECD6;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EFE9DF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+    --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+  --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<style>
+/* ---------- Específico do Decorator: montador de pilha e rastro da chamada ---------- */
+.stack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.stack li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+.stack li.off { opacity: 0.55; }
+.stack li.core { background: var(--code-bg); border-style: dashed; grid-template-columns: minmax(0, 1fr); }
+.stack .nm { font-family: var(--font-mono); font-size: 0.84rem; }
+.stack .ds { font-size: 0.76rem; color: var(--muted); display: block; }
+.stack .mv { display: flex; gap: 4px; }
+.stack .mv button { padding: 2px 9px; font-size: 0.8rem; }
+.stack input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+.trace { list-style: none; margin: 0; padding: 10px 12px; font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.55; background: var(--code-bg); border-radius: 10px; min-height: 9em; max-height: 340px; overflow: auto; display: flex; flex-direction: column; }
+.trace li { white-space: pre; }
+.trace .e { color: var(--bad); }
+.trace .h { color: var(--ok); }
+.trace .n { color: var(--accent); }
+.trace .sep { color: var(--muted); border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.75rem; color: var(--muted); }
+.stat strong { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+.expr { font-family: var(--font-mono); font-size: 0.78rem; background: var(--code-bg); border-radius: 8px; padding: 8px 10px; overflow-x: auto; white-space: pre; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="03-decorator.html" aria-current="page">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="11-adapter.html">11 Adapter</a>
+    <a href="12-proxy.html">12 Proxy</a>
+    <a href="13-composite.html">13 Composite</a>
+    <a href="14-facade.html">14 Facade</a>
+    <a href="15-bridge.html">15 Bridge</a>
+    <a href="16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">03 · Estrutural · GoF</span>
+  <h1>Decorator</h1>
+  <p class="lede">Acrescentar comportamento a um objeto embrulhando-o em outro que tem a mesma interface. Cada camada faz a sua parte
+    e repassa a chamada. O exemplo é um cliente de cotação de câmbio que precisa de log, retry, cache com TTL e métrica,
+    em qualquer combinação e em qualquer ordem.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte a pilha e chame a API</h2>
+  <p class="hint">A primeira camada da lista é a mais externa. Ligue, desligue e reordene as camadas; a API falha quando você manda.
+    O tempo é simulado: cada chamada de rede custa a latência escolhida, e o relógio só anda quando você avança.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Pilhas prontas (os cenários da demo)</span>
+        <div class="seg" role="group" aria-label="Pilhas prontas">
+          <button type="button" data-preset="demo">log → cache → retry</button>
+          <button type="button" data-preset="logOut">log(retry(api))</button>
+          <button type="button" data-preset="logIn">retry(log(api))</button>
+          <button type="button" data-preset="timeOut">timing(cache(api))</button>
+          <button type="button" data-preset="timeIn">cache(timing(api))</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="lat">Latência da API <output id="lato"></output></label><input id="lat" type="range" min="5" max="400" step="5" value="40"></div>
+      <div class="control"><label for="fr">Falha aleatória <output id="fro"></output></label><input id="fr" type="range" min="0" max="90" step="5" value="0"></div>
+      <div class="control"><label for="ttl">TTL do cache <output id="ttlo"></output></label><input id="ttl" type="range" min="10" max="300" step="10" value="60"></div>
+      <div class="control"><label for="rn">Tentativas do retry <output id="rno"></output></label><input id="rn" type="range" min="1" max="5" step="1" value="3"></div>
+    </div>
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Ações</span>
+        <div class="seg">
+          <button type="button" class="solid" id="call">chamar rate("USD")</button>
+          <button type="button" id="fail2">falhar as próximas 2</button>
+          <button type="button" id="tick">avançar relógio 30 s</button>
+          <button type="button" id="reset">zerar</button>
+        </div>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pilha <span id="clock"></span></h3>
+        <ul class="stack" id="stack"></ul>
+        <div class="expr" id="expr" aria-label="Código Java equivalente"></div>
+      </div>
+      <div class="card">
+        <h3>Rastro das chamadas <span>de fora para dentro</span></h3>
+        <ol class="trace" id="trace" aria-live="polite"></ol>
+        <div class="stats">
+          <div class="stat"><span>chamadas de rede</span><strong id="sNet">0</strong></div>
+          <div class="stat"><span>cache hit / miss</span><strong id="sCache">0 / 0</strong></div>
+          <div class="stat"><span>timing (média)</span><strong id="sTime">—</strong></div>
+          <div class="stat"><span>último resultado</span><strong id="sVal">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: um comportamento extra, uma subclasse</h2>
+  <p>A primeira ideia é herança: <code>HttpRateClient</code> faz a chamada, <code>RetryingRateClient</code> herda e repete,
+    <code>CachingRetryingRateClient</code> herda e guarda. Funciona para esta combinação. O nome da última classe já mostra o problema.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">decorator/before/RetryingRateClient.java</span>
+<pre><span class="k">public class</span> RetryingRateClient <span class="k">extends</span> HttpRateClient {
+  <span class="k">public double</span> rate(String currency) <span class="k">throws</span> Exception {
+    IOException last = <span class="k">null</span>;
+    <span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt <= 3; attempt++) {
+      <span class="k">try</span> { <span class="k">return super</span>.rate(currency); }
+      <span class="k">catch</span> (IOException e) { last = e; }
+    }
+    <span class="k">throw</span> last;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">decorator/before/CachingRetryingRateClient.java</span>
+<pre><span class="bad"><span class="k">public class</span> CachingRetryingRateClient <span class="k">extends</span> RetryingRateClient {</span>
+  <span class="k">private final</span> Map&lt;String, Double&gt; cache = <span class="k">new</span> HashMap&lt;&gt;();
+
+  <span class="k">public double</span> rate(String currency) <span class="k">throws</span> Exception {
+    Double hit = cache.get(currency);
+    <span class="k">if</span> (hit != <span class="k">null</span>) <span class="k">return</span> hit;
+    <span class="k">double</span> r = <span class="k">super</span>.rate(currency);
+    cache.put(currency, r);
+    <span class="k">return</span> r;
+  }
+}
+<span class="c">// cache sem retry? outra subclasse, código duplicado</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Comportamentos opcionais</th><th>Classes com ordem fixa (2ⁿ)</th><th>Classes se a ordem puder variar</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>2</td><td>2</td></tr>
+        <tr><td>2</td><td>4</td><td>5</td></tr>
+        <tr><td>3</td><td>8</td><td>16</td></tr>
+        <tr class="us"><td>4 (log, retry, cache, timing)</td><td>16</td><td>65</td></tr>
+        <tr><td>5</td><td>32</td><td>326</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">A terceira coluna é Σ n!/(n−k)!: quantas sequências ordenadas de camadas existem. É a saída do cenário 1 da demo. Com decoradores, o número de classes é n, e as combinações são montadas na hora.</p>
+  <div class="notes">
+    <div class="note bad"><h3>Explosão de subclasses</h3><p>Java não tem herança múltipla. Cada combinação precisa da sua classe, e as que compartilham comportamento duplicam código.</p></div>
+    <div class="note bad"><h3>Ordem congelada</h3><p>O cache está sempre por fora do retry, porque é assim que a hierarquia foi escrita. Inverter exige outra árvore de classes.</p></div>
+    <div class="note bad"><h3>Só decora uma base</h3><p><code>RetryingRateClient</code> só funciona em cima de <code>HttpRateClient</code>. Um cliente gRPC, ou um fake de teste, não ganha retry.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Mesma interface por fora, uma referência para dentro</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: a interface RateClient é implementada por RemoteRateApi e pelos decoradores Logging, Retrying, Caching e Timing, cada um com uma referência inner para outro RateClient</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="320" y="24" width="260" height="84" rx="8" class="box-accent"/>
+        <text x="450" y="46" text-anchor="middle" class="t-stereo">«interface» componente</text>
+        <text x="450" y="64" text-anchor="middle" class="t-title">RateClient</text>
+        <line x1="320" y1="74" x2="580" y2="74" class="divider"/>
+        <text x="334" y="95" class="t-mono">+ rate(currency): double</text>
+
+        <rect x="30" y="236" width="200" height="86" rx="8" class="box"/>
+        <text x="130" y="258" text-anchor="middle" class="t-stereo">componente concreto</text>
+        <text x="130" y="276" text-anchor="middle" class="t-title">RemoteRateApi</text>
+        <line x1="30" y1="286" x2="230" y2="286" class="divider"/>
+        <text x="42" y="306" class="t-mono">a chamada de rede</text>
+
+        <rect x="300" y="200" width="570" height="150" rx="10" class="box-soft"/>
+        <text x="314" y="220" class="t-accent">DECORADORES</text>
+        <g>
+          <rect x="316" y="234" width="128" height="92" rx="8" class="box"/>
+          <text x="380" y="256" text-anchor="middle" class="t-title">Logging</text>
+          <text x="380" y="276" text-anchor="middle" class="t-mono">- inner</text>
+          <text x="380" y="296" text-anchor="middle" class="t-small">anota e repassa</text>
+          <rect x="454" y="234" width="128" height="92" rx="8" class="box"/>
+          <text x="518" y="256" text-anchor="middle" class="t-title">Retrying</text>
+          <text x="518" y="276" text-anchor="middle" class="t-mono">- inner, max</text>
+          <text x="518" y="296" text-anchor="middle" class="t-small">repete IOException</text>
+          <rect x="592" y="234" width="128" height="92" rx="8" class="box"/>
+          <text x="656" y="256" text-anchor="middle" class="t-title">Caching</text>
+          <text x="656" y="276" text-anchor="middle" class="t-mono">- inner, ttl</text>
+          <text x="656" y="296" text-anchor="middle" class="t-small">pode nem repassar</text>
+          <rect x="730" y="234" width="128" height="92" rx="8" class="box"/>
+          <text x="794" y="256" text-anchor="middle" class="t-title">Timing</text>
+          <text x="794" y="276" text-anchor="middle" class="t-mono">- inner</text>
+          <text x="794" y="296" text-anchor="middle" class="t-small">mede o que embrulha</text>
+        </g>
+        <path d="M130 236 V160 H450 V110" class="edge" marker-end="url(#tri)"/>
+        <path d="M585 200 V160 H450" class="edge"/>
+        <text x="200" y="150" class="t-small">implementa</text>
+        <path d="M870 270 H884 V66 H584" class="edge" marker-start="url(#dia)" marker-end="url(#arr)"/>
+        <text x="640" y="58" class="t-small">cada decorador guarda um RateClient (inner)</text>
+        <text x="640" y="140" class="t-small">… e é um RateClient.</text>
+        <text x="640" y="156" class="t-small">Por isso dá para empilhar.</text>
+        <text x="450" y="372" text-anchor="middle" class="t-small">Triângulo vazio = implementa. Losango = agrega (guarda uma referência para).</text>
+      </svg>
+    </div>
+    <figcaption>O truque são as duas setas ao mesmo tempo: o decorador <b>é</b> um <code>RateClient</code> (para quem chama, não muda nada) e <b>tem</b> um <code>RateClient</code> (para quem repassa). Como o <code>inner</code> é a interface, ele pode ser a API real ou outro decorador.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A chamada atravessa a cebola</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Camadas concêntricas log, cache e retry em volta da API. A chamada entra de fora para dentro; o retry chama a API três vezes, duas falham; a resposta volta de dentro para fora, e o cache guarda o valor.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="20" width="560" height="290" rx="16" class="box-soft"/>
+        <text x="36" y="44" class="t-accent">LOG</text>
+        <rect x="70" y="60" width="490" height="234" rx="14" class="box"/>
+        <text x="86" y="84" class="t-accent">CACHE (TTL 60 s)</text>
+        <rect x="120" y="100" width="420" height="178" rx="12" class="box-accent"/>
+        <text x="136" y="124" class="t-accent">RETRY (3)</text>
+        <rect x="330" y="150" width="190" height="110" rx="10" class="box"/>
+        <text x="425" y="176" text-anchor="middle" class="t-title">RemoteRateApi</text>
+        <text x="425" y="200" text-anchor="middle" class="t-bad">1ª: 503</text>
+        <text x="425" y="220" text-anchor="middle" class="t-bad">2ª: 503</text>
+        <text x="425" y="240" text-anchor="middle" class="t-ok">3ª: 5,42</text>
+        <path d="M150 160 H322" class="edge" marker-end="url(#a2)"/>
+        <text x="236" y="152" text-anchor="middle" class="t-mono">rate("USD")</text>
+        <path d="M322 230 H150" class="edge-dash" marker-end="url(#a2)"/>
+        <text x="236" y="222" text-anchor="middle" class="t-small">5,42 depois de 3 tentativas</text>
+        <text x="600" y="50" class="t-title">1ª chamada (t = 0 s)</text>
+        <text x="600" y="72" class="t-small">log → cache: miss → retry → API ×3</text>
+        <text x="600" y="90" class="t-small">cache guarda 5,42 até t = 60 s</text>
+        <text x="600" y="130" class="t-title">2ª chamada (t = 10 s)</text>
+        <text x="600" y="152" class="t-small">log → cache: hit. Retry e API</text>
+        <text x="600" y="170" class="t-small">nem ficam sabendo.</text>
+        <text x="600" y="210" class="t-title">3ª chamada (t = 70 s)</text>
+        <text x="600" y="232" class="t-small">TTL expirou: miss → retry → API ×1</text>
+        <line x1="600" y1="258" x2="880" y2="258" class="divider"/>
+        <text x="600" y="282" class="t-mono">rede: 4   cache: 1 hit, 2 misses</text>
+        <text x="600" y="302" class="t-small">exatamente o cenário 2 da demo</text>
+      </svg>
+    </div>
+    <figcaption>Cada camada pode agir antes de repassar (log, cache), em volta (retry repete, timing cronometra), depois (spread altera o resultado) ou no lugar (o cache responde sem chamar ninguém). O log, por fora, viu três chamadas limpas; as duas falhas ficaram dentro do retry.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Cada decorador implementa a interface e guarda o próximo</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">decorator/after/CachingRateClient.java</span>
+<pre><span class="k">public final class</span> CachingRateClient <span class="k">implements</span> RateClient {
+<span class="hl">  <span class="k">private final</span> RateClient inner;</span>
+  <span class="k">private final long</span> ttlMs;
+  <span class="k">private final</span> LongSupplier clock;   <span class="c">// relógio injetado</span>
+  <span class="k">private final</span> Map&lt;String, Entry&gt; cache = <span class="k">new</span> HashMap&lt;&gt;();
+
+  <span class="k">public double</span> rate(String currency) <span class="k">throws</span> Exception {
+    <span class="k">long</span> now = clock.getAsLong();
+    Entry e = cache.get(currency);
+    <span class="k">if</span> (e != <span class="k">null</span> && e.expiresAt() > now) { hits++; <span class="k">return</span> e.value(); }
+    misses++;
+<span class="hl">    <span class="k">double</span> r = inner.rate(currency);</span>
+    cache.put(currency, <span class="k">new</span> Entry(r, now + ttlMs));
+    <span class="k">return</span> r;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">DecoratorDemo.java — a montagem é o lugar da decisão</span>
+<pre>RateClient client =
+  <span class="k">new</span> LoggingRateClient(
+    <span class="k">new</span> CachingRateClient(
+      <span class="k">new</span> RetryingRateClient(api, 3),
+      60_000, () -> now[0]),
+    "app", out::add);
+
+<span class="c">// mesma peça, outra combinação, nenhuma classe nova</span>
+RateClient bare = <span class="k">new</span> RetryingRateClient(api2, 3);</pre>
+      <span class="file-tag">decorator/after/RetryingRateClient.java</span>
+<pre><span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt <= maxAttempts; attempt++) {
+  <span class="k">try</span> { <span class="k">return</span> inner.rate(currency); }
+  <span class="k">catch</span> (IOException e) { last = e; }  <span class="c">// só erro transitório</span>
+}
+<span class="k">throw</span> last;</pre>
+    </div>
+  </div>
+  <p>Repare que o retry só repete <code>IOException</code>: moeda inválida (<code>IllegalArgumentException</code>) passa direto. Decorador bom
+    é específico sobre o que intercepta. E o cache recebe o relógio como <code>LongSupplier</code>: é o que permite à demo "andar 70 segundos" sem esperar.</p>
+
+  <h3>A ordem muda o comportamento</h3>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">log(retry(api)) — cenário 3</span>
+<pre>[log] → rate(GBP)
+[log] ← 6.89
+<span class="c">// as 2 falhas ficaram dentro do retry:</span>
+<span class="c">// é o log da aplicação</span></pre>
+      <span class="file-tag">timing(cache(api)) — cenário 4</span>
+<pre>amostras [45, 0, 0, 0, 0] ms → média 9 ms
+<span class="c">// latência que o usuário sente</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">retry(log(api))</span>
+<pre>[log] → rate(GBP)
+[log] ✗ 503 Service Unavailable
+[log] → rate(GBP)
+[log] ✗ 503 Service Unavailable
+[log] → rate(GBP)
+[log] ← 6.89     <span class="c">// é o log do cliente HTTP</span></pre>
+      <span class="file-tag">cache(timing(api))</span>
+<pre>amostras [42] ms → média 42 ms
+<span class="c">// latência da dependência</span></pre>
+    </div>
+  </div>
+  <p>Nenhuma das ordens é a certa. São perguntas diferentes, e misturar as duas métricas num mesmo dashboard é o erro clássico:
+    a média de 9 ms esconde que a dependência demora 42 ms. Os números exatos variam um pouco a cada execução.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Decorador como função: middleware</h2>
+  <p>Como <code>RateClient</code> tem um método só, ele é uma interface funcional. Um decorador vira uma função
+    <code>RateClient → RateClient</code>, ou seja, um <code>UnaryOperator&lt;RateClient&gt;</code>. É exatamente o formato dos middlewares
+    de HTTP (Express, Ktor, os filtros do Spring WebFlux).</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">decorator/modern/Middleware.java</span>
+<pre><span class="k">public static</span> UnaryOperator&lt;RateClient&gt; retry(<span class="k">int</span> max) {
+  <span class="k">return</span> next -> currency -> {
+    <span class="k">for</span> (<span class="k">int</span> i = 1; ; i++) {
+      <span class="k">try</span> { <span class="k">return</span> next.rate(currency); }
+      <span class="k">catch</span> (IOException e) { <span class="k">if</span> (i == max) <span class="k">throw</span> e; }
+    }
+  };
+}
+
+<span class="c">// decorador que altera o resultado</span>
+<span class="k">public static</span> UnaryOperator&lt;RateClient&gt; spread(<span class="k">double</span> pct) {
+  <span class="k">return</span> next -> currency -> next.rate(currency) * (1 + pct);
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">a pilha como lista: o primeiro é o mais externo</span>
+<pre>RateClient client = Middleware.stack(api,
+    Middleware.logging("app", out::add),
+    Middleware.spread(0.04),  <span class="c">// banco cobra 4%</span>
+    Middleware.memoize(),
+    Middleware.retry(3));
+
+client.rate("USD");  <span class="c">// 5,6368</span>
+client.rate("USD");  <span class="c">// 5,6368, do memoize</span>
+<span class="c">// rede: 2 (1 falha + 1 sucesso), log: 2 linhas</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>Bom para</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Classe (after)</td><td>Decorador com estado consultável (<code>stats()</code>, <code>samplesMs()</code>), configuração, ou interface com vários métodos.</td><td>Uma classe por camada; boilerplate de repasse em interfaces largas.</td></tr>
+        <tr><td><code>UnaryOperator</code> (modern)</td><td>Interface de um método; pilha montada por configuração (lista lida de um arquivo, feature flag por camada).</td><td>Estado fica preso no closure; stack trace com <code>lambda$retry$2</code>.</td></tr>
+        <tr><td>Proxy dinâmico / AOP</td><td>A mesma camada em centenas de interfaces (transação, métrica), aplicada por anotação.</td><td>Mágica: reflexão, self-invocation não passa pelo proxy (veja abaixo).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e as armadilhas</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Identidade quebra</h3><p>O objeto decorado não é o original: <code>client instanceof CachingRateClient</code> é falso se houver um log por fora, e <code>equals</code> compara embrulhos. Código que depende do tipo concreto não combina com decoradores.</p></div>
+    <div class="note warn"><h3>Chamadas internas não passam pela camada</h3><p>Se o objeto decorado chama outro método seu (<code>this.rate(...)</code>), a chamada não sai e volta pelo decorador. É a mesma pegadinha do <code>@Transactional</code> chamado de dentro da própria classe no Spring.</p></div>
+    <div class="note warn"><h3>Interface larga = boilerplate</h3><p>Com 12 métodos na interface, todo decorador repassa 11 que não lhe interessam. A saída é uma base <code>ForwardingXxx</code> (como as do Guava) que repassa tudo e deixa a subclasse sobrescrever só o que decora.</p></div>
+    <div class="note warn"><h3>Pilha difícil de depurar</h3><p>Dez camadas de embrulho no stack trace, e a configuração da ordem espalhada. Centralize a montagem num lugar só (uma fábrica, um <code>@Bean</code>) e dê nome às camadas.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Comportamentos transversais (log, cache, retry, métrica, autorização) que precisam ser combinados de jeitos diferentes em clientes diferentes, ou ligados e desligados por ambiente.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Decorator, Proxy, Adapter, Chain e Composite: todos embrulham</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Interface por fora</th><th>Intenção</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Decorator</td><td>A mesma</td><td>Acrescentar comportamento, empilhável, escolhido por quem monta.</td><td><code>BufferedInputStream</code></td></tr>
+        <tr><td>Proxy</td><td>A mesma</td><td>Controlar o acesso ao objeto: lazy, remoto, segurança, cache. Geralmente um só, e muitas vezes ele cria o objeto real.</td><td>Proxy do Hibernate para lazy loading</td></tr>
+        <tr><td>Adapter</td><td>Outra</td><td>Fazer uma interface existente caber onde outra é esperada. Não acrescenta comportamento.</td><td><code>InputStreamReader</code> (bytes → caracteres)</td></tr>
+        <tr><td>Chain of Responsibility</td><td>A mesma</td><td>Cada elo decide se trata e se passa adiante; parar no meio é normal.</td><td>Filtros de servlet, <code>HandlerInterceptor</code></td></tr>
+        <tr><td>Composite</td><td>A mesma</td><td>Tratar um grupo de objetos como um só. Tem vários filhos; o decorador tem exatamente um.</td><td><code>MacroCommand</code> do <a href="../behavioral/04-command.html">04</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Na prática as fronteiras se misturam: um filtro de servlet é chain e decorator ao mesmo tempo, e o cache do Spring é chamado de proxy mas se comporta como decorador. A pergunta útil é qual a intenção, não qual o nome.</p>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Você já empilha decoradores</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Decoradores</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK · java.io</td><td><code>new BufferedReader(new InputStreamReader(new GZIPInputStream(new FileInputStream(f))))</code></td><td>O exemplo clássico do livro. <code>InputStreamReader</code> é o adapter no meio.</td></tr>
+        <tr><td>JDK · coleções</td><td><code>Collections.unmodifiableList</code>, <code>synchronizedMap</code>, <code>checkedList</code></td><td>Mesma interface, comportamento a mais (ou a menos).</td></tr>
+        <tr><td>Spring</td><td><code>@Transactional</code>, <code>@Cacheable</code>, <code>@Retryable</code>, <code>@Async</code></td><td>Decoradores gerados em proxy (JDK ou CGLIB). A ordem é configurada com <code>@Order</code>; self-invocation escapa.</td></tr>
+        <tr><td>Servlet / HTTP</td><td>Filtros, <code>ClientHttpRequestInterceptor</code>, interceptors do OkHttp</td><td>Middleware: chain + decorator.</td></tr>
+        <tr><td>Resilience4j</td><td><code>Decorators.ofSupplier(s).withRetry(r).withCircuitBreaker(cb).withBulkhead(b)</code></td><td>A ordem importa pelo mesmo motivo do cenário 3. Ver 06, 07 e 08 do caderno de system design.</td></tr>
+        <tr><td>Micrometer</td><td><code>Timer.wrap(supplier)</code></td><td>A métrica mede o que embrulha: cenário 4.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Por que composição em vez de herança aqui?</summary><p>Herança fixa a combinação e a ordem em tempo de compilação e só decora uma base. Com composição, n comportamentos dão n classes e qualquer combinação é montada em runtime, inclusive em cima de um fake de teste. Com 4 comportamentos são 16 subclasses de ordem fixa, ou 65 se a ordem variar.</p></details>
+    <details><summary>Qual a diferença entre Decorator e Proxy?</summary><p>Estrutura igual (mesma interface, guarda o real). A intenção muda: o decorador acrescenta comportamento e é empilhado por quem monta; o proxy controla o acesso (lazy, remoto, permissão) e muitas vezes é quem cria o objeto real, sem o cliente saber. Spring chama tudo de proxy, mas <code>@Cacheable</code> é, na intenção, um decorador.</p></details>
+    <details><summary>Em que ordem você colocaria retry, circuit breaker, cache e timeout?</summary><p>Uma resposta defensável, de fora para dentro: cache (não gasta nada se acertar) → retry (repete a operação inteira) → circuit breaker (cada tentativa conta, e com o circuito aberto o retry desiste rápido) → timeout por tentativa → chamada. O importante é justificar: retry por fora do breaker faz o breaker ver cada tentativa; por dentro, o breaker veria uma chamada só.</p></details>
+    <details><summary>O que quebra quando você decora um objeto?</summary><p>Identidade (<code>instanceof</code>, <code>equals</code>, <code>getClass</code>), chamadas internas (<code>this.metodo()</code> não passa pela camada) e qualquer código que faça cast para o tipo concreto. Em interfaces largas, o boilerplate de repasse; resolve-se com uma base <code>Forwarding</code>.</p></details>
+    <details><summary>Como testar um decorador?</summary><p>Isolado, com um <code>inner</code> falso: um <code>RateClient</code> em lambda que conta chamadas e falha quando mandado (é o que <code>RemoteRateApi.failNext</code> faz). Teste o que a camada acrescenta, como "o retry chamou 3 vezes" ou "o cache não chamou na segunda", e não o resultado da API.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 5 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=decorator</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: a hierarquia <code>HttpRateClient → RetryingRateClient → CachingRetryingRateClient</code> e a conta de quantas subclasses seriam precisas.</li>
+    <li><b>Cenário 2</b>: log → cache(60 s) → retry(3) → API, com duas falhas, um hit e um TTL expirado: 4 chamadas de rede, 1 hit, 2 misses.</li>
+    <li><b>Cenário 3</b>: <code>log(retry(api))</code> × <code>retry(log(api))</code>: o que o log vê.</li>
+    <li><b>Cenário 4</b>: <code>timing(cache(api))</code> × <code>cache(timing(api))</code>: o que a métrica mede.</li>
+    <li><b>Cenário 5</b>: a pilha como lista de <code>UnaryOperator</code>, com spread de 4%, e onde você já usa Decorator.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/structural/decorator</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const RATE = 5.42;
+  const DEF = {
+    log:    { name: "log",    desc: "anota a entrada e a saída" },
+    cache:  { name: "cache",  desc: "TTL configurável; pode responder sem repassar" },
+    retry:  { name: "retry",  desc: "repete só erro de I/O (503)" },
+    timing: { name: "timing", desc: "cronometra o que está dentro dele" },
+    spread: { name: "spread", desc: "altera o resultado: +4%" },
+  };
+  let layers = [];
+  let now = 0, net = 0, hits = 0, misses = 0, failNext = 0, samples = [], last = null;
+  let cacheMap = new Map();
+
+  const PRESETS = {
+    demo:    [["log", 1], ["cache", 1], ["retry", 1], ["timing", 0], ["spread", 0]],
+    logOut:  [["log", 1], ["retry", 1], ["cache", 0], ["timing", 0], ["spread", 0]],
+    logIn:   [["retry", 1], ["log", 1], ["cache", 0], ["timing", 0], ["spread", 0]],
+    timeOut: [["timing", 1], ["cache", 1], ["log", 0], ["retry", 0], ["spread", 0]],
+    timeIn:  [["cache", 1], ["timing", 1], ["log", 0], ["retry", 0], ["spread", 0]],
+  };
+  function preset(k) {
+    layers = PRESETS[k].map(([id, on]) => ({ id, on: !!on }));
+    resetState();
+    if (k === "demo" || k === "logOut" || k === "logIn") failNext = 2;
+    renderStack();
+    clearTrace("pilha \"" + k + "\" montada" + (failNext ? "; a API vai falhar nas próximas 2" : ""));
+    renderStats();
+  }
+  function resetState() { now = 0; net = 0; hits = 0; misses = 0; failNext = 0; samples = []; last = null; cacheMap = new Map(); }
+
+  const trace = $("trace");
+  function line(depth, text, cls) {
+    const li = document.createElement("li");
+    li.textContent = "  ".repeat(depth) + text;
+    if (cls) li.className = cls;
+    trace.append(li);
+  }
+  function clearTrace(msg) { trace.replaceChildren(); line(0, msg, "sep"); }
+
+  const fmt = v => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+  // Resultado: { ok, v, err, ms } — ms é o tempo simulado gasto dentro da camada
+  function invoke(active, i, d) {
+    if (i === active.length) {
+      net++;
+      const lat = +$("lat").value;
+      let fail = false;
+      if (failNext > 0) { failNext--; fail = true; }
+      else if (Math.random() * 100 < +$("fr").value) fail = true;
+      if (fail) { line(d, "API ✗ 503 Service Unavailable (" + lat + " ms)", "e"); return { ok: false, err: "503 Service Unavailable", ms: lat }; }
+      line(d, "API ← " + fmt(RATE) + " (" + lat + " ms)", "n");
+      return { ok: true, v: RATE, ms: lat };
+    }
+    const L = active[i];
+    if (L.id === "log") {
+      line(d, "[log] → rate(USD)");
+      const r = invoke(active, i + 1, d + 1);
+      line(d, r.ok ? "[log] ← " + fmt(r.v) : "[log] ✗ " + r.err, r.ok ? null : "e");
+      return r;
+    }
+    if (L.id === "cache") {
+      const e = cacheMap.get(L);
+      if (e && e.exp > now) { hits++; line(d, "[cache] hit (expira em " + Math.round(e.exp - now) + " s)", "h"); return { ok: true, v: e.v, ms: 0 }; }
+      misses++;
+      line(d, e ? "[cache] miss (TTL expirou)" : "[cache] miss");
+      const r = invoke(active, i + 1, d + 1);
+      if (r.ok) cacheMap.set(L, { v: r.v, exp: now + +$("ttl").value });
+      return r;
+    }
+    if (L.id === "retry") {
+      const max = +$("rn").value;
+      let total = 0, r;
+      for (let k = 1; k <= max; k++) {
+        line(d, "[retry] tentativa " + k + "/" + max);
+        r = invoke(active, i + 1, d + 1);
+        total += r.ms;
+        if (r.ok) return { ...r, ms: total };
+      }
+      line(d, "[retry] desistiu depois de " + max, "e");
+      return { ...r, ms: total };
+    }
+    if (L.id === "timing") {
+      const r = invoke(active, i + 1, d + 1);
+      samples.push(r.ms);
+      line(d, "[timing] mediu " + r.ms + " ms");
+      return r;
+    }
+    if (L.id === "spread") {
+      const r = invoke(active, i + 1, d + 1);
+      if (!r.ok) return r;
+      line(d, "[spread] " + fmt(r.v) + " × 1,04");
+      return { ...r, v: r.v * 1.04 };
+    }
+  }
+
+  function call() {
+    const active = layers.filter(l => l.on);
+    line(0, "t = " + now + " s · rate(\"USD\")", "sep");
+    const r = invoke(active, 0, 0);
+    last = r.ok ? fmt(r.v) : "erro";
+    if (!r.ok) line(0, "cliente recebeu: " + r.err, "e");
+    trace.scrollTop = trace.scrollHeight;
+    renderStats();
+  }
+
+  function renderStats() {
+    $("sNet").textContent = net;
+    $("sCache").textContent = hits + " / " + misses;
+    $("sTime").textContent = samples.length ? Math.round(samples.reduce((a, b) => a + b, 0) / samples.length) + " ms" : "—";
+    $("sVal").textContent = last ?? "—";
+    $("clock").textContent = "t = " + now + " s";
+  }
+
+  function expr() {
+    const active = layers.filter(l => l.on);
+    const ctor = {
+      log: x => "new LoggingRateClient(" + x + ", \"app\", out::add)",
+      cache: x => "new CachingRateClient(" + x + ", " + (+$("ttl").value * 1000).toLocaleString("en").replace(/,/g, "_") + ", clock)",
+      retry: x => "new RetryingRateClient(" + x + ", " + $("rn").value + ")",
+      timing: x => "new TimingRateClient(" + x + ")",
+      spread: x => "Middleware.spread(0.04).apply(" + x + ")",
+    };
+    let s = "api";
+    for (let i = active.length - 1; i >= 0; i--) s = ctor[active[i].id](s);
+    return "RateClient client = " + s + ";";
+  }
+
+  function renderStack() {
+    const ul = $("stack");
+    ul.replaceChildren();
+    layers.forEach((l, i) => {
+      const li = document.createElement("li");
+      if (!l.on) li.className = "off";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = l.on; cb.setAttribute("aria-label", "ligar " + l.id);
+      cb.addEventListener("change", () => { l.on = cb.checked; cacheMap = new Map(); renderStack(); });
+      const txt = document.createElement("div");
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = DEF[l.id].name;
+      const ds = document.createElement("span"); ds.className = "ds"; ds.textContent = DEF[l.id].desc;
+      txt.append(nm, ds);
+      const mv = document.createElement("div"); mv.className = "mv";
+      const up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "subir " + l.id);
+      const dn = document.createElement("button"); dn.type = "button"; dn.textContent = "↓"; dn.disabled = i === layers.length - 1; dn.setAttribute("aria-label", "descer " + l.id);
+      up.addEventListener("click", () => { [layers[i - 1], layers[i]] = [layers[i], layers[i - 1]]; renderStack(); });
+      dn.addEventListener("click", () => { [layers[i + 1], layers[i]] = [layers[i], layers[i + 1]]; renderStack(); });
+      mv.append(up, dn);
+      li.append(cb, txt, mv);
+      ul.append(li);
+    });
+    const core = document.createElement("li"); core.className = "core";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = "RemoteRateApi";
+    const ds = document.createElement("span"); ds.className = "ds"; ds.textContent = "o componente concreto, sempre no centro";
+    const box = document.createElement("div"); box.append(nm, ds); core.append(box); ul.append(core);
+    $("expr").textContent = expr();
+  }
+
+  function outputs() {
+    $("lato").textContent = $("lat").value + " ms";
+    $("fro").textContent = $("fr").value + "%";
+    $("ttlo").textContent = $("ttl").value + " s";
+    $("rno").textContent = $("rn").value;
+    $("expr").textContent = expr();
+  }
+  ["lat", "fr", "ttl", "rn"].forEach(id => $(id).addEventListener("input", outputs));
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => preset(b.dataset.preset)));
+  $("call").addEventListener("click", call);
+  $("fail2").addEventListener("click", () => { failNext += 2; line(0, "a API vai falhar nas próximas " + failNext + " chamada(s)", "sep"); });
+  $("tick").addEventListener("click", () => { now += 30; line(0, "relógio avançou para t = " + now + " s", "sep"); renderStats(); });
+  $("reset").addEventListener("click", () => { resetState(); clearTrace("estado zerado"); renderStats(); });
+
+  outputs();
+  preset("demo");
+})();
+</script>
+</html>

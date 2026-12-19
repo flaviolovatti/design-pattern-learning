@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Observer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Específico do simulador do Observer (usa só os tokens do bloco acima). */
+.obs { display: flex; flex-direction: column; gap: 8px; }
+.obs .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; font-size: 0.9rem; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.obs .row.off { opacity: 0.55; }
+.obs .row label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.obs .row input[type="checkbox"] { accent-color: var(--accent); }
+.obs .row .lat { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.obs .row .sub { grid-column: 1 / -1; }
+button.danger[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: var(--surface); }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+.stat { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.75rem; color: var(--muted); }
+.stat strong { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; }
+.stat.ok strong { color: var(--ok); } .stat.bad strong { color: var(--bad); } .stat.warn strong { color: var(--warn); }
+.log { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.76rem; display: flex; flex-direction: column; gap: 3px; min-height: 9em; color: var(--muted); }
+.log li.ok { color: var(--ok); } .log li.bad { color: var(--bad); } .log li.warn { color: var(--warn); } .log li.info { color: var(--fg); }
+.lapsed { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html" aria-current="page">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">02 · Comportamental · GoF</span>
+  <h1>Observer</h1>
+  <p class="lede">Um objeto (o sujeito) mantém uma lista de interessados e avisa todos quando algo acontece, sem saber quem são.
+    O exemplo é o pagamento de um pedido: estoque, e-mail, analytics e fidelidade precisam reagir, e o serviço de pedidos
+    não deveria depender de nenhum deles.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Pague um pedido e veja quem fica sabendo</h2>
+  <p class="hint">As latências são de mentira, mas a mecânica é a do código Java. Derrube o analytics no modo "antes" para reproduzir o cenário 1 da demo; troque para assíncrono para ver o cenário 3.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-mode="before" aria-pressed="false">antes: chamadas diretas</button>
+          <button type="button" data-mode="sync" aria-pressed="true">depois: síncrono</button>
+          <button type="button" data-mode="async" aria-pressed="false">depois: assíncrono</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Ação</span>
+        <button type="button" class="solid" id="pay">Pagar pedido</button>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Observadores de <code>OrderPaid</code> <span>na ordem em que assinaram</span></h3>
+        <div class="obs" id="obs"></div>
+        <div class="control">
+          <label for="mail">Latência do SMTP <output id="mailo"></output></label>
+          <input id="mail" type="range" min="0" max="800" step="10" value="150">
+        </div>
+      </div>
+      <div class="card">
+        <h3>Resultado <span id="modename"></span></h3>
+        <div class="stats">
+          <div class="stat" id="st-resp"><span>resposta ao cliente</span><strong id="resp">—</strong></div>
+          <div class="stat" id="st-client"><span>cliente vê</span><strong id="client">—</strong></div>
+          <div class="stat" id="st-eff"><span>efeitos</span><strong id="eff">—</strong></div>
+        </div>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict">Clique em "Pagar pedido".</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Lapsed listener <span>cenário 4</span></h3>
+      <p class="hint">Cada tela de "acompanhar pedido" assina o evento quando abre. Feche sem cancelar a assinatura e pague um pedido: o sujeito continua entregando para quem já não existe.</p>
+      <div class="lapsed">
+        <button type="button" id="open">abrir tela</button>
+        <button type="button" id="closeLeak">fechar sem cancelar</button>
+        <button type="button" id="closeOk">fechar com close()</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>telas abertas</span><strong id="screens">0</strong></div>
+        <div class="stat warn"><span>observadores vivos</span><strong id="alive">0</strong></div>
+        <div class="stat bad"><span>entregas para telas fechadas</span><strong id="wasted">0</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o OrderService chama todo mundo</h2>
+  <p>Depois de cobrar o cartão, o serviço chama, um por um, cada serviço que precisa saber do pagamento. É o código que todo sistema tem no primeiro ano.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">observer/before/OrderService.java</span>
+<pre><span class="k">public void</span> pay(String orderId, String customer, <span class="k">long</span> cents) {
+  <span class="c">// ... cobra o cartão, grava o pedido como PAGO ...</span>
+  Services.reserveStock(orderId);
+  Services.sendEmail(orderId, cents);
+<span class="bad">  Services.trackAnalytics(orderId, cents);  <span class="c">// se lançar,</span></span>
+  Services.addLoyaltyPoints(customer, cents); <span class="c">// isto não roda</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída da demo, cenário 1 (analytics fora do ar)</span>
+<pre>💥 O cliente vê erro no pagamento:
+   analytics fora do ar (timeout)
+  ✓ estoque reservado (P-1002)
+  ✓ e-mail de confirmação enviado (P-1002)
+  ✗ pontos de fidelidade: nunca rodou
+<span class="c">Estoque reservado e e-mail de confirmação enviado
+para um pagamento que o cliente viu falhar.</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Acoplamento que só cresce</h3><p><code>OrderService</code> importa e-mail, estoque, analytics e fidelidade. Todo time que quer reagir ao pagamento (antifraude, nota fiscal, CRM) edita esta classe.</p></div>
+    <div class="note bad"><h3>Falha em cadeia</h3><p>Um serviço secundário (analytics) derruba o fluxo principal. O que vinha depois nunca roda, e o que veio antes já teve efeito.</p></div>
+    <div class="note bad"><h3>Latência somada</h3><p>O cliente espera o SMTP terminar para ver "pedido confirmado". Na demo, os 150 ms do e-mail viram 160 ms de resposta.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Sujeito, observador e assinatura</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: OrderService usa EventPublisher, que guarda uma lista de Listener e devolve Subscription; os observadores implementam Listener</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <!-- OrderService -->
+        <rect x="20" y="40" width="190" height="96" rx="8" class="box"/>
+        <text x="115" y="62" text-anchor="middle" class="t-stereo">quem produz o fato</text>
+        <text x="115" y="80" text-anchor="middle" class="t-title">OrderService</text>
+        <line x1="20" y1="90" x2="210" y2="90" class="divider"/>
+        <text x="32" y="110" class="t-mono">- paid: EventPublisher</text>
+        <text x="32" y="128" class="t-mono">+ pay(id, cust, cents)</text>
+        <!-- Publisher -->
+        <rect x="290" y="24" width="290" height="148" rx="8" class="box-accent"/>
+        <text x="435" y="46" text-anchor="middle" class="t-stereo">sujeito (subject)</text>
+        <text x="435" y="64" text-anchor="middle" class="t-title">EventPublisher&lt;E&gt;</text>
+        <line x1="290" y1="74" x2="580" y2="74" class="divider"/>
+        <text x="302" y="94" class="t-mono">- listeners: CopyOnWriteArrayList</text>
+        <text x="302" y="112" class="t-mono">- executor (null = síncrono)</text>
+        <text x="302" y="130" class="t-mono">- errorHandler</text>
+        <text x="302" y="148" class="t-mono">+ subscribe(name, l): Subscription</text>
+        <text x="302" y="164" class="t-mono">+ publish(E)</text>
+        <path d="M210 88 H288" class="edge" marker-end="url(#arr)"/>
+        <text x="249" y="80" text-anchor="middle" class="t-small">publica</text>
+        <!-- Subscription -->
+        <rect x="660" y="40" width="210" height="80" rx="8" class="box"/>
+        <text x="765" y="62" text-anchor="middle" class="t-stereo">«interface» AutoCloseable</text>
+        <text x="765" y="80" text-anchor="middle" class="t-title">Subscription</text>
+        <line x1="660" y1="90" x2="870" y2="90" class="divider"/>
+        <text x="672" y="110" class="t-mono">+ close()  remove o listener</text>
+        <path d="M580 80 H658" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="619" y="72" text-anchor="middle" class="t-small">devolve</text>
+        <!-- Listener -->
+        <rect x="320" y="220" width="230" height="64" rx="8" class="box-accent"/>
+        <text x="435" y="242" text-anchor="middle" class="t-stereo">«interface» observador</text>
+        <text x="435" y="260" text-anchor="middle" class="t-title">Listener&lt;E&gt;</text>
+        <text x="435" y="276" text-anchor="middle" class="t-mono">on(E event) throws Exception</text>
+        <path d="M435 172 V218" class="edge" marker-end="url(#arr)"/>
+        <text x="445" y="200" class="t-small">notifica *</text>
+        <!-- Concretos -->
+        <rect x="30" y="320" width="130" height="44" rx="8" class="box"/><text x="95" y="347" text-anchor="middle" class="t-title">estoque</text>
+        <rect x="180" y="320" width="130" height="44" rx="8" class="box"/><text x="245" y="347" text-anchor="middle" class="t-title">e-mail</text>
+        <rect x="330" y="320" width="130" height="44" rx="8" class="box-bad"/><text x="395" y="341" text-anchor="middle" class="t-title">analytics</text><text x="395" y="357" text-anchor="middle" class="t-bad">pode falhar</text>
+        <rect x="480" y="320" width="130" height="44" rx="8" class="box"/><text x="545" y="347" text-anchor="middle" class="t-title">fidelidade</text>
+        <rect x="630" y="320" width="150" height="44" rx="8" class="box-ok"/><text x="705" y="341" text-anchor="middle" class="t-title">antifraude</text><text x="705" y="357" text-anchor="middle" class="t-ok">assinou depois</text>
+        <path d="M95 320 V302 H705 V320" class="edge"/>
+        <path d="M245 320 V302"  class="edge"/><path d="M395 320 V302" class="edge"/><path d="M545 320 V302" class="edge"/>
+        <path d="M435 302 V286" class="edge" marker-end="url(#tri)"/>
+        <rect x="660" y="160" width="210" height="70" rx="8" class="box-soft"/>
+        <text x="672" y="180" class="t-title">OrderPaid</text>
+        <text x="672" y="198" class="t-mono">record(orderId,</text>
+        <text x="672" y="214" class="t-mono">       customer, cents)</text>
+        <path d="M580 150 Q630 170 658 185" class="edge-faint"/>
+      </svg>
+    </div>
+    <figcaption>A seta de dependência inverteu: no "antes", <code>OrderService</code> apontava para cada serviço. Agora os serviços dependem só do evento (<code>OrderPaid</code>) e da interface <code>Listener</code>; quem publica não sabe quem escuta. Os observadores da demo são lambdas, não classes.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Uma publicação, síncrona, com um observador quebrado</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: OrderService chama publish; o EventPublisher percorre a lista, entrega a cada observador, captura a exceção do analytics e segue para a fidelidade</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="130" height="34" rx="6" class="box"/><text x="85" y="38" text-anchor="middle" class="t-title">OrderService</text>
+        <rect x="200" y="16" width="150" height="34" rx="6" class="box-accent"/><text x="275" y="38" text-anchor="middle" class="t-title">EventPublisher</text>
+        <rect x="410" y="16" width="100" height="34" rx="6" class="box"/><text x="460" y="38" text-anchor="middle" class="t-title">estoque</text>
+        <rect x="530" y="16" width="100" height="34" rx="6" class="box"/><text x="580" y="38" text-anchor="middle" class="t-title">e-mail</text>
+        <rect x="650" y="16" width="100" height="34" rx="6" class="box-bad"/><text x="700" y="38" text-anchor="middle" class="t-title">analytics</text>
+        <rect x="770" y="16" width="110" height="34" rx="6" class="box"/><text x="825" y="38" text-anchor="middle" class="t-title">fidelidade</text>
+        <line x1="85" y1="50" x2="85" y2="345" class="life"/><line x1="275" y1="50" x2="275" y2="345" class="life"/>
+        <line x1="460" y1="50" x2="460" y2="345" class="life"/><line x1="580" y1="50" x2="580" y2="345" class="life"/>
+        <line x1="700" y1="50" x2="700" y2="345" class="life"/><line x1="825" y1="50" x2="825" y2="345" class="life"/>
+        <rect x="269" y="74" width="12" height="236" class="act"/>
+        <path d="M85 80 H267" class="edge" marker-end="url(#a2)"/><text x="176" y="74" text-anchor="middle" class="t-mono">publish(OrderPaid)</text>
+        <path d="M281 112 H452" class="edge" marker-end="url(#a2)"/><text x="366" y="106" text-anchor="middle" class="t-mono">on(e)</text>
+        <path d="M452 128 H283" class="edge-dash" marker-end="url(#a2)"/>
+        <path d="M281 156 H572" class="edge" marker-end="url(#a2)"/><text x="426" y="150" text-anchor="middle" class="t-mono">on(e)</text>
+        <rect x="574" y="156" width="12" height="40" class="act"/><text x="594" y="182" class="t-small">150 ms (SMTP)</text>
+        <path d="M572 196 H283" class="edge-dash" marker-end="url(#a2)"/>
+        <path d="M281 222 H692" class="edge" marker-end="url(#a2)"/><text x="486" y="216" text-anchor="middle" class="t-mono">on(e)</text>
+        <path d="M692 240 H283" class="edge-dash" marker-end="url(#a2)"/><text x="486" y="256" text-anchor="middle" class="t-bad">IllegalStateException → catch → errorHandler</text>
+        <path d="M281 282 H817" class="edge" marker-end="url(#a2)"/><text x="546" y="276" text-anchor="middle" class="t-mono">on(e)   a lista continua</text>
+        <path d="M267 320 H93" class="edge-dash" marker-end="url(#a2)"/><text x="176" y="314" text-anchor="middle" class="t-small">retorna: pagamento OK</text>
+        <text x="300" y="342" class="t-small">No assíncrono, cada on(e) vai para o executor e publish retorna logo depois do primeiro submit.</text>
+      </svg>
+    </div>
+    <figcaption>Isolamento de falhas é responsabilidade do sujeito: o <code>try/catch</code> em volta de cada entrega é o que impede o analytics de derrubar o pagamento. Sem ele, o Observer reproduz exatamente o problema do "antes".</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O serviço publica o fato e esquece</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">observer/after/EventPublisher.java</span>
+<pre><span class="k">private final</span> List&lt;Entry&lt;E&gt;&gt; listeners = <span class="k">new</span> CopyOnWriteArrayList&lt;&gt;();
+
+<span class="k">public</span> Subscription subscribe(String name, Listener&lt;E&gt; l) {
+  Entry&lt;E&gt; entry = <span class="k">new</span> Entry&lt;&gt;(name, l);
+  listeners.add(entry);
+<span class="hl">  <span class="k">return</span> () -> listeners.remove(entry);</span>
+}
+
+<span class="k">public void</span> publish(E event) {
+  <span class="k">for</span> (Entry&lt;E&gt; e : listeners) {
+    <span class="k">if</span> (executor == <span class="k">null</span>) deliver(e, event);
+    <span class="k">else</span> executor.submit(() -> deliver(e, event));
+  }
+}
+
+<span class="k">private void</span> deliver(Entry&lt;E&gt; e, E event) {
+<span class="hl">  <span class="k">try</span> { e.listener().on(event); }</span>
+<span class="hl">  <span class="k">catch</span> (Exception ex) { errorHandler.accept(e.name(), ex); }</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">observer/after/OrderService.java</span>
+<pre><span class="k">public void</span> pay(String orderId, String customer, <span class="k">long</span> cents) {
+  <span class="c">// ... cobra o cartão, grava o pedido como PAGO ...</span>
+  paid.publish(<span class="k">new</span> OrderPaid(orderId, customer, cents));
+}</pre>
+      <span class="file-tag">quem monta (ObserverDemo)</span>
+<pre>paid.subscribe("estoque",    e -> reserveStock(e.orderId()));
+paid.subscribe("e-mail",     e -> sendEmail(e.orderId(), e.cents()));
+paid.subscribe("analytics",  e -> trackAnalytics(e.orderId(), e.cents()));
+paid.subscribe("fidelidade", e -> addLoyaltyPoints(e.customer(), e.cents()));
+<span class="hl">paid.subscribe("antifraude", e -> ...);  <span class="c">// time novo, OrderService intocado</span></span></pre>
+    </div>
+  </div>
+  <p>Três decisões ficam explícitas no código, e toda implementação real precisa tomá-las:</p>
+  <div class="notes">
+    <div class="note ok"><h3>Isolamento</h3><p>Um observador que lança não impede os outros. O erro vai para o <code>errorHandler</code>: log, métrica, dead-letter.</p></div>
+    <div class="note warn"><h3>Síncrono ou assíncrono</h3><p>Com executor, <code>pay()</code> caiu de 153 ms para 22 ms na demo. Mas no instante do retorno, 0 de 4 efeitos tinham acontecido, e a ordem deixou de ser garantida.</p></div>
+    <div class="note ok"><h3>Concorrência</h3><p><code>CopyOnWriteArrayList</code> deixa assinar e cancelar durante uma notificação sem <code>ConcurrentModificationException</code>. Cada escrita copia a lista; vale porque assinaturas são raras e publicações, frequentes.</p></div>
+  </div>
+  <p><b>Push × pull.</b> Aqui o evento leva os dados (<em>push</em>): o observador recebe <code>OrderPaid</code> com id, cliente e valor. No estilo <em>pull</em> do GoF original, o sujeito só avisa "mudei" e o observador consulta o que precisa. Push desacopla mais e funciona entre processos; pull evita mandar dados que ninguém usa, mas obriga o observador a conhecer o sujeito.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Eventos selados e barramento tipado</h2>
+  <p>O pacote <code>modern</code> declara a família de eventos como <code>sealed interface</code> e assina por classe. O handler recebe o tipo certo, sem cast, e um observador "de tudo" pode usar <code>switch</code> exaustivo.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">observer/modern/OrderEvent.java</span>
+<pre><span class="k">public sealed interface</span> OrderEvent {
+  String orderId();
+  <span class="k">record</span> Paid(String orderId, String customer, <span class="k">long</span> cents) <span class="k">implements</span> OrderEvent { }
+  <span class="k">record</span> Shipped(String orderId, String trackingCode) <span class="k">implements</span> OrderEvent { }
+  <span class="k">record</span> Cancelled(String orderId, String reason) <span class="k">implements</span> OrderEvent { }
+}</pre>
+      <span class="file-tag">ObserverDemo, cenário 5</span>
+<pre>bus.on(OrderEvent.Paid.class,
+       e -> say("+%d pontos", e.cents() / 100));
+bus.onAny(OrderEvent.class, e -> say("[auditoria] %s", describe(e)));
+
+<span class="k">static</span> String describe(OrderEvent e) {
+<span class="hl">  <span class="k">return switch</span> (e) {   <span class="c">// evento novo = erro de compilação aqui</span></span>
+    <span class="k">case</span> OrderEvent.Paid p      -> p.orderId() + " pago";
+    <span class="k">case</span> OrderEvent.Shipped s   -> s.orderId() + " enviado";
+    <span class="k">case</span> OrderEvent.Cancelled c -> c.orderId() + " cancelado";
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">no JDK: java.util.concurrent.Flow</span>
+<pre><span class="k">try</span> (var pub = <span class="k">new</span> SubmissionPublisher&lt;String&gt;()) {
+  pub.subscribe(<span class="k">new</span> Flow.Subscriber&lt;&gt;() {
+    Flow.Subscription sub;
+<span class="hl">    <span class="k">public void</span> onSubscribe(Flow.Subscription s) { sub = s; s.request(2); }</span>
+    <span class="k">public void</span> onNext(String item) {
+      <span class="k">if</span> (++got % 2 == 0) sub.request(2);  <span class="c">// pede mais</span>
+    }
+    ...
+  });
+  <span class="k">for</span> (<span class="k">int</span> i = 0; i < 10; i++) pub.submit("evento-" + i);
+}
+<span class="c">// assinante pediu de 2 em 2 e recebeu 10 eventos</span></pre>
+      <p class="hint">É o Observer com <b>backpressure</b>: o observador diz quantos eventos aguenta (<code>request(n)</code>), e o publisher segura o resto num buffer. É a base de Reactive Streams, Reactor e RxJava.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note bad"><h3>Lapsed listener</h3><p>O sujeito guarda uma referência forte para cada observador. Tela fechada sem cancelar continua viva e recebendo: na demo, 1.000 observadores e 1.000 entregas inúteis. <code>Subscription</code> como <code>AutoCloseable</code> resolve com try-with-resources.</p></div>
+    <div class="note bad"><h3>Assíncrono em memória perde eventos</h3><p>Se o processo cair entre o commit do pagamento e a entrega, o e-mail nunca sai. Para efeitos que não podem se perder, grave o evento na mesma transação (outbox) e entregue por fila: é o exemplo 14 do caderno de system design.</p></div>
+    <div class="note warn"><h3>Fluxo invisível</h3><p>Ninguém lê <code>pay()</code> e descobre que ele dispara antifraude. Depurar vira caçar assinantes. Dê nome a cada assinatura (o <code>name</code> do <code>subscribe</code>) e exponha a lista.</p></div>
+    <div class="note warn"><h3>Cascata e reentrância</h3><p>Observador que publica outro evento que dispara outro observador: ordem imprevisível, risco de loop. Se a reação faz parte da regra de negócio (o pagamento <em>exige</em> reservar estoque), uma chamada direta é mais honesta.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Reações secundárias, de times diferentes, que podem falhar ou atrasar sem invalidar o fato principal.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Observer, Pub/Sub, Mediator e Event Sourcing</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Quem conhece quem</th><th>Onde roda</th><th>Diferença principal</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Observer</td><td>Observadores conhecem o sujeito (para assinar); o sujeito só conhece a interface.</td><td>Mesmo processo.</td><td>Notificação direta, geralmente síncrona.</td></tr>
+        <tr><td>Pub/Sub</td><td>Ninguém se conhece: os dois lados só conhecem o tópico no broker.</td><td>Entre processos (Kafka, SNS, Redis).</td><td>Durável, com fan-out, filtros e retries. Exemplo 80 do caderno de system design.</td></tr>
+        <tr><td>Mediator</td><td>Todos conhecem o mediador, que conhece todos.</td><td>Mesmo processo.</td><td>O mediador <em>coordena</em> (decide quem faz o quê); o sujeito só <em>avisa</em>.</td></tr>
+        <tr><td>Event Sourcing</td><td>—</td><td>Persistência.</td><td>Os eventos são a fonte da verdade do estado, não só notificações. Exemplo 16 do caderno de system design.</td></tr>
+        <tr><td>Callback</td><td>Quem chama passa uma função para ser chamada uma vez.</td><td>Mesmo processo.</td><td>Um observador, uma resposta. Observer é o callback com lista e assinatura.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Do botão da tela ao Kafka</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>API</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>PropertyChangeListener</code> / <code>PropertyChangeSupport</code></td><td>O Observer clássico de JavaBeans e Swing. <code>java.util.Observable</code> está deprecated desde o Java 9.</td></tr>
+        <tr><td>JDK</td><td><code>Flow</code>, <code>SubmissionPublisher</code></td><td>Reactive Streams com backpressure, desde o Java 9.</td></tr>
+        <tr><td>Spring</td><td><code>ApplicationEventPublisher</code>, <code>@EventListener</code></td><td>Síncrono por padrão; <code>@Async</code> para assíncrono.</td></tr>
+        <tr><td>Spring</td><td><code>@TransactionalEventListener</code></td><td>Entrega só depois do commit (<code>AFTER_COMMIT</code>): evita e-mail de pagamento que deu rollback.</td></tr>
+        <tr><td>Guava</td><td><code>EventBus</code>, <code>@Subscribe</code></td><td>Barramento por tipo, via reflexão. O <code>EventBus</code> do pacote <code>modern</code> faz o mesmo sem reflexão.</td></tr>
+        <tr><td>Reativo</td><td>Reactor, RxJava</td><td>Observer com operadores (<code>map</code>, <code>filter</code>, <code>buffer</code>) e backpressure.</td></tr>
+        <tr><td>Browser</td><td><code>addEventListener</code></td><td>Com <code>removeEventListener</code> e <code>AbortSignal</code> para cancelar: o mesmo problema do lapsed listener.</td></tr>
+        <tr><td>Distribuído</td><td>Kafka, SNS/SQS, RabbitMQ</td><td>O mesmo desacoplamento entre serviços, com durabilidade. Aí já é Pub/Sub.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Observer e Pub/Sub?</summary><p>No Observer o observador assina direto no sujeito, no mesmo processo, e a entrega costuma ser síncrona. No Pub/Sub há um intermediário (broker, tópico): publicador e assinante não se conhecem, rodam em processos diferentes e a mensagem é durável. Pub/Sub é o Observer distribuído, com tudo que a rede traz: entrega pelo menos uma vez, duplicatas, ordem por partição.</p></details>
+    <details><summary>Um observador lança exceção. O que deve acontecer?</summary><p>Os outros precisam ser notificados mesmo assim, e o fluxo principal não deve falhar. O sujeito captura a exceção de cada entrega e a encaminha para um tratador (log, métrica, dead-letter). Se a falha do observador <em>deve</em> invalidar a operação, ele não é um observador: é um passo do fluxo e merece chamada direta.</p></details>
+    <details><summary>Notificar de forma síncrona ou assíncrona?</summary><p>Síncrono: simples, ordem garantida, erro visível, mas a latência soma (o cliente espera o SMTP). Assíncrono: resposta rápida, mas sem ordem, sem "já aconteceu" quando <code>publish</code> retorna, e com risco de perder o evento se o processo cair. Para o que não pode se perder, outbox + fila.</p></details>
+    <details><summary>O que é lapsed listener e como evitar?</summary><p>Observador que deveria ter sido removido e não foi. Ele continua recebendo eventos e não é coletado pelo GC, porque o sujeito segura a referência. Evite devolvendo um <code>Subscription</code> (<code>AutoCloseable</code>) e cancelando no fim do ciclo de vida do observador. Referências fracas (<code>WeakReference</code>) são outra opção, mas tornam o momento da remoção imprevisível.</p></details>
+    <details><summary>Por que CopyOnWriteArrayList?</summary><p>Porque um observador pode assinar ou cancelar <em>durante</em> uma notificação, e outra thread pode publicar ao mesmo tempo. A iteração sobre uma cópia imutável não lança <code>ConcurrentModificationException</code> e não precisa de lock. O custo (copiar a lista a cada escrita) é aceitável porque assinaturas são raras.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 5 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=observer</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o <code>OrderService</code> chama todo mundo; com o analytics fora do ar, o cliente vê erro e a fidelidade nunca roda.</li>
+    <li><b>Cenário 2</b>: o mesmo pagamento publicando <code>OrderPaid</code>; o erro do analytics fica isolado e o antifraude entra sem mexer no serviço.</li>
+    <li><b>Cenário 3</b>: síncrono (~150 ms, esperando o SMTP) × assíncrono com virtual threads (retorna antes de qualquer efeito).</li>
+    <li><b>Cenário 4</b>: 1.000 telas que assinam e não cancelam × as mesmas 1.000 com try-with-resources.</li>
+    <li><b>Cenário 5</b>: eventos selados, <code>EventBus</code> tipado com auditoria via <code>switch</code> exaustivo, e <code>SubmissionPublisher</code> com backpressure.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/observer</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const OBS = [
+    { id: "estoque",    label: "estoque",    lat: () => 5,              on: true, effect: "estoque reservado" },
+    { id: "email",      label: "e-mail",     lat: () => +$("mail").value, on: true, effect: "e-mail de confirmação enviado" },
+    { id: "analytics",  label: "analytics",  lat: () => 20,             on: true, effect: "evento de analytics enviado", down: false },
+    { id: "fidelidade", label: "fidelidade", lat: () => 5,              on: true, effect: "+259 pontos para ana" },
+    { id: "antifraude", label: "antifraude", lat: () => 40,             on: false, effect: "antifraude analisou o pedido", late: true },
+  ];
+  let mode = "sync", running = false, order = 1000;
+  const MODES = { before: "chamadas diretas", sync: "EventPublisher.sync", async: "EventPublisher.async" };
+
+  const box = $("obs");
+  OBS.forEach(o => {
+    const row = document.createElement("div"); row.className = "row";
+    const l = document.createElement("label");
+    const i = document.createElement("input"); i.type = "checkbox"; i.checked = o.on;
+    i.addEventListener("change", () => { o.on = i.checked; row.classList.toggle("off", !o.on); renderLat(); });
+    const name = document.createElement("span"); name.textContent = o.late ? o.label + " (time novo)" : o.label;
+    l.append(i, name);
+    const right = document.createElement("span"); right.className = "lat"; o.latEl = right;
+    row.append(l, right);
+    if (o.id === "analytics") {
+      const b = document.createElement("button"); b.type = "button"; b.className = "danger"; b.textContent = "derrubar"; b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => { o.down = !o.down; b.setAttribute("aria-pressed", o.down); b.textContent = o.down ? "fora do ar" : "derrubar"; });
+      const wrap = document.createElement("span"); wrap.className = "sub"; wrap.append(b);
+      row.append(wrap);
+    }
+    row.classList.toggle("off", !o.on);
+    box.append(row);
+  });
+  function renderLat() {
+    $("mailo").textContent = $("mail").value + " ms";
+    OBS.forEach(o => { o.latEl.textContent = o.lat() + " ms"; });
+  }
+  $("mail").addEventListener("input", renderLat);
+  renderLat();
+
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    if (running) return;
+    mode = b.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("modename").textContent = MODES[mode];
+  }));
+  $("modename").textContent = MODES[mode];
+
+  // Monta a linha do tempo de uma publicação conforme o modo.
+  function plan(id) {
+    const active = OBS.filter(o => o.on);
+    const ev = [];
+    let t = 0, failed = null, clientError = null;
+    if (mode === "async") {
+      active.forEach(o => {
+        const at = 1 + o.lat();
+        ev.push({ at, o, fail: !!o.down });
+      });
+      ev.sort((a, b) => a.at - b.at);
+      return { ev, resp: 1, clientError: null, skipped: [] };
+    }
+    const skipped = [];
+    for (const o of active) {
+      if (clientError) { skipped.push(o); continue; }
+      t += o.lat();
+      ev.push({ at: t, o, fail: !!o.down });
+      if (o.down && mode === "before") clientError = "analytics fora do ar (timeout)";
+    }
+    return { ev, resp: t, clientError, skipped };
+  }
+
+  const log = $("log");
+  function line(text, cls) { const li = document.createElement("li"); li.textContent = text; if (cls) li.className = cls; log.append(li); }
+
+  $("pay").addEventListener("click", () => {
+    if (running) return;
+    running = true; $("pay").disabled = true;
+    const id = "P-" + (++order);
+    const p = plan(id);
+    log.replaceChildren();
+    line(`t=0 ms  pay(${id}) → ${mode === "before" ? "chama cada serviço" : "publish(OrderPaid)"}`, "info");
+    ["resp", "client", "eff"].forEach(k => $(k).textContent = "…");
+    ["st-resp", "st-client", "st-eff"].forEach(k => $(k).className = "stat");
+    let ok = 0, bad = 0;
+    const finishResponse = () => {
+      $("resp").textContent = p.resp + " ms";
+      $("st-resp").className = "stat " + (p.resp > 100 ? "warn" : "ok");
+      $("client").textContent = p.clientError ? "erro 💥" : "confirmado";
+      $("st-client").className = "stat " + (p.clientError ? "bad" : "ok");
+      line(`t=${p.resp} ms  pay() retorna: ${p.clientError ? "exceção → " + p.clientError : "pedido confirmado"}`, p.clientError ? "bad" : "info");
+      if (mode === "async") line(`        efeitos já visíveis nesse instante: 0 de ${p.ev.length}`, "warn");
+    };
+    if (mode === "async") setTimeout(finishResponse, p.resp);
+    p.ev.forEach((e, idx) => setTimeout(() => {
+      if (e.fail) {
+        bad++;
+        line(mode === "before" ? `t=${e.at} ms  ✗ ${e.o.label}: IllegalStateException sobe para pay()` : `t=${e.at} ms  ⚠ ${e.o.label}: erro isolado → errorHandler`, mode === "before" ? "bad" : "warn");
+      } else {
+        ok++;
+        line(`t=${e.at} ms  ✓ ${e.o.effect} (${id})`, "ok");
+      }
+      $("eff").textContent = ok + " ok" + (bad ? ", " + bad + " falha" : "");
+      if (idx === p.ev.length - 1) done();
+    }, e.at));
+    if (!p.ev.length) done();
+    function done() {
+      setTimeout(() => {
+        if (mode !== "async") finishResponse();
+        p.skipped.forEach(o => line(`        ✗ ${o.label}: nunca rodou (vinha depois do analytics)`, "bad"));
+        $("eff").textContent = ok + " ok" + (bad ? ", " + bad + " falha" : "") + (p.skipped.length ? ", " + p.skipped.length + " não rodou" : "");
+        $("st-eff").className = "stat " + (bad || p.skipped.length ? "warn" : "ok");
+        const v = $("verdict");
+        const af = OBS.find(o => o.id === "antifraude").on;
+        if (mode === "before") {
+          v.className = p.clientError ? "verdict bad" : "verdict";
+          v.textContent = p.clientError
+            ? "Um serviço secundário derrubou o pagamento. O que veio antes já teve efeito; o que vinha depois nunca rodou."
+            : `O cliente esperou a soma das latências (${p.resp} ms).` + (af ? " E para ligar o antifraude foi preciso editar OrderService.java." : "");
+        } else if (mode === "sync") {
+          v.className = "verdict ok";
+          v.textContent = `Falhas isoladas, ordem preservada. O cliente ainda espera a soma das latências (${p.resp} ms).` + (af ? " O antifraude entrou com um subscribe(), sem editar OrderService." : "");
+        } else {
+          v.className = "verdict";
+          v.textContent = "Resposta imediata, mas os efeitos chegam depois e na ordem das latências, não da assinatura. Se o processo cair agora, eles se perdem: para isso existe o outbox.";
+        }
+        running = false; $("pay").disabled = false;
+        delivered();
+      }, 0);
+    }
+  });
+
+  // Lapsed listener
+  let screens = 0, alive = 0, leaked = 0, wasted = 0;
+  function renderLapsed() { $("screens").textContent = screens; $("alive").textContent = alive; $("wasted").textContent = wasted; }
+  function delivered() { wasted += leaked; renderLapsed(); }
+  $("open").addEventListener("click", () => { screens++; alive++; renderLapsed(); });
+  $("closeLeak").addEventListener("click", () => { if (!screens) return; screens--; leaked++; renderLapsed(); });
+  $("closeOk").addEventListener("click", () => { if (!screens) return; screens--; alive--; renderLapsed(); });
+  renderLapsed();
+})();
+</script>
+</html>

@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>State</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: a máquina de estados do simulador e os painéis de campos e histórico. */
+#sfsm .st { fill: var(--bg); stroke: var(--line); stroke-width: 2; transition: fill .2s, stroke .2s; }
+#sfsm .st.cur { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+#sfsm .st.dead.cur { fill: var(--bad-soft); stroke: var(--bad); }
+#sfsm .bug { fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 6 4; }
+#sfsm .bugtxt { fill: var(--bad); font-weight: 600; font-size: 11.5px; }
+#sfsm.after .onlybefore { display: none; }
+#sfsm.before .onlyafter { display: none; }
+.kv { font-family: var(--font-mono); font-size: 0.8rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.kv dd.null { color: var(--warn); font-style: italic; }
+.log { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.76rem; display: flex; flex-direction: column; gap: 3px; min-height: 5.5em; color: var(--muted); }
+.log li.t { color: var(--fg); }
+.log li.x { color: var(--bad); }
+.log li.e::before { content: "efeito: "; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html" aria-current="page">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">05 · Comportamental · GoF</span>
+  <h1>State</h1>
+  <p class="lede">O objeto muda de comportamento quando muda de estado, como se trocasse de classe. Cada estado vira um objeto
+    que sabe o que é permitido nele e para onde ir. O exemplo é o ciclo de vida de um pedido: novo, pago, enviado,
+    entregue, cancelado e, quando o requisito chega, em devolução.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Leve o pedido pela máquina de estados</h2>
+  <p class="hint">Todos os botões ficam sempre habilitados, de propósito: a pergunta é o que o código faz quando a ação não cabe no estado.
+    No modo "antes", pague, envie e cancele para reproduzir o bug do cenário 1 da demo.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: enum + ifs</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: State</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Ações sobre o pedido</span>
+        <div class="actions">
+          <button type="button" data-act="pay">pagar</button>
+          <button type="button" data-act="ship">enviar</button>
+          <button type="button" data-act="deliver">entregar</button>
+          <button type="button" data-act="cancel">cancelar</button>
+          <button type="button" data-act="requestReturn">solicitar devolução</button>
+          <button type="button" class="solid" id="reset">novo pedido</button>
+        </div>
+      </div>
+    </div>
+    <div class="diagram" style="padding:10px">
+      <svg id="sfsm" class="after" viewBox="0 0 900 250" role="img" aria-labelledby="sfsm-t">
+        <title id="sfsm-t">Máquina de estados do pedido com o estado atual destacado</title>
+        <defs>
+          <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="sab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--bad)"/></marker>
+        </defs>
+        <rect id="s-NOVO" class="st" x="20" y="40" width="120" height="48" rx="24"/><text x="80" y="69" text-anchor="middle" class="t-title">NOVO</text>
+        <rect id="s-PAGO" class="st" x="200" y="40" width="120" height="48" rx="24"/><text x="260" y="69" text-anchor="middle" class="t-title">PAGO</text>
+        <rect id="s-ENVIADO" class="st" x="380" y="40" width="130" height="48" rx="24"/><text x="445" y="69" text-anchor="middle" class="t-title">ENVIADO</text>
+        <rect id="s-ENTREGUE" class="st" x="570" y="40" width="130" height="48" rx="24"/><text x="635" y="69" text-anchor="middle" class="t-title">ENTREGUE</text>
+        <g class="onlyafter"><rect id="s-EM_DEVOLUCAO" class="st" x="745" y="120" width="140" height="48" rx="24"/><text x="815" y="149" text-anchor="middle" class="t-title">EM_DEVOLUCAO</text></g>
+        <rect id="s-CANCELADO" class="st dead" x="320" y="185" width="140" height="48" rx="24"/><text x="390" y="214" text-anchor="middle" class="t-title">CANCELADO</text>
+        <path d="M140 64 H198" class="edge" marker-end="url(#sa)"/><text x="169" y="56" text-anchor="middle" class="t-mono">pay</text>
+        <path d="M320 64 H378" class="edge" marker-end="url(#sa)"/><text x="349" y="56" text-anchor="middle" class="t-mono">ship</text>
+        <path d="M510 64 H568" class="edge" marker-end="url(#sa)"/><text x="539" y="56" text-anchor="middle" class="t-mono">deliver</text>
+        <path d="M80 88 V209 H318" class="edge" marker-end="url(#sa)"/><text x="88" y="150" class="t-mono">cancel</text>
+        <path d="M260 88 V190 L320 200" class="edge" marker-end="url(#sa)"/><text x="268" y="130" class="t-mono">cancel</text><text x="268" y="145" class="t-small">+ estorno</text>
+        <g class="onlyafter">
+          <path d="M700 64 H815 V118" class="edge" marker-end="url(#sa)"/><text x="760" y="56" text-anchor="middle" class="t-mono">requestReturn</text>
+          <path d="M815 168 V209 H462" class="edge" marker-end="url(#sa)"/><text x="640" y="202" text-anchor="middle" class="t-mono">deliver (volta ao CD) + estorno</text>
+        </g>
+        <g class="onlybefore">
+          <path d="M445 88 V183" class="bug" marker-end="url(#sab)"/><text x="455" y="130" class="bugtxt">cancel aceito (bug)</text><text x="455" y="145" class="bugtxt">+ estorno</text>
+        </g>
+      </svg>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Histórico <span id="implname">State</span></h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="card">
+        <h3>Campos do pedido <span id="stclass"></span></h3>
+        <dl class="kv" id="fields"></dl>
+        <p class="hint" id="fieldhint" style="font-size:0.82rem"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: um enum e um if em cada método</h2>
+  <p>O status é um <code>enum</code>, e cada método (<code>pay</code>, <code>ship</code>, <code>deliver</code>, <code>cancel</code>) começa testando o status.
+    A regra "o que pode acontecer no estado PAGO" não está em lugar nenhum: está espalhada pelos quatro métodos.
+    Basta um <code>if</code> esquecer um estado.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">state/before/Order.java</span>
+<pre><span class="k">public enum</span> Status { NOVO, PAGO, ENVIADO, ENTREGUE, CANCELADO }
+
+<span class="k">private</span> Status status = Status.NOVO;
+<span class="k">private</span> String paymentId;
+<span class="hl"><span class="k">private</span> String trackingCode;   <span class="c">// null até ser enviado</span></span>
+
+<span class="k">public void</span> ship(String trackingCode) {
+  <span class="k">if</span> (status != Status.PAGO)
+    <span class="k">throw new</span> IllegalStateException(
+        "não dá para enviar um pedido " + status);
+  <span class="k">this</span>.trackingCode = trackingCode;
+  status = Status.ENVIADO;
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">mesmo arquivo, outro método</span>
+<pre><span class="k">public void</span> cancel(String reason) {
+  <span class="k">if</span> (status == Status.ENTREGUE
+      || status == Status.CANCELADO)
+    <span class="k">throw new</span> IllegalStateException(...);
+<span class="bad">  <span class="c">// BUG: ENVIADO passou pelo if.</span></span>
+  <span class="k">if</span> (status == Status.PAGO
+      || status == Status.ENVIADO)
+    effects.add("estorno de " + paymentId);
+  status = Status.CANCELADO;
+}</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Lista de proibidos em vez de lista de permitidos</h3><p><code>cancel()</code> recusa ENTREGUE e CANCELADO e aceita o resto. Ninguém lembrou de ENVIADO. O produto está no caminhão e o dinheiro já voltou: é a saída do cenário 1 da demo.</p></div>
+    <div class="note bad"><h3>Estado novo = revisar todos os ifs</h3><p>Para adicionar EM_DEVOLUCAO é preciso um valor no enum e uma decisão em cada um dos métodos. O compilador não aponta nenhum deles.</p></div>
+    <div class="note bad"><h3>Campos que dependem do estado</h3><p><code>trackingCode</code> existe sempre e é <code>null</code> em metade dos estados. Todo leitor precisa saber em que estado o campo vale alguma coisa.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Contexto, interface com recusa padrão e um objeto por estado</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Order guarda um OrderState; a interface recusa tudo por padrão; seis estados sobrescrevem só o que permitem</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="30" width="250" height="160" rx="8" class="box"/>
+        <text x="145" y="52" text-anchor="middle" class="t-stereo">contexto</text>
+        <text x="145" y="70" text-anchor="middle" class="t-title">Order</text>
+        <line x1="20" y1="80" x2="270" y2="80" class="divider"/>
+        <text x="32" y="100" class="t-mono">- state: OrderState = NEW</text>
+        <text x="32" y="118" class="t-mono">- effects, transitions</text>
+        <line x1="20" y1="128" x2="270" y2="128" class="divider"/>
+        <text x="32" y="148" class="t-mono">+ pay / ship / deliver</text>
+        <text x="32" y="164" class="t-mono">+ cancel / requestReturn</text>
+        <text x="32" y="181" class="t-mono">- move(action, transition)</text>
+        <rect x="360" y="20" width="330" height="180" rx="8" class="box-accent"/>
+        <text x="525" y="42" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="525" y="60" text-anchor="middle" class="t-title">OrderState</text>
+        <line x1="360" y1="70" x2="690" y2="70" class="divider"/>
+        <text x="372" y="90" class="t-mono">+ name(): String</text>
+        <text x="372" y="108" class="t-mono">+ default pay(o, id)          → recusa</text>
+        <text x="372" y="126" class="t-mono">+ default ship(o, code)       → recusa</text>
+        <text x="372" y="144" class="t-mono">+ default deliver(o)          → recusa</text>
+        <text x="372" y="162" class="t-mono">+ default cancel(o, reason)   → recusa</text>
+        <text x="372" y="180" class="t-mono">+ default requestReturn(o, r) → recusa</text>
+        <path d="M270 110 H358" class="edge" marker-end="url(#arr)"/>
+        <text x="314" y="102" text-anchor="middle" class="t-small">delega</text>
+        <text x="712" y="70" class="t-small">Cada transição devolve</text>
+        <text x="712" y="86" class="t-small">o próximo estado; o</text>
+        <text x="712" y="102" class="t-small">contexto só troca a</text>
+        <text x="712" y="118" class="t-small">referência. Nenhum if</text>
+        <text x="712" y="134" class="t-small">sobre status.</text>
+        <g>
+          <rect x="15" y="290" width="135" height="70" rx="8" class="box"/><text x="82" y="312" text-anchor="middle" class="t-title">NEW</text><text x="82" y="330" text-anchor="middle" class="t-small">constante anônima</text><text x="82" y="348" text-anchor="middle" class="t-mono">pay, cancel</text>
+          <rect x="162" y="290" width="135" height="70" rx="8" class="box"/><text x="229" y="312" text-anchor="middle" class="t-title">Paid</text><text x="229" y="330" text-anchor="middle" class="t-small">record(paymentId)</text><text x="229" y="348" text-anchor="middle" class="t-mono">ship, cancel</text>
+          <rect x="309" y="290" width="135" height="70" rx="8" class="box"/><text x="376" y="312" text-anchor="middle" class="t-title">Shipped</text><text x="376" y="330" text-anchor="middle" class="t-small">record(id, tracking)</text><text x="376" y="348" text-anchor="middle" class="t-mono">deliver</text>
+          <rect x="456" y="290" width="135" height="70" rx="8" class="box"/><text x="523" y="312" text-anchor="middle" class="t-title">Delivered</text><text x="523" y="330" text-anchor="middle" class="t-small">record(paymentId)</text><text x="523" y="348" text-anchor="middle" class="t-mono">requestReturn</text>
+          <rect x="603" y="290" width="135" height="70" rx="8" class="box-ok"/><text x="670" y="312" text-anchor="middle" class="t-title">Returning</text><text x="670" y="330" text-anchor="middle" class="t-ok">estado novo</text><text x="670" y="348" text-anchor="middle" class="t-mono">deliver</text>
+          <rect x="750" y="290" width="135" height="70" rx="8" class="box"/><text x="817" y="312" text-anchor="middle" class="t-title">CANCELLED</text><text x="817" y="330" text-anchor="middle" class="t-small">() -> "CANCELADO"</text><text x="817" y="348" text-anchor="middle" class="t-mono">nada</text>
+        </g>
+        <path d="M82 290 V250 H817 V290" class="edge"/>
+        <path d="M229 290 V250"  class="edge"/><path d="M376 290 V250" class="edge"/>
+        <path d="M523 290 V250" class="edge"/><path d="M670 290 V250" class="edge"/>
+        <path d="M525 250 V202" class="edge" marker-end="url(#tri)"/>
+        <text x="450" y="388" text-anchor="middle" class="t-small">A linha de baixo em cada caixa lista as únicas transições que o estado sobrescreve. O resto cai no default e é recusado.</text>
+      </svg>
+    </div>
+    <figcaption>As peças do pattern: o <b>contexto</b> (<code>Order</code>) guarda o estado atual e delega; a <b>interface</b> lista todas as ações possíveis e recusa por padrão; cada <b>estado concreto</b> diz sim só ao que cabe nele. Estados sem dados são singletons; estados com dados são records.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O ciclo de vida do pedido</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de estados: NOVO, PAGO, ENVIADO, ENTREGUE, EM_DEVOLUCAO e CANCELADO, com os efeitos de cada transição</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <circle cx="30" cy="80" r="8" class="mk"/>
+        <path d="M38 80 H68" class="edge" marker-end="url(#a2)"/>
+        <rect x="70" y="56" width="120" height="48" rx="24" class="box"/><text x="130" y="85" text-anchor="middle" class="t-title">NOVO</text>
+        <rect x="270" y="56" width="120" height="48" rx="24" class="box"/><text x="330" y="85" text-anchor="middle" class="t-title">PAGO</text>
+        <rect x="470" y="56" width="130" height="48" rx="24" class="box"/><text x="535" y="85" text-anchor="middle" class="t-title">ENVIADO</text>
+        <rect x="690" y="56" width="140" height="48" rx="24" class="box"/><text x="760" y="85" text-anchor="middle" class="t-title">ENTREGUE</text>
+        <rect x="690" y="200" width="140" height="48" rx="24" class="box-ok"/><text x="760" y="229" text-anchor="middle" class="t-title">EM_DEVOLUCAO</text>
+        <rect x="270" y="250" width="160" height="48" rx="24" class="box-bad"/><text x="350" y="279" text-anchor="middle" class="t-title">CANCELADO</text>
+        <path d="M190 80 H268" class="edge" marker-end="url(#a2)"/>
+        <text x="229" y="70" text-anchor="middle" class="t-mono">pay(id)</text><text x="229" y="122" text-anchor="middle" class="t-small">captura pagamento</text>
+        <path d="M390 80 H468" class="edge" marker-end="url(#a2)"/>
+        <text x="429" y="70" text-anchor="middle" class="t-mono">ship(code)</text><text x="429" y="122" text-anchor="middle" class="t-small">gera etiqueta</text>
+        <path d="M600 80 H688" class="edge" marker-end="url(#a2)"/>
+        <text x="644" y="70" text-anchor="middle" class="t-mono">deliver()</text><text x="644" y="122" text-anchor="middle" class="t-small">confirma entrega</text>
+        <path d="M760 104 V198" class="edge" marker-end="url(#a2)"/>
+        <text x="770" y="146" class="t-mono">requestReturn(r)</text><text x="770" y="162" class="t-small">agenda coleta</text>
+        <path d="M690 224 L600 224 Q560 224 520 250 L432 270" class="edge" marker-end="url(#a2)"/>
+        <text x="560" y="214" text-anchor="middle" class="t-mono">deliver()</text><text x="560" y="262" text-anchor="middle" class="t-small">recebe de volta + estorno</text>
+        <path d="M130 104 V274 H268" class="edge" marker-end="url(#a2)"/>
+        <text x="140" y="196" class="t-mono">cancel(r)</text><text x="140" y="212" class="t-small">nada a estornar</text>
+        <path d="M330 104 V248" class="edge" marker-end="url(#a2)"/>
+        <text x="340" y="170" class="t-mono">cancel(r)</text><text x="340" y="186" class="t-small">estorno</text>
+        <text x="535" y="150" text-anchor="middle" class="t-bad">ENVIADO: cancel()</text>
+        <text x="535" y="166" text-anchor="middle" class="t-bad">não existe → recusado</text>
+      </svg>
+    </div>
+    <figcaption>As setas são exatamente os métodos sobrescritos em <code>States.java</code>. Qualquer combinação que não aparece aqui (cancelar ENVIADO, pagar duas vezes, entregar um NOVO) cai no <code>default</code> e lança <code>IllegalStateException("não dá para … um pedido …")</code> sem mudar nada.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Um objeto por estado, o contexto só delega</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">state/after/OrderState.java</span>
+<pre><span class="k">public interface</span> OrderState {
+  String name();
+
+<span class="hl">  <span class="k">default</span> OrderState pay(Order o, String id)  { <span class="k">throw</span> refuse("pagar"); }</span>
+  <span class="k">default</span> OrderState ship(Order o, String c)  { <span class="k">throw</span> refuse("enviar"); }
+  <span class="k">default</span> OrderState deliver(Order o)         { <span class="k">throw</span> refuse("entregar"); }
+  <span class="k">default</span> OrderState cancel(Order o, String r) { <span class="k">throw</span> refuse("cancelar"); }
+  <span class="k">default</span> OrderState requestReturn(Order o, String r) { ... }
+}</pre>
+      <span class="file-tag">state/after/States.java</span>
+<pre><span class="k">public record</span> Paid(String paymentId) <span class="k">implements</span> OrderState {
+  <span class="k">public</span> String name() { <span class="k">return</span> "PAGO"; }
+  <span class="k">public</span> OrderState ship(Order o, String code) {
+    o.effect("etiqueta " + code + " gerada");
+    <span class="k">return new</span> Shipped(paymentId, code);
+  }
+  <span class="k">public</span> OrderState cancel(Order o, String reason) {
+    o.effect("estorno de " + paymentId);
+    <span class="k">return</span> CANCELLED;
+  }
+}
+
+<span class="c">// Enviado não sobrescreve cancel(): a recusa vem do default.</span>
+<span class="k">public record</span> Shipped(String paymentId, String trackingCode)
+    <span class="k">implements</span> OrderState { ... deliver ... }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">state/after/Order.java</span>
+<pre><span class="k">private</span> OrderState state = States.NEW;
+
+<span class="k">public void</span> pay(String id)      { move("pay", s -> s.pay(<span class="k">this</span>, id)); }
+<span class="k">public void</span> cancel(String why)  { move("cancel", s -> s.cancel(<span class="k">this</span>, why)); }
+
+<span class="k">private void</span> move(String action,
+                  Function&lt;OrderState, OrderState&gt; t) {
+  OrderState from = state;
+<span class="hl">  state = t.apply(state);   <span class="c">// se recusar, a exceção sobe e nada muda</span></span>
+  transitions.add(from.name() + " --" + action
+                  + "--> " + state.name());
+}</pre>
+      <p class="hint">Toda transição passa por <code>move</code>: é o lugar natural para histórico, métricas, auditoria e um <code>onTransition</code> que publica evento (ver <a href="02-observer.html">Observer</a>).</p>
+      <span class="file-tag">o requisito novo: devolução</span>
+<pre><span class="k">public record</span> Delivered(String paymentId) ... {
+<span class="hl">  <span class="k">public</span> OrderState requestReturn(Order o, String r) {</span>
+    o.effect("coleta de devolução agendada: " + r);
+    <span class="k">return new</span> Returning(paymentId);
+  }
+}
+<span class="k">public record</span> Returning(String paymentId) ... {   <span class="c">// novo</span>
+  <span class="k">public</span> String name() { <span class="k">return</span> "EM_DEVOLUCAO"; }
+  <span class="k">public</span> OrderState deliver(Order o) { ...; <span class="k">return</span> CANCELLED; }
+}</pre>
+    </div>
+  </div>
+  <p>A mesma ação tem comportamentos diferentes conforme o estado, sem nenhum <code>if</code>: <code>cancel()</code> em NOVO registra
+    "cancelado: estoque acabou (nada a estornar)"; em PAGO, estorna antes de cancelar; em ENVIADO, recusa.
+    E a devolução custou um record novo e um método em <code>Delivered</code>: os outros estados nem foram abertos.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Estados como dados, a tabela de transição num switch</h2>
+  <p>Com <code>sealed</code> e record patterns (Java 21), dá para inverter o desenho: os estados viram só dados, e a máquina inteira vira uma
+    função pura <code>next(estado, evento)</code>. O par (estado, evento) é um record, e o <code>switch</code> desmonta os dois de uma vez.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">state/modern/OrderStatus.java</span>
+<pre><span class="k">public sealed interface</span> OrderStatus {
+  <span class="k">record</span> Created() <span class="k">implements</span> OrderStatus { }
+  <span class="k">record</span> Paid(String paymentId) ...
+<span class="hl">  <span class="k">record</span> Shipped(String paymentId, String trackingCode) ...</span>
+  <span class="k">record</span> Delivered(String paymentId) ...
+  <span class="k">record</span> Cancelled(String reason, <span class="k">boolean</span> refunded) ...
+
+  <span class="k">record</span> Transition(OrderStatus from, Event event) { }
+
+  <span class="k">static</span> OrderStatus next(OrderStatus from, Event e) {
+    <span class="k">return switch</span> (<span class="k">new</span> Transition(from, e)) {
+      <span class="k">case</span> Transition(Created c, Pay(String id)) -> <span class="k">new</span> Paid(id);
+      <span class="k">case</span> Transition(Created c, Cancel(String why))
+          -> <span class="k">new</span> Cancelled(why, <span class="k">false</span>);
+      <span class="k">case</span> Transition(Paid(String id), Ship(String code))
+          -> <span class="k">new</span> Shipped(id, code);
+      <span class="k">case</span> Transition(Paid p, Cancel(String why))
+          -> <span class="k">new</span> Cancelled(why, <span class="k">true</span>);
+      <span class="k">case</span> Transition(Shipped(String id, String c), Deliver d)
+          -> <span class="k">new</span> Delivered(id);
+      <span class="k">case</span> Transition t -> <span class="k">throw new</span> IllegalStateException(...);
+    };
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">uma pergunta que cruza todos os estados</span>
+<pre><span class="k">static</span> String customerMessage(OrderStatus s) {
+  <span class="k">return switch</span> (s) {   <span class="c">// exaustivo, sem default</span>
+    <span class="k">case</span> Created c -> "Aguardando pagamento";
+    <span class="k">case</span> Paid p -> "Pagamento aprovado, preparando envio";
+    <span class="k">case</span> Shipped(String id, String code)
+        -> "A caminho! Rastreio: " + code;
+    <span class="k">case</span> Delivered d -> "Entregue";
+    <span class="k">case</span> Cancelled(String why, <span class="k">boolean</span> refunded)
+        -> "Cancelado (" + why + ")" + ...;
+  };
+}</pre>
+      <p class="hint">Na demo: <code>Created + Pay → Paid</code>, <code>Paid + Ship → Shipped</code>, e <code>Shipped + Cancel</code> cai no último <code>case</code>:
+        "transição inválida: Shipped + Cancel". O <code>trackingCode</code> só existe dentro de <code>Shipped</code>: não há campo <code>null</code> esperando o estado certo.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Onde mora a tabela de transição</th><th>Bom quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>State clássico (after)</td><td>Distribuída: cada estado sabe as suas saídas.</td><td>Cada estado tem muita lógica própria (validações, efeitos, chamadas externas).</td><td>Para ver a máquina inteira, é preciso abrir todos os estados.</td></tr>
+        <tr><td>Sealed + switch (modern)</td><td>Centralizada: um <code>switch</code> só, legível como tabela.</td><td>Estados são dados, transições curtas, máquina persistida ou reproduzida (event sourcing).</td><td>Com muitos estados, o <code>switch</code> vira o arquivo que todo mundo edita.</td></tr>
+        <tr><td>Enum + switch exaustivo</td><td>No enum ou num <code>switch</code> sobre ele.</td><td>Poucos estados, sem dados por estado, comportamento pequeno. Muitas vezes basta.</td><td>Os campos por estado continuam no objeto, nullable.</td></tr>
+        <tr><td>Biblioteca de state machine</td><td>Configuração declarativa.</td><td>Estados aninhados, guardas, timers, visualização (statecharts).</td><td>Dependência e uma DSL a mais para aprender.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Persistência</h3><p>O banco não guarda objetos. Grave o nome do estado (<code>name()</code>) e os dados dele, e reidrate com uma fábrica: <code>"PAGO" → new Paid(paymentId)</code>. Com records selados, essa conversão também pode ser um <code>switch</code> exaustivo.</p></div>
+    <div class="note warn"><h3>Concorrência</h3><p>Dois cancelamentos simultâneos leem PAGO, os dois estornam. O pattern organiza a lógica, não a corrida. Use uma coluna <code>version</code> e <code>UPDATE … WHERE version = ?</code> (lock otimista), ou serialize os comandos por pedido.</p></div>
+    <div class="note warn"><h3>Explosão de estados</h3><p>"Pago e aguardando antifraude e com cupom pendente" vira o produto cartesiano. Separe dimensões independentes em máquinas diferentes, ou use estados aninhados (hierarchical state machines, statecharts).</p></div>
+    <div class="note warn"><h3>Quem decide a transição?</h3><p>Aqui cada estado devolve o próximo. A alternativa é o contexto atribuir (<code>order.setState(...)</code>): mais simples, mas a regra de "para onde vai" volta a se espalhar por quem chama.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O mesmo <code>if (status == …)</code> aparece no começo de vários métodos, e campos são <code>null</code> em alguns estados.</p></div>
+    <div class="note ok"><h3>Sinal de que não vale</h3><p>Dois ou três estados, sem dados por estado, e o comportamento muda pouco. Um <code>enum</code> com <code>switch</code> exaustivo é mais direto.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">State e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com State</th></tr></thead>
+      <tbody>
+        <tr><td><a href="01-strategy.html">Strategy</a></td><td>Mesma estrutura (contexto + interface + implementações), intenção oposta: em Strategy quem troca é o cliente, de fora, e as estratégias não se conhecem. Em State quem troca é o próprio objeto, e cada estado sabe o próximo.</td></tr>
+        <tr><td><a href="04-command.html">Command</a></td><td>Os eventos do pacote <code>modern</code> (<code>Pay</code>, <code>Ship</code>, <code>Cancel</code>) são comandos como dado. Guardar o log deles e reaplicar com <code>next</code> reconstrói o estado.</td></tr>
+        <tr><td><a href="02-observer.html">Observer</a></td><td>O <code>onTransition</code> do contexto é o gancho para publicar "pedido enviado" para e-mail, SMS e analytics.</td></tr>
+        <tr><td>Saga</td><td>Uma máquina de estados distribuída: cada passo é uma transação local, e a compensação é a transição de volta (o 15 do caderno de system design).</td></tr>
+        <tr><td>Workflow engines</td><td>Temporal, Camunda, AWS Step Functions: a máquina de estados persistida, com timers e retomada após crash (o 82 do caderno de system design).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Máquinas de estado em toda parte</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Estados</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Thread.State</code></td><td>NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED. <code>start()</code> num TERMINATED lança <code>IllegalThreadStateException</code>.</td></tr>
+        <tr><td>JDK</td><td><code>Iterator</code></td><td><code>remove()</code> antes de <code>next()</code> lança <code>IllegalStateException</code>: um estado escondido no iterador.</td></tr>
+        <tr><td>Redes</td><td>Conexão TCP</td><td>LISTEN, SYN_SENT, ESTABLISHED, FIN_WAIT, TIME_WAIT: o exemplo clássico do livro do GoF.</td></tr>
+        <tr><td>Spring</td><td>Spring Statemachine</td><td>Estados, eventos, guardas e ações declarados; persistência e estados aninhados.</td></tr>
+        <tr><td>Front-end</td><td>XState</td><td>Statecharts com visualizador; a mesma ideia do <code>switch</code> centralizado.</td></tr>
+        <tr><td>Negócio</td><td>Pedidos, pagamentos, assinaturas, tickets</td><td>Autorizado → capturado → estornado; trial → ativa → inadimplente → cancelada.</td></tr>
+        <tr><td>Compiladores</td><td>Lexers e parsers</td><td>Autômatos finitos: o estado atual e o próximo caractere decidem o próximo estado.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre State e Strategy?</summary><p>O diagrama é quase o mesmo. Em Strategy, o cliente escolhe a implementação de fora e ela não muda sozinha. Em State, o objeto troca de implementação por dentro, como consequência das próprias operações, e cada estado conhece os seus sucessores.</p></details>
+    <details><summary>Quem deve fazer a transição: o estado ou o contexto?</summary><p>Se o estado devolve o próximo (como aqui), a regra de transição fica junto da regra de negócio daquele estado e o contexto não tem <code>if</code>. Se o contexto atribui, os estados ficam mais simples, mas a tabela de transição se espalha por quem chama. Uma terceira opção é a tabela centralizada do pacote <code>modern</code>.</p></details>
+    <details><summary>Por que recusar por padrão?</summary><p>Porque o erro do "antes" foi uma lista de proibidos incompleta. Com default que recusa, esquecer um caso resulta em recusa (seguro), e não em uma transição indevida com estorno. Cada estado declara só o que permite.</p></details>
+    <details><summary>Como você persistiria esse pedido?</summary><p>Uma coluna com o nome do estado, as colunas dos dados (ou um JSON por estado), e uma coluna <code>version</code>. Na leitura, uma fábrica reconstrói o objeto de estado. Na escrita, <code>UPDATE … WHERE id = ? AND version = ?</code> para que dois cancelamentos concorrentes não estornem duas vezes. Alternativa: guardar os eventos e reconstruir com <code>next</code>.</p></details>
+    <details><summary>E quando os estados explodem?</summary><p>Sinal de dimensões independentes misturadas (pagamento, entrega, fraude). Separe em máquinas paralelas ou use estados aninhados, em que o subestado herda as transições do pai (statecharts, Spring Statemachine, XState).</p></details>
+    <details><summary>Enum com switch não resolve?</summary><p>Para poucos estados sem dados, sim, e com <code>switch</code> exaustivo o compilador aponta os casos ao adicionar um valor. O State compensa quando cada estado tem comportamento rico ou dados próprios.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=state</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: enum e ifs; pagar, enviar e cancelar é aceito, com estorno de um pedido que já está no caminhão.</li>
+    <li><b>Cenário 2</b>: um objeto por estado; o mesmo cancelamento é recusado pelo default, e <code>cancel()</code> em NOVO e em PAGO têm efeitos diferentes.</li>
+    <li><b>Cenário 3</b>: o requisito de devolução, ENTREGUE → EM_DEVOLUCAO → CANCELADO, com um record novo e um método em <code>Delivered</code>.</li>
+    <li><b>Cenário 4</b>: estados e eventos selados, a transição num <code>switch</code> com record patterns e a mensagem ao cliente em cada estado.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/state</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ARGS = { pay: "PAY-77", ship: "BR555", cancel: "cliente desistiu", requestReturn: "tamanho errado" };
+  const VERB = { pay: "pagar", ship: "enviar", deliver: "entregar", cancel: "cancelar", requestReturn: "devolver" };
+  let impl = "after";
+  let o;
+  let entries;
+
+  // ---------- depois: State (espelha States.java) ----------
+  const refuse = (s, a) => { throw new Error("não dá para " + VERB[a] + " um pedido " + s.name); };
+  const AFTER = {
+    NOVO:      { pay: (s, id, fx) => { fx("pagamento " + id + " capturado"); return { name: "PAGO", cls: "Paid", paymentId: id }; },
+                 cancel: (s, r, fx) => { fx("cancelado: " + r + " (nada a estornar)"); return CANCELLED; } },
+    PAGO:      { ship: (s, code, fx) => { fx("etiqueta " + code + " gerada"); return { name: "ENVIADO", cls: "Shipped", paymentId: s.paymentId, trackingCode: code }; },
+                 cancel: (s, r, fx) => { fx("estorno de " + s.paymentId); fx("cancelado: " + r); return CANCELLED; } },
+    ENVIADO:   { deliver: (s, _, fx) => { fx("entrega confirmada (" + s.trackingCode + ")"); return { name: "ENTREGUE", cls: "Delivered", paymentId: s.paymentId }; } },
+    ENTREGUE:  { requestReturn: (s, r, fx) => { fx("coleta de devolução agendada: " + r); return { name: "EM_DEVOLUCAO", cls: "Returning", paymentId: s.paymentId }; } },
+    EM_DEVOLUCAO: { deliver: (s, _, fx) => { fx("produto recebido de volta; estorno de " + s.paymentId); return CANCELLED; } },
+    CANCELADO: {},
+  };
+  const CANCELLED = { name: "CANCELADO", cls: "CANCELLED (singleton)" };
+  const NEW = { name: "NOVO", cls: "NEW (singleton)" };
+
+  // ---------- antes: enum + ifs (espelha before/Order.java, com o bug) ----------
+  function beforeAct(a, fx) {
+    const st = o.status;
+    if (a === "pay") { if (st !== "NOVO") throw new Error("não dá para pagar um pedido " + st); o.paymentId = ARGS.pay; o.status = "PAGO"; fx("pagamento " + o.paymentId + " capturado"); }
+    else if (a === "ship") { if (st !== "PAGO") throw new Error("não dá para enviar um pedido " + st); o.trackingCode = ARGS.ship; o.status = "ENVIADO"; fx("etiqueta " + o.trackingCode + " gerada"); }
+    else if (a === "deliver") { if (st !== "ENVIADO") throw new Error("não dá para entregar um pedido " + st); o.status = "ENTREGUE"; fx("entrega confirmada"); }
+    else if (a === "cancel") {
+      if (st === "ENTREGUE" || st === "CANCELADO") throw new Error("não dá para cancelar um pedido " + st);
+      if (st === "PAGO" || st === "ENVIADO") fx("estorno de " + o.paymentId);
+      o.status = "CANCELADO"; fx("cancelado: " + ARGS.cancel);
+      if (st === "ENVIADO") o.bug = true;
+    }
+    else throw new Error("requestReturn() não existe no 'antes': seria um valor novo no enum e um if em cada método");
+  }
+
+  function reset() {
+    o = impl === "after" ? { state: NEW } : { status: "NOVO", paymentId: null, trackingCode: null, bug: false };
+    entries = [];
+    render();
+  }
+
+  function act(a) {
+    const before = impl === "after" ? o.state.name : o.status;
+    const fx = e => entries.push({ k: "e", t: e });
+    try {
+      if (impl === "after") {
+        const h = AFTER[o.state.name][a];
+        if (!h) refuse(o.state, a);
+        o.state = h(o.state, ARGS[a], fx);
+      } else beforeAct(a, fx);
+      const now = impl === "after" ? o.state.name : o.status;
+      entries.push({ k: "t", t: before + " --" + a + "--> " + now });
+    } catch (err) {
+      entries.push({ k: "x", t: "✗ " + err.message });
+    }
+    render();
+  }
+
+  function render() {
+    const name = impl === "after" ? o.state.name : o.status;
+    const svg = $("sfsm");
+    svg.setAttribute("class", impl);
+    svg.querySelectorAll(".st").forEach(r => r.classList.toggle("cur", r.id === "s-" + name));
+    $("implname").textContent = impl === "after" ? "State" : "enum + ifs";
+
+    const log = $("log");
+    log.replaceChildren();
+    if (!entries.length) { const li = document.createElement("li"); li.textContent = "pedido criado em NOVO. Escolha uma ação."; log.append(li); }
+    entries.slice(-12).forEach(en => { const li = document.createElement("li"); li.className = en.k; li.textContent = en.t; log.append(li); });
+
+    const v = $("verdict");
+    if (impl === "before" && o.bug) { v.className = "verdict bad"; v.textContent = "💥 O pedido ENVIADO foi cancelado e estornado: o produto está no caminhão e o dinheiro já voltou. O if de cancel() esqueceu um estado."; }
+    else if (impl === "before") { v.className = "verdict"; v.textContent = "Tente: pagar → enviar → cancelar."; }
+    else { v.className = "verdict ok"; v.textContent = "Ação fora do lugar cai no default da interface e é recusada. O estado não muda."; }
+
+    const dl = $("fields");
+    dl.replaceChildren();
+    const row = (k, val) => {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd");
+      if (val === null || val === undefined) { dd.textContent = "null"; dd.className = "null"; } else dd.textContent = val;
+      dl.append(dt, dd);
+    };
+    if (impl === "after") {
+      $("stclass").textContent = o.state.cls;
+      row("name()", '"' + o.state.name + '"');
+      if (o.state.paymentId) row("paymentId", o.state.paymentId);
+      if (o.state.trackingCode) row("trackingCode", o.state.trackingCode);
+      $("fieldhint").textContent = "Só aparecem os campos do record do estado atual. trackingCode existe apenas em Shipped.";
+    } else {
+      $("stclass").textContent = "Order (antes)";
+      row("status", o.status);
+      row("paymentId", o.paymentId);
+      row("trackingCode", o.trackingCode);
+      $("fieldhint").textContent = "Os três campos existem sempre. Quem lê precisa saber em que estado cada um vale alguma coisa.";
+    }
+  }
+
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => act(b.dataset.act)));
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl;
+    document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    reset();
+  }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

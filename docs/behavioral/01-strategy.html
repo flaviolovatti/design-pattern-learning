@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strategy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html" aria-current="page">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">01 · Comportamental · GoF</span>
+  <h1>Strategy</h1>
+  <p class="lede">Uma família de algoritmos intercambiáveis atrás de uma mesma interface. Quem usa escolhe qual,
+    em tempo de execução, sem saber como cada um funciona. O exemplo é o cálculo de frete de uma loja:
+    PAC, SEDEX, motoboy, retirada e, quando o requisito chega, transportadora.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Escolha o pacote, as modalidades e a política</h2>
+  <p class="hint">As fórmulas são as mesmas do código Java. Troque a implementação para "antes" e ligue a transportadora para ver o bug do cenário 1 da demo.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: switch</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: Strategy</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Política de escolha (também uma estratégia)</span>
+        <div class="seg" role="group" aria-label="Política">
+          <button type="button" data-policy="cheapest" aria-pressed="true">mais barato</button>
+          <button type="button" data-policy="fastest" aria-pressed="false">mais rápido</button>
+          <button type="button" data-policy="value" aria-pressed="false">custo-benefício</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="w">Peso <output id="wo"></output></label><input id="w" type="range" min="0.2" max="40" step="0.2" value="1.2"></div>
+      <div class="control"><label for="d">Distância <output id="do"></output></label><input id="d" type="range" min="1" max="3000" step="1" value="8"></div>
+      <div class="control"><label for="v">Valor declarado <output id="vo"></output></label><input id="v" type="range" min="10" max="5000" step="10" value="90"></div>
+    </div>
+    <div>
+      <span class="group-label">Modalidades registradas no Checkout</span>
+      <div class="checks" id="checks"></div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Cotações <span id="polname"></span></h3>
+        <div style="overflow-x:auto">
+          <table class="quotes" aria-live="polite">
+            <thead><tr><th>Modalidade</th><th class="n">Custo</th><th class="n">Prazo</th><th>Observação</th></tr></thead>
+            <tbody id="qbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que mudou para ter transportadora <span id="implname"></span></h3>
+        <ul class="files" id="files"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: um switch por pergunta</h2>
+  <p>Toda modalidade é um <code>case</code>. Como há duas perguntas (quanto custa e quanto demora), há dois <code>switch</code> mantidos à mão em paralelo.
+    Funciona com três modalidades. Com a quinta, alguém esquece um dos dois.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">strategy/before/ShippingCalculator.java</span>
+<pre><span class="k">public long</span> cost(String method, Parcel p) {
+  <span class="k">switch</span> (method) {
+    <span class="k">case</span> "PAC":   <span class="k">return</span> round(1500 + 250*kg + 2*km);
+    <span class="k">case</span> "SEDEX": <span class="k">return</span> round(2500 + 400*kg + 5*km);
+    <span class="k">case</span> "MOTOBOY":
+      <span class="k">if</span> (km > 15 || kg > 8) <span class="k">throw</span> ...;  <span class="c">// elegibilidade</span>
+      <span class="k">return</span> 1200 + 150*km;                <span class="c">// misturada</span>
+    <span class="k">case</span> "RETIRADA": <span class="k">return</span> 0;
+<span class="hl">    <span class="k">case</span> "TRANSPORTADORA": ...   <span class="c">// requisito novo</span></span>
+    <span class="k">default</span>: <span class="k">throw new</span> IllegalArgumentException(...);
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">mesmo arquivo, outro método</span>
+<pre><span class="k">public int</span> days(String method, Parcel p) {
+  <span class="k">switch</span> (method) {
+    <span class="k">case</span> "PAC":      <span class="k">return</span> 5 + km / 300;
+    <span class="k">case</span> "SEDEX":    <span class="k">return</span> 1 + km / 600;
+    <span class="k">case</span> "MOTOBOY":  <span class="k">return</span> 0;
+    <span class="k">case</span> "RETIRADA": <span class="k">return</span> 1;
+<span class="bad">    <span class="c">// TRANSPORTADORA? esqueceram. Compila.</span></span>
+    <span class="k">default</span>: <span class="k">throw new</span> IllegalArgumentException(...);
+  }
+}</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Erro em runtime, não em compilação</h3><p>O <code>switch</code> sobre <code>String</code> aceita qualquer valor. O compilador não sabe que "TRANSPORTADORA" precisava de prazo. O cliente descobre no checkout.</p></div>
+    <div class="note bad"><h3>Toda mudança mexe no arquivo de todo mundo</h3><p>O time de logística e o de marketplace editam a mesma classe. Conflito de merge, revisão difícil, testes que carregam todas as modalidades para testar uma.</p></div>
+    <div class="note bad"><h3>Elegibilidade por exceção</h3><p>Para mostrar "motoboy indisponível", a tela chama <code>cost()</code> e captura exceção. Pergunta e cálculo ficaram presos no mesmo <code>case</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Contexto, interface e estratégias concretas</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Checkout depende da interface ShippingStrategy, implementada por Pac, Sedex, Motoboy, Pickup e Carrier</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <!-- Contexto -->
+        <rect x="20" y="40" width="230" height="118" rx="8" class="box"/>
+        <text x="135" y="62" text-anchor="middle" class="t-stereo">contexto</text>
+        <text x="135" y="80" text-anchor="middle" class="t-title">Checkout</text>
+        <line x1="20" y1="90" x2="250" y2="90" class="divider"/>
+        <text x="32" y="110" class="t-mono">- strategies: List&lt;…&gt;</text>
+        <text x="32" y="130" class="t-mono">+ quotes(p): List&lt;Quote&gt;</text>
+        <text x="32" y="148" class="t-mono">+ best(p, Comparator)</text>
+        <!-- Interface -->
+        <rect x="340" y="30" width="260" height="138" rx="8" class="box-accent"/>
+        <text x="470" y="52" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="470" y="70" text-anchor="middle" class="t-title">ShippingStrategy</text>
+        <line x1="340" y1="80" x2="600" y2="80" class="divider"/>
+        <text x="352" y="100" class="t-mono">+ id(): String</text>
+        <text x="352" y="118" class="t-mono">+ cost(p): long</text>
+        <text x="352" y="136" class="t-mono">+ days(p): int</text>
+        <text x="352" y="154" class="t-mono">+ supports(p) = true</text>
+        <path d="M250 100 H338" class="edge" marker-end="url(#arr)"/>
+        <text x="294" y="92" text-anchor="middle" class="t-small">usa *</text>
+        <!-- Concretas -->
+        <g>
+          <rect x="40" y="260" width="130" height="56" rx="8" class="box"/><text x="105" y="284" text-anchor="middle" class="t-title">Pac</text><text x="105" y="303" text-anchor="middle" class="t-small">sem estado</text>
+          <rect x="195" y="260" width="130" height="56" rx="8" class="box"/><text x="260" y="284" text-anchor="middle" class="t-title">Sedex</text><text x="260" y="303" text-anchor="middle" class="t-small">desconto de contrato</text>
+          <rect x="350" y="260" width="130" height="56" rx="8" class="box"/><text x="415" y="284" text-anchor="middle" class="t-title">Motoboy</text><text x="415" y="303" text-anchor="middle" class="t-small">supports(): ≤ 15 km</text>
+          <rect x="505" y="260" width="130" height="56" rx="8" class="box"/><text x="570" y="284" text-anchor="middle" class="t-title">Pickup</text><text x="570" y="303" text-anchor="middle" class="t-small">custo zero</text>
+          <rect x="660" y="260" width="150" height="56" rx="8" class="box-ok"/><text x="735" y="284" text-anchor="middle" class="t-title">Carrier</text><text x="735" y="303" text-anchor="middle" class="t-ok">arquivo novo</text>
+        </g>
+        <path d="M105 260 V220 H470" class="edge"/>
+        <path d="M260 260 V220" class="edge"/>
+        <path d="M415 260 V220" class="edge"/>
+        <path d="M570 260 V220" class="edge"/>
+        <path d="M735 260 V220 H470" class="edge"/>
+        <path d="M470 220 V170" class="edge" marker-end="url(#tri)"/>
+        <text x="652" y="80" class="t-small">O Checkout só conhece</text>
+        <text x="652" y="96" class="t-small">esta caixa. Uma estratégia</text>
+        <text x="652" y="112" class="t-small">nova não muda nada à</text>
+        <text x="652" y="128" class="t-small">esquerda da seta.</text>
+        <text x="470" y="345" text-anchor="middle" class="t-small">Seta com triângulo vazio = implementa. Seta cheia = depende de.</text>
+      </svg>
+    </div>
+    <figcaption>As três peças do pattern: o <b>contexto</b> (<code>Checkout</code>) guarda e usa estratégias, a <b>interface</b> define o contrato, as <b>estratégias concretas</b> implementam. A dependência aponta para a abstração.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O que acontece numa cotação</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: a tela chama Checkout.quotes, que para cada estratégia pergunta supports, cost e days, e depois aplica o Comparator</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="30" y="16" width="120" height="34" rx="6" class="box"/><text x="90" y="38" text-anchor="middle" class="t-title">Tela</text>
+        <rect x="230" y="16" width="140" height="34" rx="6" class="box"/><text x="300" y="38" text-anchor="middle" class="t-title">Checkout</text>
+        <rect x="460" y="16" width="160" height="34" rx="6" class="box-accent"/><text x="540" y="38" text-anchor="middle" class="t-title">cada strategy</text>
+        <rect x="710" y="16" width="160" height="34" rx="6" class="box"/><text x="790" y="38" text-anchor="middle" class="t-title">Comparator</text>
+        <line x1="90" y1="50" x2="90" y2="315" class="life"/><line x1="300" y1="50" x2="300" y2="315" class="life"/>
+        <line x1="540" y1="50" x2="540" y2="315" class="life"/><line x1="790" y1="50" x2="790" y2="315" class="life"/>
+        <rect x="294" y="70" width="12" height="220" class="act"/>
+        <path d="M90 76 H292" class="edge" marker-end="url(#a2)"/><text x="190" y="70" text-anchor="middle" class="t-mono">best(p, CHEAPEST)</text>
+        <rect x="430" y="92" width="440" height="150" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2"/>
+        <text x="440" y="108" class="t-accent">LOOP para cada estratégia</text>
+        <path d="M306 126 H532" class="edge" marker-end="url(#a2)"/><text x="420" y="120" text-anchor="middle" class="t-mono">supports(p)</text>
+        <path d="M532 146 H308" class="edge-dash" marker-end="url(#a2)"/><text x="420" y="140" text-anchor="middle" class="t-small">false → pula</text>
+        <path d="M306 176 H532" class="edge" marker-end="url(#a2)"/><text x="420" y="170" text-anchor="middle" class="t-mono">cost(p), days(p)</text>
+        <path d="M532 196 H308" class="edge-dash" marker-end="url(#a2)"/><text x="420" y="190" text-anchor="middle" class="t-small">Quote(id, cents, days)</text>
+        <text x="560" y="230" class="t-small">a ordem e quais existem: decidido por quem montou a lista</text>
+        <path d="M306 260 H782" class="edge" marker-end="url(#a2)"/><text x="545" y="254" text-anchor="middle" class="t-mono">min(quotes, policy)</text>
+        <path d="M292 290 H98" class="edge-dash" marker-end="url(#a2)"/><text x="190" y="284" text-anchor="middle" class="t-small">Quote vencedora</text>
+      </svg>
+    </div>
+    <figcaption>Duas estratégias em ação: as de frete (o que cada modalidade cobra) e a de escolha (qual cotação vence). O <code>Checkout</code> não tem nenhum <code>if</code> sobre modalidade nem sobre política.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Uma classe por modalidade</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">strategy/after/ShippingStrategy.java</span>
+<pre><span class="k">public interface</span> ShippingStrategy {
+  String id();
+  <span class="k">long</span> cost(Parcel p);
+  <span class="k">int</span>  days(Parcel p);
+  <span class="k">default boolean</span> supports(Parcel p) { <span class="k">return true</span>; }
+}</pre>
+      <span class="file-tag">strategy/after/Carrier.java — o requisito novo</span>
+<pre><span class="k">public final class</span> Carrier <span class="k">implements</span> ShippingStrategy {
+  <span class="k">public</span> String id() { <span class="k">return</span> "TRANSPORTADORA"; }
+  <span class="k">public boolean</span> supports(Parcel p) { <span class="k">return</span> p.weightKg() >= 10; }
+  <span class="k">public long</span> cost(Parcel p) { ... }
+<span class="hl">  <span class="k">public int</span> days(Parcel p) { ... }  <span class="c">// sem isto, não compila</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">strategy/after/Checkout.java</span>
+<pre><span class="k">public</span> List&lt;Quote&gt; quotes(Parcel p) {
+  <span class="k">return</span> strategies.stream()
+      .filter(s -> s.supports(p))
+      .map(s -> <span class="k">new</span> Quote(s.id(), s.cost(p), s.days(p)))
+      .toList();
+}
+
+<span class="hl"><span class="k">public</span> Optional&lt;Quote&gt; best(Parcel p, Comparator&lt;Quote&gt; policy) {</span>
+  <span class="k">return</span> quotes(p).stream().min(policy);
+}
+
+<span class="k">static final</span> Comparator&lt;Quote&gt; CHEAPEST =
+    comparingLong(Quote::cents).thenComparingInt(Quote::days);
+<span class="k">static final</span> Comparator&lt;Quote&gt; BEST_VALUE =
+    comparingLong(q -> q.cents() + 500L * q.days());</pre>
+    </div>
+  </div>
+  <p>Quem monta a lista decide quais modalidades existem: um <code>main</code>, uma fábrica, ou o Spring injetando
+    <code>List&lt;ShippingStrategy&gt;</code> com todos os beans que implementam a interface. O <code>Checkout</code> é fechado para modificação
+    e aberto para extensão: é o princípio open/closed na sua forma mais concreta.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Quando a estratégia é só uma função</h2>
+  <p>Desde o Java 8, uma estratégia de um método é uma lambda. O pacote <code>modern</code> troca a hierarquia por um record com três funções.
+    O "frete grátis acima de R$ 100" vira uma função que embrulha outra, sem classe nova.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">strategy/modern/Shipping.java</span>
+<pre><span class="k">public record</span> Shipping(String id,
+                       ToLongFunction&lt;Parcel&gt; cost,
+                       ToIntFunction&lt;Parcel&gt; days,
+                       Predicate&lt;Parcel&gt; supports) {
+
+  <span class="k">public</span> Shipping freeAbove(<span class="k">long</span> threshold) {
+    <span class="k">return new</span> Shipping(id + " (grátis)",
+        p -> p.declaredCents() >= threshold ? 0
+                                            : cost.applyAsLong(p),
+        days, supports);
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">e o uso</span>
+<pre>List.of(
+  Shipping.of("PAC",
+      p -> round(1500 + 250*p.weightKg() + 2*p.distanceKm()),
+      p -> 5 + p.distanceKm() / 300),
+  <span class="k">new</span> Shipping("MOTOBOY",
+      p -> 1200 + 150L * p.distanceKm(),
+      p -> 0,
+      p -> p.distanceKm() <= 15 && p.weightKg() <= 8)
+);</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Use</th><th>Quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Classe (after)</td><td>Estratégia com dependências (cliente HTTP da transportadora), estado (desconto de contrato), lógica longa, ou que precisa de teste próprio.</td><td>Um arquivo por estratégia.</td></tr>
+        <tr><td>Lambda / record (modern)</td><td>Regras de uma linha, montadas por configuração ou combinadas em tempo de execução.</td><td>Stack trace com <code>lambda$static$3</code>; lógica espalhada em literais.</td></tr>
+        <tr><td>Enum com corpo por constante</td><td>Conjunto fechado e pequeno, que só muda junto com o código (ex.: modos de arredondamento).</td><td>Adicionar exige editar o enum, de novo.</td></tr>
+        <tr><td><code>if</code> simples</td><td>Dois casos, sem perspectiva de um terceiro.</td><td>Nenhum. Não aplique pattern antes de precisar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Estratégia que vaza o contexto</h3><p>Se a interface começa a receber o <code>Checkout</code> inteiro "porque uma das estratégias precisa", o acoplamento voltou. Passe só os dados de entrada (aqui, o <code>Parcel</code>).</p></div>
+    <div class="note warn"><h3>Quem escolhe a estratégia?</h3><p>Strategy tira o <code>switch</code> do cálculo, mas alguém ainda decide qual usar. Se essa escolha virou um <code>switch</code> em outro lugar, você só moveu o problema. Use um mapa por id, uma fábrica, ou deixe o usuário escolher.</p></div>
+    <div class="note warn"><h3>Interface larga demais</h3><p>Se metade das estratégias implementa métodos com <code>throw new UnsupportedOperationException()</code>, a interface tem perguntas que não são de todas. Separe ou use <code>default</code>.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O mesmo <code>switch</code> sobre "tipo" aparece em mais de um método, ou cada caso novo é pedido por um time diferente.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Strategy, State e Template Method parecem iguais. Não são.</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Quem troca o comportamento</th><th>As variações se conhecem?</th><th>Mecanismo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Strategy</td><td>O cliente, de fora, ao montar o contexto.</td><td>Não. PAC não sabe que SEDEX existe.</td><td>Composição: o contexto guarda uma interface.</td></tr>
+        <tr><td><a href="05-state.html">State</a></td><td>O próprio objeto, ao mudar de estado.</td><td>Sim. Cada estado decide o próximo.</td><td>Composição, com a referência trocada por dentro.</td></tr>
+        <tr><td>Template Method</td><td>A subclasse, em tempo de compilação.</td><td>Não.</td><td>Herança: a base fixa o esqueleto e chama ganchos abstratos.</td></tr>
+        <tr><td><a href="04-command.html">Command</a></td><td>—</td><td>—</td><td>Também é um objeto com um método, mas representa uma <em>ação a executar</em> (com undo, fila, log), não um <em>jeito de calcular</em>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Você já usa Strategy todo dia</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Estratégia</th><th>Contexto</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Comparator</code></td><td><code>List.sort</code>, <code>TreeMap</code>, <code>Stream.sorted</code></td></tr>
+        <tr><td>JDK</td><td><code>RejectedExecutionHandler</code></td><td><code>ThreadPoolExecutor</code> (abort, caller-runs, discard)</td></tr>
+        <tr><td>JDK</td><td><code>RoundingMode</code> (enum)</td><td><code>BigDecimal.setScale</code></td></tr>
+        <tr><td>Spring</td><td><code>PasswordEncoder</code>, <code>ResourceLoader</code>, <code>TaskExecutor</code></td><td>Escolha por bean e perfil</td></tr>
+        <tr><td>Spring</td><td>Injeção de <code>List&lt;Interface&gt;</code> ou <code>Map&lt;String, Interface&gt;</code></td><td>O registro de estratégias pronto, com o nome do bean como chave</td></tr>
+        <tr><td>Resilience</td><td>Algoritmos de load balancing, backoff, eviction de cache</td><td>Os exemplos 05, 08 e 09 do caderno de system design</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Strategy e State?</summary><p>Estrutura quase igual, intenção diferente. Em Strategy quem escolhe é o cliente e as estratégias não se conhecem. Em State quem troca é o próprio objeto, e cada estado sabe para qual ir. Teste prático: se a implementação troca sozinha depois de uma chamada, é State.</p></details>
+    <details><summary>Strategy não é só polimorfismo?</summary><p>É polimorfismo aplicado a uma parte do comportamento, por composição. A diferença está em <em>onde</em> fica a variação: no polimorfismo por herança, o <code>Checkout</code> teria subclasses (<code>PacCheckout</code>). Com Strategy, o <code>Checkout</code> é um só e recebe a variação. Isso permite trocar em runtime e combinar várias estratégias independentes (frete e política de escolha) sem explosão de subclasses.</p></details>
+    <details><summary>Como você escolheria a estratégia sem cair num switch?</summary><p>Um <code>Map&lt;String, ShippingStrategy&gt;</code> montado na inicialização (ou injetado pelo Spring), indexado por <code>id()</code>. Ou nem escolher: aplicar todas que dizem <code>supports()</code> e deixar uma segunda estratégia (o <code>Comparator</code>) decidir.</p></details>
+    <details><summary>Lambda ou classe?</summary><p>Lambda para regra curta e sem estado. Classe quando tem dependência, configuração, mais de umas poucas linhas ou precisa de teste próprio. O critério é legibilidade no stack trace e no code review, não performance.</p></details>
+    <details><summary>Como testar?</summary><p>Cada estratégia isolada, com entradas e saídas (são quase funções puras). O contexto com estratégias falsas (<code>s -> 42</code>), verificando só a orquestração: filtragem por <code>supports</code> e aplicação da política.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=strategy</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o <code>switch</code> funciona, a transportadora entra em <code>cost()</code> e não em <code>days()</code>, e o erro aparece em runtime.</li>
+    <li><b>Cenário 2</b>: as mesmas cotações com uma classe por modalidade; a transportadora como arquivo novo; o SEDEX com desconto de contrato.</li>
+    <li><b>Cenário 3</b>: três políticas de escolha (<code>Comparator</code>) para os mesmos pacotes, cada uma com um vencedor diferente.</li>
+    <li><b>Cenário 4</b>: a versão com record e lambdas, e o "frete grátis" como função que embrulha outra.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/strategy</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const S = {
+    PAC:            { cost: p => Math.round(1500 + 250 * p.kg + 2 * p.km), days: p => 5 + Math.floor(p.km / 300), ok: () => null },
+    SEDEX:          { cost: p => Math.round(2500 + 400 * p.kg + 5 * p.km), days: p => 1 + Math.floor(p.km / 600), ok: () => null },
+    MOTOBOY:        { cost: p => 1200 + 150 * p.km, days: () => 0, ok: p => p.km > 15 ? "só até 15 km" : p.kg > 8 ? "só até 8 kg" : null },
+    RETIRADA:       { cost: () => 0, days: () => 1, ok: () => null },
+    TRANSPORTADORA: { cost: p => Math.round(4000 + 120 * p.kg + 3 * p.km + 0.005 * p.cents), days: p => 3 + Math.floor(p.km / 400), ok: p => p.kg < 10 ? "só a partir de 10 kg" : null, beforeMissingDays: true },
+  };
+  const enabled = { PAC: true, SEDEX: true, MOTOBOY: true, RETIRADA: false, TRANSPORTADORA: true };
+  let impl = "after", policy = "cheapest";
+  const POL = {
+    cheapest: { name: "mais barato", key: q => [q.cents, q.days] },
+    fastest:  { name: "mais rápido", key: q => [q.days, q.cents] },
+    value:    { name: "custo + R$ 5/dia", key: q => [q.cents + 500 * q.days] },
+  };
+  const $ = id => document.getElementById(id);
+  const brl = c => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  const checks = $("checks");
+  Object.keys(S).forEach(id => {
+    const l = document.createElement("label");
+    const i = document.createElement("input");
+    i.type = "checkbox"; i.checked = enabled[id];
+    i.addEventListener("change", () => { enabled[id] = i.checked; render(); });
+    l.append(i, document.createTextNode(id === "TRANSPORTADORA" ? "TRANSPORTADORA (nova)" : id));
+    checks.append(l);
+  });
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl;
+    document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    render();
+  }));
+  document.querySelectorAll("[data-policy]").forEach(b => b.addEventListener("click", () => {
+    policy = b.dataset.policy;
+    document.querySelectorAll("[data-policy]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    render();
+  }));
+  ["w", "d", "v"].forEach(id => $(id).addEventListener("input", render));
+
+  function cmp(a, b) {
+    const ka = POL[policy].key(a), kb = POL[policy].key(b);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return 0;
+  }
+
+  function render() {
+    const p = { kg: +$("w").value, km: +$("d").value, cents: +$("v").value * 100 };
+    $("wo").textContent = p.kg.toLocaleString("pt-BR") + " kg";
+    $("do").textContent = p.km.toLocaleString("pt-BR") + " km";
+    $("vo").textContent = brl(p.cents);
+    $("polname").textContent = POL[policy].name;
+    $("implname").textContent = impl === "after" ? "Strategy" : "switch";
+
+    const rows = [];
+    let crashed = null;
+    Object.keys(S).filter(id => enabled[id]).forEach(id => {
+      const s = S[id];
+      const why = s.ok(p);
+      if (why) { rows.push({ id, off: true, why: impl === "after" ? "supports() = false: " + why : "cost() lança exceção: " + why }); return; }
+      const q = { id, cents: s.cost(p), days: s.days(p) };
+      if (impl === "before" && s.beforeMissingDays) { q.boom = true; crashed = id; }
+      rows.push(q);
+    });
+    const valid = rows.filter(r => !r.off && !r.boom);
+    const best = valid.length ? valid.slice().sort(cmp)[0] : null;
+    const tb = $("qbody");
+    tb.replaceChildren();
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      if (r.off) tr.className = "off"; else if (r.boom) tr.className = "boom"; else if (r === best && !crashed) tr.className = "best";
+      const td = (t, cls) => { const x = document.createElement("td"); if (cls) x.className = cls; x.textContent = t; return x; };
+      tr.append(td(r.id));
+      if (r.off) { tr.append(td("—", "n"), td("—", "n")); const w = td(r.why); w.classList.add("why"); tr.append(w); }
+      else if (r.boom) { tr.append(td(brl(r.cents), "n"), td("💥", "n")); const w = td("days(): IllegalArgumentException"); w.className = "boomtxt"; tr.append(w); }
+      else { tr.append(td(brl(r.cents), "n"), td(r.days + " d", "n")); const w = td(r === best && !crashed ? "escolhida pela política" : ""); w.classList.add("why"); tr.append(w); }
+      tb.append(tr);
+    });
+    if (!rows.length) { const tr = document.createElement("tr"); const t = document.createElement("td"); t.colSpan = 4; t.className = "why"; t.textContent = "Nenhuma modalidade registrada."; tr.append(t); tb.append(tr); }
+
+    const files = $("files");
+    files.replaceChildren();
+    const add = (name, tag, label) => {
+      const li = document.createElement("li");
+      const t = document.createElement("span"); t.className = "tag " + tag; t.textContent = label;
+      li.append(t, document.createTextNode(name)); files.append(li);
+    };
+    const v = $("verdict");
+    if (impl === "before") {
+      add("ShippingCalculator.java  cost(): +1 case", "mod", "editado");
+      add("ShippingCalculator.java  days(): esquecido", "mod", "editado");
+      add("todos os testes de frete", "mod", "re-rodar");
+      if (crashed) { v.className = "verdict bad"; v.textContent = "O checkout quebra em runtime: o prazo da transportadora nunca foi implementado. O compilador não avisou."; }
+      else { v.className = "verdict"; v.textContent = enabled.TRANSPORTADORA ? "Pacote leve: a transportadora nem chega a ser calculada, então o bug fica escondido. Suba o peso para 10 kg." : "Ligue a transportadora para ver o problema."; }
+    } else {
+      add("Carrier.java", "new", "novo");
+      ["Checkout.java", "Pac.java", "Sedex.java", "Motoboy.java", "Pickup.java"].forEach(f => add(f, "same", "intocado"));
+      v.className = "verdict ok";
+      v.textContent = "Uma classe nova. Se ela não implementar days(), não compila.";
+    }
+  }
+  render();
+})();
+</script>
+</html>
