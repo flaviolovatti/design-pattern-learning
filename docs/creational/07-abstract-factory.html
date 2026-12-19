@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abstract Factory</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento violeta para os patterns criacionais (teal = comportamentais, âmbar = estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F2F8; --surface: #FFFFFF; --fg: #1B1830; --muted: #5E5A78; --line: #DAD6E8;
+  --accent: #7A3FB5; --accent-soft: #EEE4F8;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #ECEAF3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+    --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+  --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+.selrow { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.selrow .seg button { min-width: 64px; }
+.matrix { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 0.8rem; font-family: var(--font-mono); }
+.matrix th { font-size: 0.7rem; color: var(--muted); font-weight: 600; text-align: left; padding: 2px 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+.matrix td { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: var(--muted); }
+.matrix td.on { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); font-weight: 600; }
+.matrix td.mix { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); font-weight: 600; }
+.matrix th.fam { color: var(--fg); text-transform: none; font-family: var(--font-body); font-size: 0.82rem; }
+.log2 { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.78rem; display: flex; flex-direction: column; gap: 3px; min-height: 6em; }
+.log2 .ok { color: var(--ok); } .log2 .bad { color: var(--bad); } .log2 .mut { color: var(--muted); }
+.counter { display: flex; gap: 22px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.counter div { display: flex; flex-direction: column; }
+.counter span { font-size: 0.75rem; color: var(--muted); }
+.counter strong { font-family: var(--font-mono); font-size: 1.3rem; }
+.counter .bad strong { color: var(--bad); } .counter .ok strong { color: var(--ok); }
+[hidden] { display: none !important; }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="06-factory-method.html">06 Factory Method</a>
+    <a href="07-abstract-factory.html" aria-current="page">07 Abstract Factory</a>
+    <a href="08-builder.html">08 Builder</a>
+    <a href="09-prototype.html">09 Prototype</a>
+    <a href="10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">07 · Criacional · GoF</span>
+  <h1>Abstract Factory</h1>
+  <p class="lede">Uma interface para criar <em>famílias</em> de objetos que precisam combinar entre si, sem dizer quais classes concretas.
+    O exemplo é a infraestrutura de nuvem de um serviço de upload: storage, fila e cofre de segredos.
+    A fila de cada nuvem só aceita a credencial emitida pelo cofre da mesma nuvem.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte a infraestrutura e faça um upload</h2>
+  <p class="hint">Mesmas regras do código Java: <code>Sqs</code> exige credencial <code>aws-iam:</code>, <code>PubSub</code> exige <code>gcp-sa:</code>.
+    No modo "antes" cada peça tem a sua chave de configuração; no "depois" há uma decisão só.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-mode="before" aria-pressed="true">antes: uma chave por peça</button>
+          <button type="button" data-mode="after" aria-pressed="false">depois: CloudFactory</button>
+        </div>
+      </div>
+      <div id="presets">
+        <span class="group-label">Configurações prontas</span>
+        <div class="seg" role="group" aria-label="Configurações prontas">
+          <button type="button" data-preset="prod">produção (tudo aws)</button>
+          <button type="button" data-preset="mig">migração parcial (fila gcp)</button>
+          <button type="button" data-preset="test">teste que esqueceu o cofre</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="selrow" id="beforeSel">
+      <div><span class="group-label">storage=</span><div class="seg" role="group" aria-label="storage" data-key="storage"></div></div>
+      <div><span class="group-label">queue=</span><div class="seg" role="group" aria-label="queue" data-key="queue"></div></div>
+      <div><span class="group-label">secrets= <span id="secHint"></span></span><div class="seg" role="group" aria-label="secrets" data-key="secrets"></div></div>
+    </div>
+    <div class="selrow" id="afterSel" hidden>
+      <div><span class="group-label">Clouds.fromConfig(...)</span><div class="seg" role="group" aria-label="família" data-key="family"></div></div>
+    </div>
+
+    <div class="board">
+      <div class="card">
+        <h3>Famílias × produtos <span id="matrixNote"></span></h3>
+        <div style="overflow-x:auto">
+          <table class="matrix" aria-label="Matriz de famílias e produtos">
+            <thead><tr><th></th><th>BlobStorage</th><th>MessageQueue</th><th>SecretStore</th></tr></thead>
+            <tbody id="mbody"></tbody>
+          </table>
+        </div>
+        <div class="seg"><button type="button" class="solid" id="go">fazer upload de foto.jpg</button></div>
+        <ul class="log2" id="log" aria-live="polite"></ul>
+        <div class="counter">
+          <div id="cCalls"><span>chamadas à nuvem</span><strong id="calls">0</strong></div>
+          <div id="cRes"><span>resultado</span><strong id="res">—</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O custo assimétrico <span id="costMode"></span></h3>
+        <div class="seg" role="group" aria-label="Mudança">
+          <button type="button" data-change="product" aria-pressed="true">adicionar produto: cache</button>
+          <button type="button" data-change="family" aria-pressed="false">adicionar família: Azure</button>
+        </div>
+        <ul class="files" id="files"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada peça escolhida por conta própria</h2>
+  <p>A classe <code>Infra</code> lê uma chave de configuração por peça. Isso parece flexível até alguém migrar só a fila para o GCP e esquecer o cofre.
+    Compila, sobe sem erro, e o primeiro upload falha.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">abstractfactory/before/Infra.java</span>
+<pre><span class="k">public</span> BlobStorage storage() {
+  String c = config.getOrDefault("storage", "aws");
+  <span class="k">if</span> (c.equals("aws")) <span class="k">return new</span> Products.S3("sa-east-1");
+  <span class="k">if</span> (c.equals("gcp")) <span class="k">return new</span> Products.Gcs();
+  <span class="k">return new</span> Products.InMemoryStorage();
+}
+
+<span class="k">public</span> MessageQueue queue() {
+  String c = config.getOrDefault("queue", "aws");
+<span class="bad">  String cred = secrets().credential("uploads");  <span class="c">// cofre de outra chave</span></span>
+  <span class="k">if</span> (c.equals("aws")) <span class="k">return new</span> Products.Sqs(cred);
+  <span class="k">if</span> (c.equals("gcp")) <span class="k">return new</span> Products.PubSub(cred);
+  <span class="k">return new</span> Products.InMemoryQueue();
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1 da demo</span>
+<pre>Config depois da migração parcial:
+  {secrets=aws, queue=gcp, storage=aws}
+Subiu sem erro: storage=aws, fila=gcp, cofre=aws
+Primeiro upload: arquivo em s3://uploads-sa-east-1/foto.jpg,
+  aviso para a fila →
+<span class="bad">  💥 Pub/Sub: PERMISSION_DENIED (credencial aws-iam:…)</span>
+
+<span class="c">── O teste que esqueceu uma chave ──</span>
+storage=local, queue=local, secrets não informado
+<span class="bad">  → chamadas à nuvem durante o teste: 1</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Nada impede a mistura</h3><p>Cada método decide sozinho. A combinação <code>storage=aws, queue=gcp, secrets=aws</code> é tão válida para o código quanto qualquer outra. A incompatibilidade só existe na cabeça de quem conhece as nuvens.</p></div>
+    <div class="note bad"><h3>O erro aparece longe da causa</h3><p>A configuração errada foi feita no deploy; a exceção sai no primeiro <code>publish</code>, talvez horas depois, num caminho que nem é o principal.</p></div>
+    <div class="note bad"><h3>"Qual nuvem" espalhado em ifs</h3><p>Três ifs hoje. Cada produto novo (cache, banco) traz mais um if e mais uma chave para esquecer, inclusive no teste.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Fábrica abstrata, fábricas concretas e produtos</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 420" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: UploadService depende de CloudFactory, implementada por Aws, Gcp e Local; cada fábrica cria um BlobStorage, um MessageQueue e um SecretStore da mesma família</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="40" width="170" height="84" rx="8" class="box"/>
+        <text x="105" y="62" text-anchor="middle" class="t-stereo">cliente</text>
+        <text x="105" y="80" text-anchor="middle" class="t-title">UploadService</text>
+        <line x1="20" y1="90" x2="190" y2="90" class="divider"/>
+        <text x="30" y="110" class="t-mono">+ upload(name, content)</text>
+
+        <rect x="250" y="24" width="250" height="122" rx="8" class="box-accent"/>
+        <text x="375" y="46" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="375" y="64" text-anchor="middle" class="t-title">CloudFactory</text>
+        <line x1="250" y1="74" x2="500" y2="74" class="divider"/>
+        <text x="262" y="94" class="t-mono">+ createStorage(): BlobStorage</text>
+        <text x="262" y="112" class="t-mono">+ createSecrets(): SecretStore</text>
+        <text x="262" y="130" class="t-mono">+ createQueue(): MessageQueue</text>
+        <path d="M190 82 H248" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="236" y="240" width="84" height="44" rx="8" class="box"/><text x="278" y="267" text-anchor="middle" class="t-title">Aws</text>
+        <rect x="333" y="240" width="84" height="44" rx="8" class="box"/><text x="375" y="267" text-anchor="middle" class="t-title">Gcp</text>
+        <rect x="430" y="240" width="84" height="44" rx="8" class="box"/><text x="472" y="267" text-anchor="middle" class="t-title">Local</text>
+        <path d="M278 240 V200 H472 V240" class="edge"/>
+        <path d="M375 240 V200" class="edge"/>
+        <path d="M375 200 V148" class="edge" marker-end="url(#tri)"/>
+        <text x="375" y="312" text-anchor="middle" class="t-small">fábricas concretas: uma por família</text>
+
+        <rect x="600" y="24" width="280" height="96" rx="8" class="box"/>
+        <text x="740" y="44" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="740" y="62" text-anchor="middle" class="t-title">BlobStorage</text>
+        <line x1="600" y1="72" x2="880" y2="72" class="divider"/>
+        <text x="612" y="92" class="t-mono">S3 · Gcs · InMemoryStorage</text>
+        <text x="612" y="110" class="t-small">put(key, content) → URL</text>
+
+        <rect x="600" y="152" width="280" height="96" rx="8" class="box"/>
+        <text x="740" y="172" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="740" y="190" text-anchor="middle" class="t-title">MessageQueue</text>
+        <line x1="600" y1="200" x2="880" y2="200" class="divider"/>
+        <text x="612" y="220" class="t-mono">Sqs · PubSub · InMemoryQueue</text>
+        <text x="612" y="238" class="t-small">recebe a credencial no construtor</text>
+
+        <rect x="600" y="280" width="280" height="96" rx="8" class="box"/>
+        <text x="740" y="300" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="740" y="318" text-anchor="middle" class="t-title">SecretStore</text>
+        <line x1="600" y1="328" x2="880" y2="328" class="divider"/>
+        <text x="612" y="348" class="t-mono">AwsSecretsManager · GcpSecretManager · EnvSecrets</text>
+        <text x="612" y="366" class="t-small">credential(service)</text>
+
+        <path d="M514 254 C560 254 560 72 598 72" class="edge-dash" marker-end="url(#arr)"/>
+        <path d="M514 262 C560 262 560 200 598 200" class="edge-dash" marker-end="url(#arr)"/>
+        <path d="M514 270 C560 270 560 328 598 328" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="560" y="400" text-anchor="middle" class="t-small">tracejado = cria. Cada fábrica cria só produtos da sua coluna de família.</text>
+        <text x="20" y="190" class="t-small">O cliente só conhece</text>
+        <text x="20" y="206" class="t-small">as caixas de interface.</text>
+        <text x="20" y="222" class="t-small">Nunca uma classe concreta.</text>
+      </svg>
+    </div>
+    <figcaption>Abstract Factory é um <b>conjunto de factory methods</b> (veja o <a href="06-factory-method.html">06</a>) agrupados numa interface, um por produto da família. Quem fixa a família é a escolha da fábrica concreta, feita uma vez.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Da configuração ao primeiro upload</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: main chama Clouds.fromConfig gcp, recebe a fábrica Gcp, cria o UploadService, que pede storage e fila à fábrica; a fila já nasce com a credencial do cofre GCP; o upload grava e publica com sucesso</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="110" height="34" rx="6" class="box"/><text x="75" y="38" text-anchor="middle" class="t-title">main</text>
+        <rect x="190" y="16" width="130" height="34" rx="6" class="box"/><text x="255" y="38" text-anchor="middle" class="t-title">Clouds</text>
+        <rect x="380" y="16" width="150" height="34" rx="6" class="box"/><text x="455" y="38" text-anchor="middle" class="t-title">UploadService</text>
+        <rect x="580" y="16" width="130" height="34" rx="6" class="box-accent"/><text x="645" y="38" text-anchor="middle" class="t-title">Gcp (fábrica)</text>
+        <rect x="760" y="16" width="120" height="34" rx="6" class="box"/><text x="820" y="38" text-anchor="middle" class="t-title">produtos</text>
+        <line x1="75" y1="50" x2="75" y2="365" class="life"/><line x1="255" y1="50" x2="255" y2="365" class="life"/>
+        <line x1="455" y1="50" x2="455" y2="365" class="life"/><line x1="645" y1="50" x2="645" y2="365" class="life"/><line x1="820" y1="50" x2="820" y2="365" class="life"/>
+
+        <path d="M75 76 H247" class="edge" marker-end="url(#a2)"/><text x="160" y="70" text-anchor="middle" class="t-mono">fromConfig("gcp")</text>
+        <path d="M247 98 H83" class="edge-dash" marker-end="url(#a2)"/><text x="160" y="92" text-anchor="middle" class="t-small">CloudFactory (Gcp)</text>
+        <text x="270" y="122" class="t-accent">A ÚNICA DECISÃO "QUAL NUVEM"</text>
+        <path d="M75 144 H447" class="edge" marker-end="url(#a2)"/><text x="260" y="138" text-anchor="middle" class="t-mono">new UploadService(cloud)</text>
+        <path d="M463 170 H637" class="edge" marker-end="url(#a2)"/><text x="550" y="164" text-anchor="middle" class="t-mono">createStorage()</text>
+        <path d="M653 180 H812" class="edge" marker-end="url(#a2)"/><text x="732" y="174" text-anchor="middle" class="t-small">new Gcs()</text>
+        <path d="M463 210 H637" class="edge" marker-end="url(#a2)"/><text x="550" y="204" text-anchor="middle" class="t-mono">createQueue()</text>
+        <path d="M653 222 H812" class="edge" marker-end="url(#a2)"/><text x="732" y="216" text-anchor="middle" class="t-small">GcpSecretManager</text>
+        <path d="M812 238 H653" class="edge-dash" marker-end="url(#a2)"/><text x="732" y="252" text-anchor="middle" class="t-small">"gcp-sa:uploads@…"</text>
+        <path d="M653 270 H812" class="edge" marker-end="url(#a2)"/><text x="732" y="264" text-anchor="middle" class="t-small">new PubSub(cred)</text>
+        <path d="M75 306 H447" class="edge" marker-end="url(#a2)"/><text x="260" y="300" text-anchor="middle" class="t-mono">upload("foto.jpg", …)</text>
+        <path d="M463 326 H812" class="edge" marker-end="url(#a2)"/><text x="640" y="320" text-anchor="middle" class="t-mono">put → gs://uploads/foto.jpg · publish ✓</text>
+        <text x="463" y="356" class="t-ok">mesma família do começo ao fim: a credencial certa já vem de dentro da fábrica</text>
+      </svg>
+    </div>
+    <figcaption>O <code>UploadService</code> nunca vê o cofre: a fábrica concreta conecta as peças por dentro (<code>createQueue()</code> chama o próprio <code>createSecrets()</code>). É essa conexão interna que torna a mistura impossível.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Uma fábrica por família</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">abstractfactory/after/CloudFactory.java</span>
+<pre><span class="k">public interface</span> CloudFactory {
+  String name();
+  BlobStorage createStorage();
+  SecretStore createSecrets();
+  <span class="c">/** A fila usa o cofre da própria família. */</span>
+  MessageQueue createQueue();
+}</pre>
+      <span class="file-tag">abstractfactory/after/Clouds.java</span>
+<pre><span class="k">public static final class</span> Gcp <span class="k">implements</span> CloudFactory {
+  <span class="k">public</span> BlobStorage createStorage() { <span class="k">return new</span> Products.Gcs(); }
+  <span class="k">public</span> SecretStore createSecrets() { <span class="k">return new</span> Products.GcpSecretManager(); }
+<span class="hl">  <span class="k">public</span> MessageQueue createQueue() {
+    <span class="k">return new</span> Products.PubSub(createSecrets().credential("uploads"));
+  }</span>
+}
+
+<span class="c">// a única decisão "qual nuvem" do sistema inteiro</span>
+<span class="k">public static</span> CloudFactory fromConfig(String cloud) {
+  <span class="k">return switch</span> (cloud) {
+    <span class="k">case</span> "aws"   -> <span class="k">new</span> Aws("sa-east-1");
+    <span class="k">case</span> "gcp"   -> <span class="k">new</span> Gcp();
+    <span class="k">case</span> "local" -> <span class="k">new</span> Local();
+    <span class="k">default</span> -> <span class="k">throw new</span> IllegalArgumentException(...);
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">abstractfactory/after/UploadService.java</span>
+<pre><span class="k">public</span> UploadService(CloudFactory cloud) {
+  <span class="k">this</span>.storage = cloud.createStorage();
+  <span class="k">this</span>.queue = cloud.createQueue();
+}
+
+<span class="k">public</span> String upload(String name, String content) {
+  String url = storage.put(name, content);
+  queue.publish("thumbnail:" + url);
+  <span class="k">return</span> url;
+}</pre>
+      <span class="file-tag">saída do cenário 2</span>
+<pre>AWS sa-east-1    upload → s3://uploads-sa-east-1/foto.jpg  chamadas à nuvem: 3
+GCP              upload → gs://uploads/foto.jpg            chamadas à nuvem: 3
+local (memória)  upload → mem://foto.jpg                   chamadas à nuvem: 0</pre>
+      <p class="hint">O mesmo <code>UploadService</code> nas três linhas. No teste, <code>new Clouds.Local()</code> e zero chamadas à nuvem: não há chave para esquecer.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Configuração selada e a família como valor</h2>
+  <p>No pacote <code>modern</code>, a configuração vira um tipo selado e a família inteira é montada de uma vez num <code>switch</code> exaustivo, devolvendo um record imutável.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">abstractfactory/modern/Cloud.java</span>
+<pre><span class="k">public sealed interface</span> Cloud {
+  <span class="k">record</span> Aws(String region) <span class="k">implements</span> Cloud {
+<span class="hl">    <span class="k">public</span> Aws {   <span class="c">// valida ao criar</span></span>
+      <span class="k">if</span> (!region.matches("[a-z]{2}-[a-z]+-\\d"))
+        <span class="k">throw new</span> IllegalArgumentException(...);
+    }
+  }
+  <span class="k">record</span> Gcp(String project) <span class="k">implements</span> Cloud { }
+  <span class="k">record</span> Local() <span class="k">implements</span> Cloud { }
+
+  <span class="k">record</span> Infra(String name, BlobStorage storage,
+               SecretStore secrets, MessageQueue queue) { }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">e a montagem</span>
+<pre><span class="k">static</span> Infra build(Cloud cloud) {
+  <span class="k">return switch</span> (cloud) {
+    <span class="k">case</span> Aws(String region) -> {
+      SecretStore s = <span class="k">new</span> Products.AwsSecretsManager();
+      <span class="k">yield new</span> Infra("AWS " + region, <span class="k">new</span> Products.S3(region),
+          s, <span class="k">new</span> Products.Sqs(s.credential("uploads")));
+    }
+    <span class="k">case</span> Gcp(String project) -> { ... }
+    <span class="k">case</span> Local() -> <span class="k">new</span> Infra("local", ...);
+  };  <span class="c">// sem default: nuvem nova não compila</span>
+}</pre>
+<pre>aws:us-east-1 → AWS us-east-1   storage=aws fila=aws cofre=aws
+aws:brasil    → ✗ região AWS inválida: brasil</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Use</th><th>Quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Interface + fábricas (after)</td><td>Famílias que terceiros podem adicionar (plugins, <code>ServiceLoader</code>), ou fábricas com dependências próprias.</td><td>Uma classe por família; produto novo mexe em todas.</td></tr>
+        <tr><td>Sealed + record (modern)</td><td>Conjunto fechado de famílias, conhecido pelo seu código; configuração com dados por família (região, projeto).</td><td>Fechado para extensão externa: ninguém de fora adiciona uma nuvem.</td></tr>
+        <tr><td>Contêiner de DI com perfis</td><td>A aplicação já usa Spring: <code>@Profile("aws")</code> num <code>@Configuration</code> com os três beans é a mesma ideia.</td><td>A consistência da família depende da disciplina de manter os beans juntos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Custo assimétrico</h3><p>Família nova (Azure) é um arquivo novo e nenhum cliente muda. Produto novo (cache) é um método na interface e em <em>todas</em> as fábricas: 4 arquivos no exemplo. Use o pattern quando as famílias variam mais que os produtos.</p></div>
+    <div class="note warn"><h3>Uma família só</h3><p>Se só existe AWS e "talvez um dia GCP", a interface é especulação. Um <code>Local</code> para testes já justifica duas famílias; sem isso, comece com as classes concretas.</p></div>
+    <div class="note warn"><h3>Produtos que não precisam combinar</h3><p>Se storage e fila de nuvens diferentes funcionam juntos, não há família, e factories separadas (ou injeção direta) bastam. O pattern existe para impor consistência.</p></div>
+    <div class="note ok"><h3>A fábrica concreta é um objeto de vida longa</h3><p>Normalmente há uma por aplicação, criada na composition root (um bean no Spring). Ela não precisa ser um Singleton de classe: veja o <a href="10-singleton.html">10</a>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Abstract Factory, Factory Method, Builder e contêiner de DI</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Cria</th><th>Garantia principal</th><th>Mecanismo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Abstract Factory</td><td>Vários produtos relacionados</td><td>Os produtos são da mesma família</td><td>Interface com um método de criação por produto; uma implementação por família.</td></tr>
+        <tr><td><a href="06-factory-method.html">Factory Method</a></td><td>Um produto</td><td>A base controla o algoritmo; a subclasse escolhe o produto</td><td>Herança. Cada método de uma Abstract Factory é um factory method.</td></tr>
+        <tr><td><a href="08-builder.html">Builder</a></td><td>Um produto complexo, em passos</td><td>O objeto só existe válido e completo</td><td>Objeto acumulador com <code>build()</code> no fim.</td></tr>
+        <tr><td><a href="09-prototype.html">Prototype</a></td><td>Cópias de um modelo</td><td>Criação barata a partir de um exemplar pronto</td><td>Uma fábrica pode guardar protótipos de cada produto em vez de subclasses.</td></tr>
+        <tr><td>Contêiner de DI</td><td>O grafo inteiro de objetos</td><td>Cada um recebe as dependências prontas</td><td>Uma Abstract Factory genérica, configurada por anotações ou código.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">No JDK e nos frameworks</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Fábrica</th><th>Família</th></tr></thead>
+      <tbody>
+        <tr><td>JDK (XML)</td><td><code>DocumentBuilderFactory.newInstance()</code>, <code>TransformerFactory</code></td><td>Parser e transformador da mesma implementação (Xerces, Saxon), escolhida por propriedade de sistema</td></tr>
+        <tr><td>JDBC</td><td><code>Connection</code></td><td><code>createStatement()</code>, <code>prepareStatement()</code>, <code>createBlob()</code>: todos do mesmo driver e da mesma conexão</td></tr>
+        <tr><td>AWT / Swing</td><td><code>java.awt.Toolkit</code>, <code>UIManager</code> e look-and-feel</td><td>Botões, janelas e menus com o mesmo visual nativo</td></tr>
+        <tr><td>Spring</td><td><code>@Configuration</code> + <code>@Profile</code></td><td>Um conjunto de beans por ambiente (aws, gcp, local)</td></tr>
+        <tr><td>SDKs de nuvem</td><td>Builders de clientes com região e credenciais compartilhadas</td><td>Clientes S3, SQS e Secrets Manager configurados juntos</td></tr>
+        <tr><td>Testes</td><td>Família local × Testcontainers × nuvem real</td><td>O mesmo serviço contra três infraestruturas, trocando uma linha</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Factory Method e Abstract Factory?</summary><p>Factory Method é um método (geralmente abstrato, numa classe base) que cria <em>um</em> produto, e a subclasse decide qual. Abstract Factory é um objeto inteiro dedicado a criar uma <em>família</em> de produtos, e é usado por composição. Na prática, cada método de uma Abstract Factory é um factory method.</p></details>
+    <details><summary>Como você adicionaria um produto novo, como um cache?</summary><p>Um método <code>createCache()</code> na interface e uma implementação em cada fábrica concreta. É a fraqueza conhecida do pattern. Para suavizar: um método <code>default</code> que lança ou devolve uma implementação genérica, ou dividir a fábrica em interfaces menores. Se produtos novos chegam com frequência, talvez o eixo de variação esteja errado.</p></details>
+    <details><summary>Quem escolhe a fábrica concreta?</summary><p>Um único ponto, na inicialização: a composition root, um <code>main</code>, ou o contêiner de DI por perfil. Se a escolha aparece em vários lugares, o problema do "antes" voltou.</p></details>
+    <details><summary>Como isso ajuda nos testes?</summary><p>Uma família local (em memória) substitui a infraestrutura inteira de uma vez. No exemplo, o teste usa <code>new Clouds.Local()</code> e faz zero chamadas à nuvem; não existe a possibilidade de esquecer uma chave e falar com a AWS por acidente.</p></details>
+    <details><summary>Sealed + switch não é só um if com outra roupa?</summary><p>A diferença é a exaustividade e o lugar. O <code>switch</code> fica num ponto só, monta a família inteira de uma vez num valor imutável, e o compilador recusa uma nuvem nova sem tratamento. O custo é fechar a hierarquia: ninguém de fora do módulo consegue adicionar uma família.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=abstract-factory</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: migração parcial (<code>queue=gcp</code> com cofre aws) sobe sem erro e falha no primeiro upload com <code>PERMISSION_DENIED</code>; o teste que esquece a chave <code>secrets</code> faz 1 chamada à nuvem.</li>
+    <li><b>Cenário 2</b>: o mesmo <code>UploadService</code> com as fábricas AWS, GCP e local; a local faz 0 chamadas à nuvem.</li>
+    <li><b>Cenário 3</b>: o custo assimétrico: produto novo = 4 arquivos, família nova = 1.</li>
+    <li><b>Cenário 4</b>: <code>Cloud.parse</code> e <code>Cloud.build</code> com tipos selados; <code>aws:brasil</code> é recusado ao criar o record.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/creational/abstractfactory</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const FAM = ["aws", "gcp", "local"];
+  const LABEL = { aws: "AWS sa-east-1", gcp: "GCP", local: "local (memória)" };
+  const CLS = {
+    aws:   { storage: "S3", queue: "Sqs", secrets: "AwsSecretsManager" },
+    gcp:   { storage: "Gcs", queue: "PubSub", secrets: "GcpSecretManager" },
+    local: { storage: "InMemoryStorage", queue: "InMemoryQueue", secrets: "EnvSecrets" },
+  };
+  const cfg = { storage: "aws", queue: "aws", secrets: "aws", family: "aws" };
+  let mode = "before", change = "product", secretsSet = true;
+  const $ = id => document.getElementById(id);
+
+  function seg(container, key) {
+    container.replaceChildren();
+    FAM.forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = f;
+      b.setAttribute("aria-pressed", String(cfg[key] === f));
+      b.addEventListener("click", () => { cfg[key] = f; if (key === "secrets") secretsSet = true; clearRun(); render(); });
+      container.append(b);
+    });
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    clearRun(); render();
+  }));
+  document.querySelectorAll("[data-change]").forEach(b => b.addEventListener("click", () => {
+    change = b.dataset.change;
+    document.querySelectorAll("[data-change]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+    const p = b.dataset.preset;
+    if (p === "prod") { cfg.storage = cfg.queue = cfg.secrets = "aws"; secretsSet = true; }
+    if (p === "mig") { cfg.storage = "aws"; cfg.queue = "gcp"; cfg.secrets = "aws"; secretsSet = true; }
+    if (p === "test") { cfg.storage = "local"; cfg.queue = "local"; cfg.secrets = "aws"; secretsSet = false; }
+    clearRun(); render();
+  }));
+  $("go").addEventListener("click", run);
+
+  function chosen() {
+    return mode === "after"
+      ? { storage: cfg.family, queue: cfg.family, secrets: cfg.family, family: true }
+      : { storage: cfg.storage, queue: cfg.queue, secrets: cfg.secrets, family: false };
+  }
+
+  function clearRun() {
+    $("log").replaceChildren();
+    $("calls").textContent = "0"; $("res").textContent = "—";
+    $("cCalls").className = ""; $("cRes").className = "";
+  }
+
+  function line(text, cls) {
+    const li = document.createElement("li");
+    li.textContent = text; if (cls) li.className = cls;
+    $("log").append(li);
+  }
+
+  function run() {
+    clearRun();
+    const c = chosen();
+    let calls = 0;
+    // storage.put
+    let url;
+    if (c.storage === "aws") { calls++; url = "s3://uploads-sa-east-1/foto.jpg"; }
+    else if (c.storage === "gcp") { calls++; url = "gs://uploads/foto.jpg"; }
+    else url = "mem://foto.jpg";
+    line((c.family ? "cloud.createStorage()" : "infra.storage()") + " → " + CLS[c.storage].storage + ".put → " + url, "mut");
+    // credential: before always asks secrets(); after only aws/gcp factories ask their own
+    let cred = null;
+    const needsCred = mode === "before" || c.queue !== "local";
+    if (needsCred) {
+      const s = c.secrets;
+      if (s === "aws") { calls++; cred = "aws-iam:role/uploads"; }
+      else if (s === "gcp") { calls++; cred = "gcp-sa:uploads@proj.iam.gserviceaccount.com"; }
+      else cred = "local:uploads";
+      line(CLS[s].secrets + ".credential(\"uploads\") → " + cred.slice(0, cred.indexOf(":")) + ":…" + (mode === "before" && !secretsSet ? "   (chave secrets ausente: padrão aws)" : ""), "mut");
+    }
+    // publish
+    let error = null;
+    const kind = cred ? cred.slice(0, cred.indexOf(":")) + ":…" : "";
+    if (c.queue === "aws") { calls++; if (!cred.startsWith("aws-iam:")) error = "SQS: AccessDenied (credencial " + kind + ")"; }
+    else if (c.queue === "gcp") { calls++; if (!cred.startsWith("gcp-sa:")) error = "Pub/Sub: PERMISSION_DENIED (credencial " + kind + ")"; }
+    if (error) {
+      line(CLS[c.queue].queue + ".publish(\"thumbnail:" + url + "\") → 💥 " + error, "bad");
+      $("res").textContent = "falhou"; $("cRes").className = "bad";
+    } else {
+      line(CLS[c.queue].queue + ".publish(\"thumbnail:" + url + "\") ✓", "ok");
+      $("res").textContent = "ok"; $("cRes").className = "ok";
+    }
+    $("calls").textContent = String(calls);
+    const isTest = mode === "before" ? (c.storage === "local" && c.queue === "local") : c.storage === "local";
+    if (isTest && calls > 0) { $("cCalls").className = "bad"; line("O \"teste local\" falou com a nuvem " + calls + " vez(es).", "bad"); }
+    else if (isTest) { $("cCalls").className = "ok"; line("Família local: nenhuma chamada saiu da máquina.", "ok"); }
+  }
+
+  function render() {
+    $("beforeSel").hidden = mode !== "before";
+    $("afterSel").hidden = mode !== "after";
+    $("presets").hidden = mode !== "before";
+    seg(document.querySelector('[data-key="storage"]'), "storage");
+    seg(document.querySelector('[data-key="queue"]'), "queue");
+    seg(document.querySelector('[data-key="secrets"]'), "secrets");
+    seg(document.querySelector('[data-key="family"]'), "family");
+    $("secHint").textContent = mode === "before" && !secretsSet ? "(não informada → padrão aws)" : "";
+
+    const c = chosen();
+    const mixed = !c.family && !(c.storage === c.queue && c.queue === c.secrets);
+    const tb = $("mbody");
+    tb.replaceChildren();
+    FAM.forEach(f => {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th"); th.className = "fam"; th.scope = "row"; th.textContent = LABEL[f];
+      tr.append(th);
+      ["storage", "queue", "secrets"].forEach(k => {
+        const td = document.createElement("td");
+        td.textContent = CLS[f][k];
+        if (c[k] === f) td.className = mixed ? "mix" : "on";
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+    $("matrixNote").textContent = c.family ? "uma linha inteira, sempre" : mixed ? "peças de famílias diferentes" : "por acaso, tudo da mesma família";
+
+    const files = $("files");
+    files.replaceChildren();
+    const add = (name, tag, label) => {
+      const li = document.createElement("li");
+      const t = document.createElement("span"); t.className = "tag " + tag; t.textContent = label;
+      li.append(t, document.createTextNode(name)); files.append(li);
+    };
+    const v = $("verdict");
+    $("costMode").textContent = mode === "after" ? "Abstract Factory" : "uma chave por peça";
+    if (mode === "after") {
+      if (change === "product") {
+        add("CloudFactory.java  +createCache()", "mod", "editado");
+        add("Clouds.Aws  +createCache()", "mod", "editado");
+        add("Clouds.Gcp  +createCache()", "mod", "editado");
+        add("Clouds.Local  +createCache()", "mod", "editado");
+        v.className = "verdict bad"; v.textContent = "Produto novo: 4 arquivos. O compilador obriga todas as fábricas a implementar, o que é bom, mas é caro.";
+      } else {
+        add("Clouds.Azure (implements CloudFactory)", "new", "novo");
+        add("Clouds.fromConfig  +case \"azure\"", "mod", "1 linha");
+        ["UploadService.java", "CloudFactory.java", "Clouds.Aws / Gcp / Local"].forEach(f => add(f, "same", "intocado"));
+        v.className = "verdict ok"; v.textContent = "Família nova: 1 arquivo novo e uma linha na escolha. Nenhum cliente muda.";
+      }
+    } else {
+      if (change === "product") {
+        add("Infra.java  +cache() com 3 ifs", "mod", "editado");
+        add("configuração  +chave cache=", "mod", "editado");
+        add("todos os ambientes e testes  +1 chave para lembrar", "mod", "revisar");
+        v.className = "verdict"; v.textContent = "Parece barato, mas é mais uma peça que pode ser configurada de uma família diferente das outras.";
+      } else {
+        add("Infra.java  +1 if em storage(), queue() e secrets()", "mod", "editado");
+        add("configuração  3 chaves com o valor novo", "mod", "editado");
+        v.className = "verdict bad"; v.textContent = "Família nova: um if a mais em cada método, e nada garante que as três chaves mudem juntas.";
+      }
+    }
+  }
+  render();
+})();
+</script>
+</html>

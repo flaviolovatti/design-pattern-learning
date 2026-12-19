@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Factory Method</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento violeta para os patterns criacionais (teal = comportamentais, âmbar = estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F2F8; --surface: #FFFFFF; --fg: #1B1830; --muted: #5E5A78; --line: #DAD6E8;
+  --accent: #7A3FB5; --accent-soft: #EEE4F8;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #ECEAF3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+    --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+  --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<style>
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: st; }
+.steps li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 0.86rem; }
+.steps li::before { counter-increment: st; content: counter(st); font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.steps li.fm { border-color: var(--accent); background: var(--accent-soft); }
+.steps li.done .s-st { color: var(--ok); }
+.steps li.fail { border-color: var(--bad); background: var(--bad-soft); }
+.steps li.fail .s-st { color: var(--bad); }
+.steps li.skip { opacity: 0.5; }
+.steps code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.s-st { font-family: var(--font-mono); font-size: 0.76rem; display: block; color: var(--muted); overflow-wrap: anywhere; }
+.counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .counters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.counter { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.counter span { font-size: 0.75rem; color: var(--muted); }
+.counter strong { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 600; }
+.counter.bad strong { color: var(--bad); } .counter.ok strong { color: var(--ok); }
+.simlog { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.76rem; display: flex; flex-direction: column; gap: 3px; color: var(--muted); min-height: 4em; overflow-wrap: anywhere; }
+.simlog li.bad { color: var(--bad); } .simlog li.ok { color: var(--ok); }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field input[type="text"] { font: 0.88rem var(--font-mono); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; min-width: 0; }
+.optrow { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.88rem; align-items: center; }
+.optrow label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.optrow input { accent-color: var(--accent); }
+.mode-note { font-size: 0.86rem; color: var(--muted); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="06-factory-method.html" aria-current="page">06 Factory Method</a>
+    <a href="07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="08-builder.html">08 Builder</a>
+    <a href="09-prototype.html">09 Prototype</a>
+    <a href="10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">06 · Criacional · GoF</span>
+  <h1>Factory Method</h1>
+  <p class="lede">A classe base tem o algoritmo inteiro, mas deixa um passo em aberto: qual objeto criar.
+    Esse passo é um método abstrato, o <em>factory method</em>, e cada subclasse decide o produto.
+    O exemplo são notificações: redefinição de senha e pedido enviado, por e-mail, SMS ou push,
+    e um teste que não deveria mandar mensagem de verdade.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Mande uma notificação nas três versões</h2>
+  <p class="hint">Mesmas regras do código Java. No modo "antes", tente push no pedido enviado e ligue "rodando em teste". No Factory Method, compare o SmsNotifier com o texto longo e o TestNotifier.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-mode="before" aria-pressed="true">antes: new + switch</button>
+          <button type="button" data-mode="fm" aria-pressed="false">Factory Method</button>
+          <button type="button" data-mode="reg" aria-pressed="false">moderno: registro</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Serviço</span>
+        <div class="seg" role="group" aria-label="Serviço">
+          <button type="button" data-svc="reset" aria-pressed="true">redefinição de senha</button>
+          <button type="button" data-svc="ship" aria-pressed="false">pedido enviado</button>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div>
+        <span class="group-label" id="choice-label">Canal (String passada ao switch)</span>
+        <div class="seg" role="group" aria-labelledby="choice-label" id="choices"></div>
+      </div>
+      <div id="regbox" hidden>
+        <span class="group-label">Registro</span>
+        <div class="seg"><button type="button" id="regwa">register("whatsapp", …)</button></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field control"><label for="to">Destinatário</label><input id="to" type="text" value="ana@x.com" spellcheck="false"></div>
+      <div class="control optrow">
+        <label><input type="checkbox" id="long"> texto longo (promoção, 242 caracteres)</label>
+        <label><input type="checkbox" id="test"> rodando em teste</label>
+      </div>
+    </div>
+    <div><button type="button" class="solid" id="send">Enviar</button> <span class="mode-note" id="modenote"></span></div>
+    <div class="board">
+      <div class="card">
+        <h3>O que aconteceu <span id="stepsname"></span></h3>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div class="card">
+        <h3>Contadores <span>desde o início</span></h3>
+        <div class="counters">
+          <div class="counter bad"><span>mensagens reais em teste</span><strong id="c-real">0</strong></div>
+          <div class="counter ok"><span>capturadas pelo duble</span><strong id="c-fake">0</strong></div>
+          <div class="counter"><span>erros</span><strong id="c-err">0</strong></div>
+        </div>
+        <ul class="simlog" id="log" aria-live="polite"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada serviço faz o seu <code>new</code></h2>
+  <p>Quem precisa de um canal escolhe por <code>String</code> e instancia a classe concreta. O mesmo <code>switch</code> aparece em todo serviço que notifica.
+    Basta um deles ficar para trás.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">factorymethod/before/PasswordResetService.java</span>
+<pre><span class="k">public void</span> send(String user, String preferredChannel) {
+  Channel ch = <span class="k">switch</span> (preferredChannel) {
+    <span class="k">case</span> "email" -> <span class="k">new</span> Channel.Email();
+    <span class="k">case</span> "sms"   -> <span class="k">new</span> Channel.Sms();
+<span class="hl">    <span class="k">case</span> "push"  -> <span class="k">new</span> Channel.Push();</span>
+    <span class="k">default</span> -> <span class="k">throw new</span> IllegalArgumentException(
+        "canal desconhecido: " + preferredChannel);
+  };
+  ch.deliver(user, "Seu código de redefinição é 482913");
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">factorymethod/before/OrderShippedService.java</span>
+<pre><span class="c">// O mesmo switch, copiado.</span>
+Channel ch = <span class="k">switch</span> (preferredChannel) {
+  <span class="k">case</span> "email" -> <span class="k">new</span> Channel.Email();
+  <span class="k">case</span> "sms"   -> <span class="k">new</span> Channel.Sms();
+<span class="bad">  <span class="c">// "push" foi adicionado lá e esquecido aqui</span></span>
+  <span class="k">default</span> -> <span class="k">throw new</span> IllegalArgumentException(...);
+};
+ch.deliver(user, "Seu pedido saiu para entrega: " + tracking);</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>O teste manda e-mail de verdade</h3><p>O <code>new Channel.Email()</code> está dentro do método. Não há por onde o teste entregar um canal falso: na demo, <code>reset.send("ana@x.com", "email")</code> faz 1 envio real.</p></div>
+    <div class="note bad"><h3>Switches que divergem</h3><p><code>PasswordResetService</code> aceita push; <code>OrderShippedService</code> responde <code>canal desconhecido: push</code>. Cada canal novo é uma visita a cada serviço.</p></div>
+    <div class="note bad"><h3>Regras de canal espalhadas</h3><p>O limite de 160 caracteres do SMS não tem onde morar. Ou cada serviço lembra de cortar, ou o <code>Channel.Sms</code> lança <code>SMS acima de 160 caracteres</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Criador, produto e o método que liga os dois</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Notifier abstrato com send final e createChannel abstrato; EmailNotifier, SmsNotifier, PushNotifier e TestNotifier estendem Notifier e criam Email, Sms, Push e Fake, que implementam Channel</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <!-- Criador -->
+        <rect x="40" y="20" width="300" height="150" rx="8" class="box-accent"/>
+        <text x="190" y="42" text-anchor="middle" class="t-stereo">«abstract» criador</text>
+        <text x="190" y="60" text-anchor="middle" class="t-title">Notifier</text>
+        <line x1="40" y1="70" x2="340" y2="70" class="divider"/>
+        <text x="52" y="90" class="t-mono">+ audit: List&lt;String&gt;</text>
+        <text x="52" y="110" class="t-mono">+ send(user, text)  final</text>
+        <text x="52" y="132" class="t-mono" style="font-weight:600">#  createChannel(): Channel  abstract</text>
+        <text x="52" y="154" class="t-mono">#  format(text): String  gancho</text>
+        <!-- Produto -->
+        <rect x="560" y="40" width="280" height="110" rx="8" class="box"/>
+        <text x="700" y="62" text-anchor="middle" class="t-stereo">«interface» produto</text>
+        <text x="700" y="80" text-anchor="middle" class="t-title">Channel</text>
+        <line x1="560" y1="90" x2="840" y2="90" class="divider"/>
+        <text x="572" y="112" class="t-mono">+ name(): String</text>
+        <text x="572" y="132" class="t-mono">+ deliver(to, text)</text>
+        <path d="M340 110 H558" class="edge" marker-end="url(#arr)"/>
+        <text x="449" y="102" text-anchor="middle" class="t-small">usa (só a interface)</text>
+        <!-- Criadores concretos -->
+        <rect x="20" y="250" width="100" height="52" rx="8" class="box"/><text x="70" y="272" text-anchor="middle" class="t-title">Email</text><text x="70" y="290" text-anchor="middle" class="t-small">Notifier</text>
+        <rect x="132" y="250" width="100" height="52" rx="8" class="box"/><text x="182" y="272" text-anchor="middle" class="t-title">Sms</text><text x="182" y="290" text-anchor="middle" class="t-small">+ format() 160</text>
+        <rect x="244" y="250" width="100" height="52" rx="8" class="box"/><text x="294" y="272" text-anchor="middle" class="t-title">Push</text><text x="294" y="290" text-anchor="middle" class="t-small">Notifier</text>
+        <rect x="356" y="250" width="100" height="52" rx="8" class="box-ok"/><text x="406" y="272" text-anchor="middle" class="t-title">Test</text><text x="406" y="290" text-anchor="middle" class="t-ok">Notifier</text>
+        <path d="M70 250 V215 H406 V250" class="edge"/><path d="M182 250 V215" class="edge"/><path d="M294 250 V215" class="edge"/>
+        <path d="M190 215 V172" class="edge" marker-end="url(#tri)"/>
+        <!-- Produtos concretos -->
+        <rect x="530" y="250" width="80" height="52" rx="8" class="box"/><text x="570" y="281" text-anchor="middle" class="t-title">Email</text>
+        <rect x="620" y="250" width="80" height="52" rx="8" class="box"/><text x="660" y="281" text-anchor="middle" class="t-title">Sms</text>
+        <rect x="710" y="250" width="80" height="52" rx="8" class="box"/><text x="750" y="281" text-anchor="middle" class="t-title">Push</text>
+        <rect x="800" y="250" width="80" height="52" rx="8" class="box-ok"/><text x="840" y="281" text-anchor="middle" class="t-title">Fake</text>
+        <path d="M570 250 V215 H840 V250" class="edge"/><path d="M660 250 V215" class="edge"/><path d="M750 250 V215" class="edge"/>
+        <path d="M700 215 V152" class="edge" marker-end="url(#tri)"/>
+        <!-- cria -->
+        <path d="M70 302 V340 H570 V304" class="edge-faint" marker-end="url(#arr)"/>
+        <path d="M406 302 V356 H840 V304" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="320" y="335" text-anchor="middle" class="t-small">createChannel() devolve new Channel.Email()</text>
+        <text x="620" y="373" text-anchor="middle" class="t-small">createChannel() devolve o duble: fake</text>
+        <text x="450" y="394" text-anchor="middle" class="t-small">Hierarquias paralelas: cada criador concreto sabe qual produto concreto criar. A base só conhece Channel.</text>
+      </svg>
+    </div>
+    <figcaption>O <b>criador</b> (<code>Notifier</code>) é abstrato e tem a lógica. O <b>factory method</b> (<code>createChannel()</code>) é o único ponto onde aparece um <code>new</code>, e fica nas subclasses. O resto do código depende só de <code>Channel</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Um <code>send()</code> por dentro</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: o serviço chama send na base Notifier; a base valida, chama createChannel na subclasse, chama format, entrega pelo canal e registra na auditoria</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="190" height="34" rx="6" class="box"/><text x="115" y="38" text-anchor="middle" class="t-title">PasswordResetService</text>
+        <rect x="260" y="16" width="170" height="34" rx="6" class="box"/><text x="345" y="38" text-anchor="middle" class="t-title">Notifier (base)</text>
+        <rect x="490" y="16" width="170" height="34" rx="6" class="box-accent"/><text x="575" y="38" text-anchor="middle" class="t-title">SmsNotifier</text>
+        <rect x="720" y="16" width="160" height="34" rx="6" class="box"/><text x="800" y="38" text-anchor="middle" class="t-title">Channel.Sms</text>
+        <line x1="115" y1="50" x2="115" y2="320" class="life"/><line x1="345" y1="50" x2="345" y2="320" class="life"/>
+        <line x1="575" y1="50" x2="575" y2="320" class="life"/><line x1="800" y1="50" x2="800" y2="320" class="life"/>
+        <rect x="339" y="68" width="12" height="230" class="act"/>
+        <path d="M115 74 H337" class="edge" marker-end="url(#a2)"/><text x="226" y="68" text-anchor="middle" class="t-mono">send(user, text)</text>
+        <path d="M351 100 C 390 100, 390 120, 353 120" class="edge" marker-end="url(#a2)"/><text x="400" y="113" class="t-small">1. valida destinatário</text>
+        <path d="M351 148 H567" class="edge" marker-end="url(#a2)"/><text x="460" y="142" text-anchor="middle" class="t-mono" style="font-weight:600">2. createChannel()</text>
+        <path d="M575 158 H792" class="edge-dash" marker-end="url(#a2)"/><text x="688" y="152" text-anchor="middle" class="t-small">new Channel.Sms()</text>
+        <path d="M567 176 H353" class="edge-dash" marker-end="url(#a2)"/><text x="460" y="190" text-anchor="middle" class="t-small">Channel</text>
+        <path d="M351 212 H567" class="edge" marker-end="url(#a2)"/><text x="460" y="206" text-anchor="middle" class="t-mono">3. format(text)</text>
+        <path d="M567 232 H353" class="edge-dash" marker-end="url(#a2)"/><text x="460" y="246" text-anchor="middle" class="t-small">cortado em 160</text>
+        <path d="M351 266 H792" class="edge" marker-end="url(#a2)"/><text x="575" y="260" text-anchor="middle" class="t-mono">4. deliver(user, body)</text>
+        <path d="M351 286 C 390 286, 390 300, 353 300" class="edge" marker-end="url(#a2)"/><text x="400" y="300" class="t-small">5. audit.add("SMS → carla (160 caracteres)")</text>
+      </svg>
+    </div>
+    <figcaption>O <code>send()</code> é <code>final</code>: nenhuma subclasse pula a validação nem a auditoria. Ela só responde a duas perguntas: <em>qual canal</em> (o factory method) e, opcionalmente, <em>como formatar</em> (um gancho). É um Template Method em que um dos passos é criar um objeto.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A base tem o algoritmo, a subclasse escolhe o produto</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">factorymethod/after/Notifier.java</span>
+<pre><span class="k">public abstract class</span> Notifier {
+  <span class="k">public final</span> List&lt;String&gt; audit = <span class="k">new</span> ArrayList&lt;&gt;();
+
+<span class="hl">  <span class="k">protected abstract</span> Channel createChannel();</span>
+
+  <span class="k">protected</span> String format(String text) { <span class="k">return</span> text; }
+
+  <span class="k">public final void</span> send(String user, String text) {
+    <span class="k">if</span> (user == <span class="k">null</span> || user.isBlank())
+      <span class="k">throw new</span> IllegalArgumentException("destinatário vazio");
+    Channel ch = createChannel();
+    String body = format(text);
+    ch.deliver(user, body);
+    audit.add(ch.name() + " → " + user
+        + " (" + body.length() + " caracteres)");
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">factorymethod/after/Notifiers.java</span>
+<pre><span class="k">class</span> SmsNotifier <span class="k">extends</span> Notifier {
+  <span class="k">protected</span> Channel createChannel() { <span class="k">return new</span> Channel.Sms(); }
+  <span class="k">protected</span> String format(String text) {
+    <span class="k">return</span> text.length() &lt;= 160 ? text
+        : text.substring(0, 157) + "...";
+  }
+}
+
+<span class="c">// no teste: a base roda inteira, só o produto é falso</span>
+<span class="k">class</span> TestNotifier <span class="k">extends</span> Notifier {
+  <span class="k">public final</span> Channel.Fake fake = <span class="k">new</span> Channel.Fake();
+<span class="hl">  <span class="k">protected</span> Channel createChannel() { <span class="k">return</span> fake; }</span>
+}
+
+<span class="c">// o serviço recebe o criador pronto</span>
+<span class="k">new</span> PasswordResetService(<span class="k">new</span> TestNotifier()).send("ana@x.com");</pre>
+    </div>
+  </div>
+  <p>Na demo, o teste com <code>TestNotifier</code> termina com <code>mensagens reais = 0</code> e a auditoria da base preenchida
+    (<code>fake → ana@x.com (34 caracteres)</code>). O texto promocional de 242 caracteres sai inteiro por e-mail e push, e com 160 por SMS, sem nenhum <code>if</code> sobre canal na base.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Static factory methods e registros de Suppliers</h2>
+  <p>No dia a dia, "factory" quase nunca quer dizer o Factory Method do GoF. Quer dizer o <b>static factory method</b> do Effective Java (item 1):
+    um método estático com nome que substitui o construtor. Não há herança, mas resolve o mesmo problema de "quem cria e como".</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">factorymethod/modern/Money.java</span>
+<pre><span class="k">public static</span> Money ofCents(<span class="k">long</span> cents) {
+  <span class="k">if</span> (cents == 0) <span class="k">return</span> ZERO;
+<span class="hl">  <span class="k">if</span> (cents > 0 &amp;&amp; cents &lt;= 10_000)               <span class="c">// cache</span></span>
+    <span class="k">return</span> SMALL.computeIfAbsent(cents, Money::<span class="k">new</span>);
+  <span class="k">return new</span> Money(cents);
+}
+<span class="k">public static</span> Money ofReais(<span class="k">double</span> reais) { ... }
+<span class="k">public static</span> Money parse(String text) { ... }  <span class="c">// "R$ 1.234,50"</span>
+
+Money.ofCents(500) == Money.ofCents(500)      <span class="c">// true</span>
+Money.ofCents(50000) == Money.ofCents(50000)  <span class="c">// false: use equals</span>
+Money.parse("19,999")  <span class="c">// recusado: Rounding necessary</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">factorymethod/modern/ChannelRegistry.java</span>
+<pre><span class="k">private final</span> Map&lt;String, Supplier&lt;? <span class="k">extends</span> Channel&gt;&gt; factories
+    = <span class="k">new</span> TreeMap&lt;&gt;();
+
+<span class="k">public static</span> ChannelRegistry defaults() {
+  <span class="k">return new</span> ChannelRegistry()
+      .register("email", Channel.Email::<span class="k">new</span>)
+      .register("sms",   Channel.Sms::<span class="k">new</span>)
+      .register("push",  Channel.Push::<span class="k">new</span>);
+}
+
+<span class="k">public</span> Channel create(String id) {
+  Supplier&lt;? <span class="k">extends</span> Channel&gt; f = factories.get(id);
+  <span class="k">if</span> (f == <span class="k">null</span>) <span class="k">throw new</span> IllegalArgumentException(
+      "canal desconhecido: " + id + " (conhecidos: " + ... + ")");
+  <span class="k">return</span> f.get();
+}</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>O que é</th><th>Quando usar</th></tr></thead>
+      <tbody>
+        <tr><td>Simple factory</td><td>Uma classe com um <code>switch</code> que cria. Não é pattern do GoF, é só o <code>switch</code> num lugar só.</td><td>Já é melhor que o <code>switch</code> copiado em cada serviço.</td></tr>
+        <tr class="us"><td>Factory Method (GoF)</td><td>Método abstrato de criação num criador que tem um algoritmo maior.</td><td>Quando a criação é um passo de algo que a base controla (validar, formatar, auditar).</td></tr>
+        <tr><td>Static factory method</td><td><code>Money.ofCents</code>, <code>List.of</code>: método estático com nome no lugar do construtor.</td><td>Quase sempre que um construtor público seria ambíguo, caro ou precisaria de cache.</td></tr>
+        <tr><td>Registro de Suppliers</td><td><code>Map&lt;String, Supplier&lt;T&gt;&gt;</code>; o factory method vira <code>Channel.Email::new</code>.</td><td>Quando só se quer criar por id, e novos tipos chegam por configuração ou plugin.</td></tr>
+        <tr><td><a href="07-abstract-factory.html">Abstract Factory</a></td><td>Um objeto com vários factory methods, um por produto de uma família.</td><td>Quando os produtos precisam combinar entre si (próxima página).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Uma subclasse só para escolher o produto</h3><p>Se o criador não tem algoritmo nenhum além de <code>createChannel()</code>, a herança não paga a conta. Um <code>Supplier&lt;Channel&gt;</code> no construtor faz o mesmo sem hierarquia.</p></div>
+    <div class="note warn"><h3>Chamar o factory method no construtor da base</h3><p>Se o construtor do <code>Notifier</code> chamasse <code>createChannel()</code>, a subclasse ainda não estaria inicializada: o <code>TestNotifier</code> devolveria <code>fake == null</code>. Crie no uso, ou de forma preguiçosa.</p></div>
+    <div class="note warn"><h3>Cache e identidade</h3><p>Um static factory que reaproveita instâncias muda o significado de <code>==</code>. <code>Integer 127 == 127</code> é <code>true</code>, <code>128 == 128</code> é <code>false</code>. Compare valores com <code>equals</code>, sempre.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O teste precisa trocar uma dependência que o código cria por conta própria, ou o mesmo <code>switch</code> de criação aparece em mais de um lugar.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Quem cria, e quem decide o que criar</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Unidade de variação</th><th>Mecanismo</th><th>Diferença</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Factory Method</td><td>Um produto</td><td>Herança: a subclasse implementa o método de criação.</td><td>A criação é um passo de um algoritmo da base.</td></tr>
+        <tr><td><a href="07-abstract-factory.html">Abstract Factory</a></td><td>Uma família de produtos</td><td>Composição: o cliente recebe um objeto-fábrica.</td><td>Garante que as peças combinam. Por dentro, costuma ser um conjunto de factory methods.</td></tr>
+        <tr><td>Template Method</td><td>Passos de um algoritmo</td><td>Herança com ganchos.</td><td>Factory Method é um Template Method em que o gancho devolve um objeto novo.</td></tr>
+        <tr><td><a href="09-prototype.html">Prototype</a></td><td>Um produto</td><td>Copiar um exemplar pronto.</td><td>Troca "qual classe instanciar" por "qual objeto copiar"; dispensa uma subclasse por produto.</td></tr>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy</a></td><td>Um comportamento</td><td>Composição.</td><td>Strategy entrega um jeito de fazer; Factory Method entrega um objeto para usar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Fábricas no JDK e no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>O que a fábrica esconde</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>List.of</code>, <code>Optional.of</code>, <code>Path.of</code></td><td>A classe concreta (<code>List.of</code> tem implementações diferentes para 0, 1, 2 e N elementos).</td></tr>
+        <tr><td>JDK</td><td><code>EnumSet.noneOf(type)</code></td><td>Devolve <code>RegularEnumSet</code> (até 64 constantes, um <code>long</code>) ou <code>JumboEnumSet</code>, sem o chamador saber.</td></tr>
+        <tr><td>JDK</td><td><code>Integer.valueOf</code>, <code>Boolean.valueOf</code></td><td>O cache de instâncias (-128 a 127 no <code>Integer</code>).</td></tr>
+        <tr><td>JDK</td><td><code>Calendar.getInstance</code>, <code>NumberFormat.getInstance</code>, <code>Charset.forName</code></td><td>A implementação por locale ou por nome.</td></tr>
+        <tr><td>JDK</td><td><code>Executors.newFixedThreadPool</code></td><td>A configuração do <code>ThreadPoolExecutor</code> (fila, fábrica de threads, política).</td></tr>
+        <tr><td>JDBC</td><td><code>DriverManager.getConnection(url)</code></td><td>Qual driver atende a URL, descoberto por <code>ServiceLoader</code>.</td></tr>
+        <tr><td>Spring</td><td>Métodos <code>@Bean</code>, <code>FactoryBean&lt;T&gt;</code></td><td>Como o bean é montado; o contêiner é um grande registro de Suppliers.</td></tr>
+        <tr><td>SLF4J</td><td><code>LoggerFactory.getLogger(X.class)</code></td><td>Qual backend de log está no classpath (Logback, Log4j2).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Factory Method e Abstract Factory?</summary><p>Factory Method é <em>um método</em>, sobrescrito por herança, que cria <em>um</em> produto dentro de um algoritmo maior. Abstract Factory é <em>um objeto</em>, passado por composição, com vários métodos de criação para uma família de produtos que precisam combinar. Uma Abstract Factory costuma ser implementada com factory methods.</p></details>
+    <details><summary>Static factory method é o pattern Factory Method?</summary><p>Não. O do GoF depende de herança: a base declara, a subclasse implementa. O static factory é só um método estático com nome no lugar de um construtor. Os dois resolvem "esconder o <code>new</code>", mas com mecanismos diferentes. Vale dizer isso explicitamente na entrevista.</p></details>
+    <details><summary>Quais as vantagens de um static factory sobre um construtor?</summary><p>Tem nome (<code>ofCents</code> × <code>parse</code>), pode devolver uma instância existente (cache, <code>ZERO</code>), pode validar e recusar antes de alocar, e pode devolver qualquer subtipo do tipo declarado (como o <code>EnumSet</code>). As desvantagens: a classe sem construtor público ou protegido não pode ser estendida, e os métodos são menos fáceis de achar na documentação que um construtor.</p></details>
+    <details><summary>Como isso ajuda nos testes?</summary><p>O <code>new</code> deixa de estar dentro do código que se quer testar. Com Factory Method, o teste usa um criador que devolve um duble (<code>TestNotifier</code>) e o resto da base roda de verdade. Com injeção de dependência, o teste passa o canal ou a fábrica no construtor.</p></details>
+    <details><summary>Isso não é só injeção de dependência?</summary><p>São complementares. DI decide <em>quem entrega</em> a dependência pronta. Factory Method e as fábricas decidem <em>como criar</em> quando a criação precisa acontecer depois, várias vezes, ou depende de um dado de runtime (o canal que o usuário escolheu). Muitas vezes se injeta a fábrica.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=factory-method</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: <code>new</code> + <code>switch</code> em cada serviço. O "teste" manda 1 mensagem real e o push funciona num serviço e falha no outro.</li>
+    <li><b>Cenário 2</b>: <code>Notifier</code> com o algoritmo e <code>createChannel()</code> abstrato. O <code>TestNotifier</code> zera os envios reais, o <code>SmsNotifier</code> corta em 160 e a validação da base vale para todos.</li>
+    <li><b>Cenário 3</b>: static factory methods em <code>Money</code>: nomes, cache de instâncias (e a armadilha do <code>Integer</code> 127/128) e recusa antes de criar.</li>
+    <li><b>Cenário 4</b>: <code>ChannelRegistry</code> com Suppliers. O WhatsApp entra com uma linha de registro, e <code>create("pombo")</code> lista os canais conhecidos.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/creational/factorymethod</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PROMO = "Promoção: " + "frete grátis em todo o site! ".repeat(8);
+  const TEXT = { reset: "Seu código de redefinição é 482913", ship: "Seu pedido saiu para entrega: BR555" };
+  const SVC_BEFORE = { reset: ["email", "sms", "push"], ship: ["email", "sms"] };
+  const SVC_CLASS = { reset: "PasswordResetService", ship: "OrderShippedService" };
+  const CHANNEL_NAME = { email: "e-mail", sms: "SMS", push: "push", whatsapp: "WhatsApp", fake: "fake" };
+  const CREATORS = [
+    { id: "EmailNotifier", ch: "email" },
+    { id: "SmsNotifier", ch: "sms", format: t => t.length <= 160 ? t : t.substring(0, 157) + "..." },
+    { id: "PushNotifier", ch: "push" },
+    { id: "TestNotifier", ch: "fake" },
+  ];
+  let mode = "before", svc = "reset", choice = { before: "email", fm: "EmailNotifier", reg: "email" };
+  let registry = ["email", "push", "sms"];
+  const counts = { real: 0, fake: 0, err: 0 };
+
+  function pressGroup(attr, btn) {
+    document.querySelectorAll("[" + attr + "]").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
+  }
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; pressGroup("data-mode", b); renderChoices(); clearSteps(); }));
+  document.querySelectorAll("[data-svc]").forEach(b => b.addEventListener("click", () => { svc = b.dataset.svc; pressGroup("data-svc", b); renderChoices(); clearSteps(); }));
+  $("regwa").addEventListener("click", () => {
+    if (!registry.includes("whatsapp")) { registry.push("whatsapp"); registry.sort(); log("register(\"whatsapp\", () -> new Channel(){...}): 1 linha, nenhum serviço alterado", "ok"); }
+    else log("whatsapp já está registrado", "");
+    renderChoices();
+  });
+  $("send").addEventListener("click", send);
+
+  function renderChoices() {
+    const box = $("choices");
+    box.replaceChildren();
+    let opts, label;
+    if (mode === "before") { opts = ["email", "sms", "push"]; label = "Canal (String passada ao switch de " + SVC_CLASS[svc] + ")"; }
+    else if (mode === "fm") { opts = CREATORS.map(c => c.id); label = "Criador concreto entregue ao serviço"; }
+    else { opts = registry.concat(["pombo"]); label = "Id passado a registry.create(…)"; }
+    $("choice-label").textContent = label;
+    if (!opts.includes(choice[mode])) choice[mode] = opts[0];
+    opts.forEach(o => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = o; b.setAttribute("aria-pressed", String(o === choice[mode]));
+      b.addEventListener("click", () => { choice[mode] = o; renderChoices(); clearSteps(); });
+      box.append(b);
+    });
+    $("regbox").hidden = mode !== "reg";
+    $("modenote").textContent = mode === "before" ? "o serviço faz new direto" : mode === "fm" ? "o serviço recebe um Notifier pronto" : "o serviço pede o canal por id";
+    $("stepsname").textContent = mode === "before" ? SVC_CLASS[svc] + ".send" : mode === "fm" ? "Notifier.send (final)" : "registry.create + deliver";
+  }
+
+  function clearSteps() {
+    const ol = $("steps");
+    ol.replaceChildren();
+    const li = document.createElement("li");
+    li.className = "skip";
+    li.append(text("Clique em Enviar."));
+    ol.append(li);
+  }
+
+  function text(t) { const s = document.createElement("span"); s.textContent = t; return s; }
+
+  function step(label, status, cls, isCode) {
+    const li = document.createElement("li");
+    if (cls) li.className = cls;
+    const wrap = document.createElement("span");
+    if (isCode) { const c = document.createElement("code"); c.textContent = label; wrap.append(c); }
+    else wrap.textContent = label;
+    const st = document.createElement("span");
+    st.className = "s-st"; st.textContent = status;
+    wrap.append(st);
+    li.append(wrap);
+    $("steps").append(li);
+  }
+
+  function log(msg, cls) {
+    const li = document.createElement("li");
+    li.textContent = msg;
+    if (cls) li.className = cls;
+    const ul = $("log");
+    ul.prepend(li);
+    while (ul.children.length > 8) ul.lastChild.remove();
+  }
+
+  function deliver(ch, user, body) {
+    if (ch === "sms" && body.length > 160) throw new Error("SMS acima de 160 caracteres");
+    if (ch === "fake") { counts.fake++; return; }
+    if ($("test").checked) counts.real++;
+  }
+
+  function updateCounters() {
+    $("c-real").textContent = counts.real;
+    $("c-fake").textContent = counts.fake;
+    $("c-err").textContent = counts.err;
+  }
+
+  function fail(msg) { counts.err++; log("💥 " + msg, "bad"); }
+
+  function send() {
+    $("steps").replaceChildren();
+    const user = $("to").value;
+    const base = $("long").checked ? PROMO : TEXT[svc];
+    const testing = $("test").checked;
+    if (mode === "before") {
+      const ch = choice.before;
+      if (!SVC_BEFORE[svc].includes(ch)) {
+        step("switch (\"" + ch + "\")", "IllegalArgumentException: canal desconhecido: " + ch + (svc === "ship" ? " (o push foi adicionado no outro switch)" : ""), "fail", true);
+        step("deliver", "não rodou", "skip");
+        fail("canal desconhecido: " + ch);
+      } else {
+        step("switch (\"" + ch + "\") → new Channel." + cap(ch) + "()", "criado dentro do serviço" + (testing ? ": o teste não tem como trocar" : ""), "done fm", true);
+        try {
+          deliver(ch, user, base);
+          step("deliver(\"" + user + "\", texto)", CHANNEL_NAME[ch] + ", " + base.length + " caracteres" + (testing ? " — saiu de verdade durante o teste" : ""), testing ? "fail" : "done", true);
+          log(SVC_CLASS[svc] + ": " + CHANNEL_NAME[ch] + " → " + user + (testing ? "  ← mensagem real em teste" : ""), testing ? "bad" : "ok");
+        } catch (e) {
+          step("deliver(\"" + user + "\", texto)", e.message + " (ninguém cortou o texto)", "fail", true);
+          fail(e.message);
+        }
+      }
+    } else if (mode === "fm") {
+      const c = CREATORS.find(x => x.id === choice.fm);
+      if (!user || !user.trim()) {
+        step("valida destinatário", "IllegalArgumentException: destinatário vazio", "fail");
+        ["createChannel()", "format(text)", "deliver", "audit.add"].forEach(s => step(s, "não rodou", "skip", true));
+        fail("destinatário vazio (a regra da base vale para " + c.id + ")");
+      } else {
+        step("valida destinatário", "ok", "done");
+        step("createChannel()", c.id + " → " + (c.ch === "fake" ? "fake (o duble)" : "new Channel." + cap(c.ch) + "()"), "done fm", true);
+        const body = c.format ? c.format(base) : base;
+        step("format(text)", c.format ? (body.length < base.length ? "cortado de " + base.length + " para " + body.length + " caracteres" : "cabe em 160, sem corte") : "padrão da base: texto intacto", "done", true);
+        deliver(c.ch, user, body);
+        step("deliver(user, body)", c.ch === "fake" ? "guardado em fake.sent, nada saiu" : CHANNEL_NAME[c.ch] + (testing ? " — real, porque o teste usou um criador de produção" : ""), c.ch !== "fake" && testing ? "fail" : "done", true);
+        const a = CHANNEL_NAME[c.ch] + " → " + user + " (" + body.length + " caracteres)";
+        step("audit.add(…)", a, "done", true);
+        log(c.id + ": " + a, c.ch !== "fake" && testing ? "bad" : "ok");
+      }
+    } else {
+      const id = choice.reg;
+      if (!registry.includes(id)) {
+        step("registry.create(\"" + id + "\")", "canal desconhecido: " + id + " (conhecidos: [" + registry.join(", ") + "])", "fail", true);
+        step("deliver", "não rodou", "skip");
+        fail("canal desconhecido: " + id);
+      } else {
+        step("registry.create(\"" + id + "\")", "Supplier.get() → " + (id === "whatsapp" ? "new Channel(){ WhatsApp }" : "Channel." + cap(id) + "::new"), "done fm", true);
+        try {
+          deliver(id, user, base);
+          step("deliver(user, texto)", CHANNEL_NAME[id] + ", " + base.length + " caracteres" + (testing ? " — registre um Supplier falso no teste" : ""), testing ? "fail" : "done", true);
+          log("create(\"" + id + "\"): " + CHANNEL_NAME[id] + " → " + user, testing ? "bad" : "ok");
+        } catch (e) {
+          step("deliver(user, texto)", e.message + " (o registro só cria; formatar é com quem usa)", "fail", true);
+          fail(e.message);
+        }
+      }
+    }
+    updateCounters();
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  renderChoices();
+  clearSteps();
+})();
+</script>
+</html>

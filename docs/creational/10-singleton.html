@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Singleton</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento violeta para os patterns criacionais (teal = comportamentais, âmbar = estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F2F8; --surface: #FFFFFF; --fg: #1B1830; --muted: #5E5A78; --line: #DAD6E8;
+  --accent: #7A3FB5; --accent-soft: #EEE4F8;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #ECEAF3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+    --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+  --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Extras desta página: as raias do simulador de threads. Só usa variáveis do molde. */
+.lanes { display: flex; flex-direction: column; gap: 5px; position: relative; }
+.lane { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 4.6em; gap: 8px; align-items: center; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.track { position: relative; height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.seg { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+.seg.check { background: var(--muted); opacity: 0.55; }
+.seg.wait { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, transparent 4px 8px); opacity: 0.8; }
+.seg.build { background: var(--accent); }
+.seg.build.dup { background: var(--bad); }
+.seg.assign { background: var(--fg); }
+.seg.fast { background: var(--ok); }
+.seg.risk { background: var(--warn); }
+.seg.hidden { visibility: hidden; }
+.lane .ret { text-align: right; color: var(--fg); }
+.lane .ret.dup { color: var(--bad); font-weight: 600; }
+.lane .ret.risk { color: var(--warn); font-weight: 600; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--fg); opacity: 0.5; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.75rem; color: var(--muted); }
+.stat strong { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 600; }
+.stat.bad strong { color: var(--bad); } .stat.ok strong { color: var(--ok); } .stat.warn strong { color: var(--warn); }
+.code-mini { font-family: var(--font-mono); font-size: 0.76rem; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; white-space: pre; overflow-x: auto; }
+.testlog { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; min-height: 4.5em; }
+.testlog .bad { color: var(--bad); } .testlog .ok { color: var(--ok); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="06-factory-method.html">06 Factory Method</a>
+    <a href="07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="08-builder.html">08 Builder</a>
+    <a href="09-prototype.html">09 Prototype</a>
+    <a href="10-singleton.html" aria-current="page">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">10 · Criacional · GoF</span>
+  <h1>Singleton</h1>
+  <p class="lede">Garante que uma classe tenha uma única instância e oferece um ponto global de acesso a ela.
+    São duas promessas, e só a primeira costuma ser o que se quer. O exemplo mostra a corrida que quebra
+    o singleton ingênuo, as quatro formas corretas em Java e por que, na maioria das vezes, "uma instância"
+    deveria ser uma decisão de quem monta a aplicação, e não da classe.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Várias threads chamam getInstance() ao mesmo tempo</h2>
+  <p class="hint">Cada raia é uma thread. A construção (ler o arquivo, abrir o pool) demora, como os 20 ms do <code>AppConfig</code> da demo.
+    O intercalamento é sorteado com semente fixa: "nova rodada" muda a semente.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação" id="impls"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="n">Threads <output id="no"></output></label><input id="n" type="range" min="2" max="16" step="1" value="8"></div>
+      <div class="control"><label for="spread">Espalhamento das chegadas <output id="spo"></output></label><input id="spread" type="range" min="0" max="30" step="1" value="6"></div>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <button type="button" id="run">correr</button>
+        <button type="button" id="reroll">nova rodada</button>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Linha do tempo <span id="seedlbl"></span></h3>
+        <div class="lanes" id="lanes"></div>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--muted);opacity:.55"></i>if (instance == null)</span>
+          <span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--warn) 0 4px,transparent 4px 8px)"></i>esperando lock</span>
+          <span><i class="sw" style="background:var(--accent)"></i>new AppConfig()</span>
+          <span><i class="sw" style="background:var(--bad)"></i>construção duplicada</span>
+          <span><i class="sw" style="background:var(--fg)"></i>instance = …</span>
+          <span><i class="sw" style="background:var(--ok)"></i>retorno rápido</span>
+          <span><i class="sw" style="background:var(--warn)"></i>leu sem barreira</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Resultado <span id="implname"></span></h3>
+        <div class="stats">
+          <div class="stat" id="st-built"><span>construções</span><strong id="v-built">0</strong></div>
+          <div class="stat" id="st-dist"><span>instâncias distintas</span><strong id="v-dist">0</strong></div>
+          <div class="stat warn"><span>ticks no lock</span><strong id="v-wait">0</strong></div>
+          <div class="stat" id="st-risk"><span>leituras em risco</span><strong id="v-risk">0</strong></div>
+        </div>
+        <div class="code-mini" id="code"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Estado global nos testes <span>cenário 3 × cenário 4</span></h3>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Como o serviço obtém o gerador">
+          <button type="button" data-dep="global" aria-pressed="true">IdGenerator.getInstance()</button>
+          <button type="button" data-dep="inject" aria-pressed="false">gerador injetado</button>
+        </div>
+        <button type="button" id="runtests">rodar teste A, depois teste B</button>
+      </div>
+      <ul class="testlog" id="testlog" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o singleton de livro, escrito sem pensar em threads</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">singleton/before/AppConfig.java</span>
+<pre><span class="k">public final class</span> AppConfig {
+  <span class="k">private static</span> AppConfig instance;   <span class="c">// sem volatile</span>
+
+  <span class="k">private</span> AppConfig() {
+    constructed.incrementAndGet();
+    Thread.sleep(20);  <span class="c">// ler arquivo, validar, abrir pool...</span>
+  }
+
+  <span class="k">public static</span> AppConfig getInstance() {
+<span class="bad">    <span class="k">if</span> (instance == <span class="k">null</span>) {          <span class="c">// check...</span></span>
+<span class="bad">      instance = <span class="k">new</span> AppConfig();      <span class="c">// ...then act</span></span>
+    }
+    <span class="k">return</span> instance;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1 da demo (16 threads)</span>
+<pre>rodada 1: construtor rodou 16 vez(es), 16 instância(s) distintas
+rodada 2: construtor rodou 16 vez(es), 14 instância(s) distintas
+rodada 3: construtor rodou 16 vez(es), 15 instância(s) distintas</pre>
+      <span class="file-tag">singleton/before/IdGenerator.java</span>
+<pre><span class="k">public static final class</span> OrderService {
+  <span class="k">public</span> String create() {
+<span class="hl">    <span class="k">return</span> "PED-" + IdGenerator.getInstance().next();</span>
+  }   <span class="c">// dependência escondida</span>
+}
+
+<span class="c">"teste A" espera PED-1 → PED-1</span>
+<span class="c">"teste B" espera PED-1 → PED-2  💥</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Check-then-act não é atômico</h3><p>Todas as threads passam pelo <code>if</code> antes de alguma atribuir. Cada uma constrói o seu objeto, lê o arquivo de novo e abre o seu pool. O "único" objeto existe em várias cópias.</p></div>
+    <div class="note bad"><h3>Visibilidade, além da corrida</h3><p>Sem <code>volatile</code> nem lock, o Java Memory Model não garante que outra thread veja a escrita, nem que veja o objeto já construído. A referência pode ser publicada antes de o construtor terminar.</p></div>
+    <div class="note bad"><h3>Estado global com outro nome</h3><p>O segundo problema não tem nada a ver com threads. <code>OrderService</code> não declara que usa um gerador. O teste não consegue trocá-lo, e um teste deixa o contador sujo para o próximo.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Singleton de classe × singleton por composição</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">À esquerda, OrderService, ReturnService e o teste chamam IdGenerator.getInstance() diretamente. À direita, a composition root Wiring cria um IdGenerator e o passa pelo construtor de OrderService e ReturnService.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="20" y="24" class="t-accent">SINGLETON DE CLASSE (GoF)</text>
+        <rect x="120" y="44" width="230" height="122" rx="8" class="box-accent"/>
+        <text x="235" y="66" text-anchor="middle" class="t-stereo">«singleton»</text>
+        <text x="235" y="84" text-anchor="middle" class="t-title">IdGenerator</text>
+        <line x1="120" y1="94" x2="350" y2="94" class="divider"/>
+        <text x="132" y="114" class="t-mono">- static INSTANCE</text>
+        <text x="132" y="132" class="t-mono">- IdGenerator()</text>
+        <text x="132" y="150" class="t-mono">+ static getInstance()</text>
+        <rect x="20" y="250" width="130" height="44" rx="8" class="box"/><text x="85" y="277" text-anchor="middle" class="t-title">OrderService</text>
+        <rect x="170" y="250" width="130" height="44" rx="8" class="box"/><text x="235" y="277" text-anchor="middle" class="t-title">ReturnService</text>
+        <rect x="320" y="250" width="110" height="44" rx="8" class="box-bad"/><text x="375" y="277" text-anchor="middle" class="t-title">teste</text>
+        <path d="M85 250 L180 170" class="edge-dash" marker-end="url(#arr)"/>
+        <path d="M235 250 V170" class="edge-dash" marker-end="url(#arr)"/>
+        <path d="M375 250 L295 170" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="235" y="222" text-anchor="middle" class="t-small">getInstance() de dentro dos métodos</text>
+        <text x="225" y="322" text-anchor="middle" class="t-small">a dependência não aparece em nenhuma assinatura;</text>
+        <text x="225" y="338" text-anchor="middle" class="t-small">o teste não tem como pedir outro gerador</text>
+        <line x1="460" y1="20" x2="460" y2="340" class="divider"/>
+        <text x="490" y="24" class="t-accent">SINGLETON POR COMPOSIÇÃO (modern)</text>
+        <rect x="560" y="44" width="250" height="78" rx="8" class="box-accent"/>
+        <text x="685" y="66" text-anchor="middle" class="t-stereo">composition root</text>
+        <text x="685" y="84" text-anchor="middle" class="t-title">Wiring.production()</text>
+        <text x="685" y="106" text-anchor="middle" class="t-mono">shared = new IdGenerator(1)</text>
+        <rect x="590" y="160" width="190" height="44" rx="8" class="box"/><text x="685" y="180" text-anchor="middle" class="t-title">IdGenerator</text><text x="685" y="196" text-anchor="middle" class="t-small">classe comum, construtor público</text>
+        <rect x="490" y="250" width="170" height="44" rx="8" class="box"/><text x="575" y="270" text-anchor="middle" class="t-title">OrderService</text><text x="575" y="286" text-anchor="middle" class="t-mono">(IdGenerator ids)</text>
+        <rect x="700" y="250" width="180" height="44" rx="8" class="box"/><text x="790" y="270" text-anchor="middle" class="t-title">ReturnService</text><text x="790" y="286" text-anchor="middle" class="t-mono">(IdGenerator ids)</text>
+        <path d="M685 122 V158" class="edge" marker-end="url(#arr)"/>
+        <text x="692" y="144" class="t-small">cria uma</text>
+        <path d="M640 204 L590 248" class="edge" marker-end="url(#arr)"/>
+        <path d="M730 204 L780 248" class="edge" marker-end="url(#arr)"/>
+        <text x="685" y="232" text-anchor="middle" class="t-small">passa pelo construtor</text>
+        <text x="685" y="322" text-anchor="middle" class="t-small">uma instância na produção; cada teste</text>
+        <text x="685" y="338" text-anchor="middle" class="t-small">cria a sua com new IdGenerator(1)</text>
+      </svg>
+    </div>
+    <figcaption>À esquerda, a classe garante a unicidade e todo mundo a busca por um método estático: tracejado = acesso global. À direita, a unicidade é uma decisão de quem monta a aplicação, e a dependência aparece no construtor. É o que o escopo singleton do Spring faz: um bean por contêiner, não por JVM.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Double-checked locking: por que dois ifs e um volatile</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Fluxograma do double-checked locking: lê o campo volátil; se não for nulo, retorna sem lock. Se for nulo, entra no synchronized, lê de novo; se ainda for nulo, constrói e publica com escrita volátil; retorna.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="120" width="120" height="44" rx="8" class="box"/><text x="80" y="147" text-anchor="middle" class="t-mono">get()</text>
+        <rect x="180" y="110" width="160" height="64" rx="8" class="box-ok"/>
+        <text x="260" y="134" text-anchor="middle" class="t-mono">local = instance</text>
+        <text x="260" y="152" text-anchor="middle" class="t-small">leitura volátil</text>
+        <text x="260" y="166" text-anchor="middle" class="t-small">local != null ?</text>
+        <path d="M140 142 H178" class="edge" marker-end="url(#a2)"/>
+        <rect x="380" y="20" width="150" height="44" rx="8" class="box-ok"/><text x="455" y="47" text-anchor="middle" class="t-title">return local</text>
+        <path d="M260 110 V42 H378" class="edge" marker-end="url(#a2)"/>
+        <text x="300" y="34" class="t-ok">sim: caminho rápido, sem lock</text>
+        <rect x="380" y="200" width="160" height="64" rx="8" class="box-accent"/>
+        <text x="460" y="224" text-anchor="middle" class="t-mono">synchronized</text>
+        <text x="460" y="242" text-anchor="middle" class="t-mono">local = instance</text>
+        <text x="460" y="256" text-anchor="middle" class="t-small">ainda null ?</text>
+        <path d="M260 174 V232 H378" class="edge" marker-end="url(#a2)"/>
+        <text x="270" y="222" class="t-small">não</text>
+        <rect x="590" y="200" width="170" height="64" rx="8" class="box"/>
+        <text x="675" y="224" text-anchor="middle" class="t-mono">new DoubleChecked()</text>
+        <text x="675" y="242" text-anchor="middle" class="t-mono">instance = local</text>
+        <text x="675" y="256" text-anchor="middle" class="t-small">escrita volátil publica</text>
+        <path d="M540 232 H588" class="edge" marker-end="url(#a2)"/>
+        <text x="548" y="222" class="t-small">sim</text>
+        <rect x="790" y="120" width="96" height="44" rx="8" class="box"/><text x="838" y="147" text-anchor="middle" class="t-title">return</text>
+        <path d="M760 232 H838 V166" class="edge" marker-end="url(#a2)"/>
+        <path d="M460 200 V150 H788" class="edge-faint" marker-end="url(#a2)"/>
+        <text x="560" y="142" class="t-small">não: outra thread construiu enquanto esperávamos o lock</text>
+      </svg>
+    </div>
+    <figcaption>O primeiro <code>if</code> evita o lock depois da inicialização. O segundo evita a construção duplicada por quem esperou o lock. O <code>volatile</code> cria a relação <em>happens-before</em> entre a escrita do construtor e a leitura do caminho rápido. Sem ele, o compilador ou a CPU podem publicar a referência antes de os campos estarem gravados.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Quatro formas corretas, cada uma com o seu custo</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">singleton/after/Singletons.java — Eager e Holder</span>
+<pre><span class="c">// 1. Eager: a JVM inicializa na carga da classe</span>
+<span class="k">private static final</span> Eager INSTANCE = <span class="k">new</span> Eager();
+<span class="k">public static</span> Eager get() { <span class="k">return</span> INSTANCE; }
+
+<span class="c">// 2. Holder idiom: preguiçoso e sem lock</span>
+<span class="k">private static final class</span> Lazy {
+  <span class="k">static final</span> Holder INSTANCE = <span class="k">new</span> Holder();
+}
+<span class="hl"><span class="k">public static</span> Holder get() { <span class="k">return</span> Lazy.INSTANCE; }</span></pre>
+      <span class="file-tag">4. Enum (Effective Java, item 3)</span>
+<pre><span class="k">public enum</span> EnumSingleton {
+  INSTANCE;
+  <span class="k">private long</span> next = 1;
+  <span class="k">public synchronized long</span> nextId() { <span class="k">return</span> next++; }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">3. Double-checked locking</span>
+<pre><span class="hl"><span class="k">private static volatile</span> DoubleChecked instance;</span>
+
+<span class="k">public static</span> DoubleChecked get() {
+  DoubleChecked local = instance;     <span class="c">// 1 leitura volátil</span>
+  <span class="k">if</span> (local == <span class="k">null</span>) {
+    <span class="k">synchronized</span> (DoubleChecked.<span class="k">class</span>) {
+      local = instance;
+      <span class="k">if</span> (local == <span class="k">null</span>)
+        instance = local = <span class="k">new</span> DoubleChecked();
+    }
+  }
+  <span class="k">return</span> local;
+}</pre>
+      <span class="file-tag">saída do cenário 2 da demo</span>
+<pre>Eager              construtor rodou 1 vez, instâncias distintas: 1
+Holder idiom       construtor rodou 1 vez, instâncias distintas: 1
+Double-checked     construtor rodou 1 vez, instâncias distintas: 1
+Enum               instâncias distintas: 1
+Holder via setAccessible + newInstance: segunda instância criada? true
+Enum via reflexão: recusado pela JVM (Cannot reflectively create enum objects)</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>Preguiçoso?</th><th>Custo por chamada</th><th>Reflexão / serialização</th><th>Quando</th></tr></thead>
+      <tbody>
+        <tr><td>Eager</td><td>Na carga da classe, que já é preguiçosa (primeiro uso da classe)</td><td>Nenhum</td><td>Quebra com <code>setAccessible</code>; serializar exige <code>readResolve</code></td><td>Padrão. Quase sempre basta.</td></tr>
+        <tr class="us"><td>Holder idiom</td><td>Sim, no primeiro <code>get()</code></td><td>Nenhum (a carga de classe já é thread-safe)</td><td>Igual ao eager</td><td>A classe tem outros membros estáticos usados antes e a construção é cara.</td></tr>
+        <tr><td>Double-checked</td><td>Sim</td><td>Uma leitura volátil</td><td>Igual ao eager</td><td>Campo de instância preguiçoso (onde o holder não se aplica). Em entrevista.</td></tr>
+        <tr><td>Enum</td><td>Na carga do enum</td><td>Nenhum</td><td>A JVM proíbe; serialização garantida pela especificação</td><td>Quando a unicidade é parte do contrato e não pode ser contornada.</td></tr>
+        <tr><td><code>synchronized</code> no método</td><td>Sim</td><td>Um lock em toda chamada, para sempre</td><td>Igual ao eager</td><td>Correto, mas o simulador mostra a fila que ele cria.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Uma instância por decisão, não por classe</h2>
+  <p>O pacote <code>modern</code> separa as duas promessas do Singleton. A unicidade fica com a <em>composition root</em>: o <code>main</code>, ou o contêiner de DI.
+    O acesso global desaparece: quem precisa recebe pelo construtor. E o "criar só na primeira vez" vira um objeto reutilizável, <code>Lazy&lt;T&gt;</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">singleton/modern/App.java</span>
+<pre><span class="k">public static final class</span> OrderService {
+  <span class="k">private final</span> IdGenerator ids;
+<span class="hl">  <span class="k">public</span> OrderService(IdGenerator ids) { <span class="k">this</span>.ids = ids; }</span>
+  <span class="k">public</span> String create() { <span class="k">return</span> "PED-" + ids.next(); }
+}
+
+<span class="k">public record</span> Wiring(OrderService orders, ReturnService returns) {
+  <span class="k">public static</span> Wiring production() {
+    IdGenerator shared = <span class="k">new</span> IdGenerator(1);  <span class="c">// uma para a aplicação</span>
+    <span class="k">return new</span> Wiring(<span class="k">new</span> OrderService(shared),
+                      <span class="k">new</span> ReturnService(shared));
+  }
+}</pre>
+<pre><span class="c">produção: PED-1, DEV-2, PED-3  (o mesmo gerador nos dois serviços)</span>
+<span class="c">teste A: PED-1   teste B: PED-1   (cada teste tem o seu)</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">singleton/modern/Lazy.java</span>
+<pre><span class="k">public final class</span> Lazy&lt;T&gt; <span class="k">implements</span> Supplier&lt;T&gt; {
+  <span class="k">private final</span> Supplier&lt;? <span class="k">extends</span> T&gt; factory;
+  <span class="k">private volatile</span> T value;
+
+  <span class="k">public</span> T get() {
+    T v = value;
+    <span class="k">if</span> (v == <span class="k">null</span>) {
+      <span class="k">synchronized</span> (<span class="k">this</span>) {
+        v = value;
+        <span class="k">if</span> (v == <span class="k">null</span>) value = v = factory.get();
+      }
+    }
+    <span class="k">return</span> v;
+  }
+}
+
+Lazy&lt;String&gt; pool = Lazy.of(() -> "pool de 10 conexões");
+<span class="c">// 16 threads em pool.get(): fábrica rodou 1 vez</span></pre>
+    </div>
+  </div>
+  <p class="hint">O mesmo double-checked locking, agora num lugar só e reutilizável, em vez de copiado em cada classe.
+    O JDK está ganhando isso nativamente: <code>StableValue</code> (JEP 502, renomeado para <code>LazyConstant</code>), ainda em <em>preview</em>,
+    com a vantagem de a JVM tratar o valor como constante depois de inicializado.</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note bad"><h3>O acesso global é o problema</h3><p>"Só existe um" raramente faz mal. O mal vem de "qualquer um pega de qualquer lugar": dependência escondida, testes acoplados pela ordem e impossibilidade de ter dois (um por tenant, um por teste).</p></div>
+    <div class="note warn"><h3>Um por classloader, não por JVM</h3><p>Num servidor de aplicação, em plugins ou em testes com classloaders isolados, a mesma classe carregada duas vezes tem dois campos estáticos, e portanto dois "singletons".</p></div>
+    <div class="note warn"><h3>Reflexão e serialização</h3><p>Construtor privado não impede <code>setAccessible(true)</code>: a demo cria um segundo <code>Holder</code>. Desserializar cria outra instância, a menos que haja <code>readResolve()</code>. O enum resolve as duas coisas.</p></div>
+    <div class="note warn"><h3>Singleton mutável é estado global</h3><p>Um singleton imutável (<code>Collections.emptyList()</code>) é inofensivo. Um com contador, cache ou configuração alterável vira variável global com sincronização própria.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O recurso é de fato único no processo (<code>Runtime</code>, o console), ou é um valor imutável e caro de criar. Para o resto, uma instância criada no <code>main</code> e passada adiante.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Parecidos com Singleton, mas com outra intenção</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>O que garante</th><th>Diferença</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Singleton</td><td>Uma instância, acesso global</td><td>A classe controla a própria criação.</td></tr>
+        <tr><td>Monostate</td><td>Muitas instâncias, estado compartilhado (campos estáticos)</td><td>Parece um objeto comum, e por isso esconde ainda melhor o estado global.</td></tr>
+        <tr><td>Service Locator</td><td>Um registro global de onde se busca qualquer dependência</td><td>Generaliza o problema do <code>getInstance()</code> para todas as dependências. Considerado anti-pattern frente a DI.</td></tr>
+        <tr><td>Multiton / registry</td><td>Uma instância por chave (por tenant, por região)</td><td>Singleton com um <code>Map</code>. Mesmos cuidados de concorrência (<code>computeIfAbsent</code>).</td></tr>
+        <tr><td>Flyweight</td><td>Instâncias compartilhadas para valores iguais</td><td>Muitas instâncias, uma por valor, imutáveis. <code>Integer.valueOf</code>, o cache de <code>Money</code> no <a href="06-factory-method.html">06</a>.</td></tr>
+        <tr><td>Object pool</td><td>Um conjunto limitado de instâncias reaproveitadas</td><td>O pool costuma ser único; os objetos dele, não. O exemplo 69 do caderno de system design.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">No JDK e nos frameworks</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>O quê</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Runtime.getRuntime()</code></td><td>O caso clássico: o processo é um só.</td></tr>
+        <tr><td>JDK</td><td><code>System.console()</code>, <code>Desktop.getDesktop()</code></td><td>Recursos únicos do ambiente.</td></tr>
+        <tr><td>JDK</td><td><code>LogManager.getLogManager()</code> (java.util.logging)</td><td>E a fonte de muita dor com classloaders em servidores de aplicação.</td></tr>
+        <tr><td>JDK</td><td><code>Collections.emptyList()</code>, <code>EMPTY_LIST</code></td><td>Imutável: singleton inofensivo.</td></tr>
+        <tr><td>Java</td><td>Constantes de <code>enum</code></td><td>Cada constante é um singleton garantido pela JVM.</td></tr>
+        <tr><td>Spring</td><td>Escopo padrão dos beans (<code>singleton</code>)</td><td>Um por <code>ApplicationContext</code>, injetado. Unicidade sem acesso global.</td></tr>
+        <tr><td>Kotlin</td><td><code>object</code></td><td>Singleton na linguagem, compilado como eager com inicialização na carga da classe.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Escreva um singleton thread-safe e preguiçoso.</summary><p>A resposta curta é o holder idiom: uma classe interna estática com o campo <code>static final</code>. A JVM só carrega a classe interna no primeiro <code>get()</code>, e a inicialização de classe já é serializada pela JVM, então não há lock no caminho comum. Se pedirem double-checked locking, o ponto obrigatório é o <code>volatile</code>.</p></details>
+    <details><summary>Por que o double-checked locking sem volatile está errado?</summary><p>A atribuição <code>instance = new X()</code> não é atômica do ponto de vista de outra thread. Sem uma relação happens-before, a escrita da referência pode ficar visível antes das escritas dos campos feitas no construtor. Outra thread passa pelo primeiro <code>if</code>, vê a referência não nula e usa um objeto pela metade. O <code>volatile</code> (desde o Java 5) proíbe esse reordenamento.</p></details>
+    <details><summary>Como quebrar um singleton? E como proteger?</summary><p>Por reflexão (<code>setAccessible</code> no construtor privado), por serialização (desserializar cria outra instância), por clonagem, se a classe for <code>Cloneable</code>, e por classloaders diferentes. Enum resolve reflexão e serialização. Para classloaders não há proteção: a unicidade é por classloader.</p></details>
+    <details><summary>Por que muita gente considera Singleton um anti-pattern?</summary><p>Por causa da segunda metade da definição: o acesso global. Ele esconde dependências, acopla testes pela ordem de execução (PED-1 × PED-2 na demo) e impede ter duas instâncias quando o requisito muda (multi-tenant, testes em paralelo). A alternativa é manter "uma instância" como decisão da composition root e injetar.</p></details>
+    <details><summary>Eager ou lazy?</summary><p>Quase sempre eager. A carga de classe em Java já é preguiçosa: o campo <code>static final</code> só é inicializado no primeiro uso da classe. Lazy explícito só se justifica quando a classe tem outros membros estáticos usados antes e a construção é cara, ou quando ela pode falhar e você quer controlar quando.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=singleton</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: 16 threads chamam o <code>AppConfig.getInstance()</code> ingênuo ao mesmo tempo, em três rodadas. O construtor roda 16 vezes.</li>
+    <li><b>Cenário 2</b>: eager, holder, double-checked e enum sob a mesma corrida, com uma instância em cada. Depois, a reflexão cria um segundo <code>Holder</code> e é recusada pelo enum.</li>
+    <li><b>Cenário 3</b>: <code>OrderService</code> com <code>IdGenerator.getInstance()</code> escondido; o "teste B" recebe PED-2 porque o A rodou antes.</li>
+    <li><b>Cenário 4</b>: a composition root com um gerador compartilhado na produção, um por teste, e <code>Lazy&lt;T&gt;</code> sob 16 threads.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/creational/singleton</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const IMPLS = {
+    naive:  { label: "ingênuo", code: "if (instance == null)\n  instance = new AppConfig();\nreturn instance;" },
+    sync:   { label: "synchronized no método", code: "static synchronized AppConfig getInstance() {\n  if (instance == null) instance = new AppConfig();\n  return instance;\n}" },
+    dclnv:  { label: "double-checked sem volatile", code: "private static AppConfig instance;   // sem volatile\nif (instance == null)\n  synchronized (AppConfig.class) {\n    if (instance == null) instance = new AppConfig();\n  }\nreturn instance;" },
+    dcl:    { label: "double-checked com volatile", code: "private static volatile AppConfig instance;\nAppConfig local = instance;\nif (local == null)\n  synchronized (AppConfig.class) { ...mesmo de antes... }\nreturn local;" },
+    holder: { label: "holder idiom", code: "private static final class Lazy {\n  static final AppConfig INSTANCE = new AppConfig();\n}\nreturn Lazy.INSTANCE;   // a JVM serializa a carga da classe" },
+    enum:   { label: "enum", code: "enum AppConfig { INSTANCE; ... }\nreturn AppConfig.INSTANCE;   // inicializado na carga do enum" },
+  };
+  const BUILD = 8, CHECK = 1, ASSIGN = 1, LOCKOP = 1;
+  let impl = "naive", seed = 1, anim = null;
+  const $ = id => document.getElementById(id);
+
+  function rng(a) {
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Cada thread vira uma lista de segmentos {from, to, kind} e um rótulo de retorno.
+  function simulate(n, spread) {
+    const r = rng(seed * 7919 + n * 31 + spread);
+    const arrivals = Array.from({ length: n }, () => Math.floor(r() * (spread + 1))).sort((a, b) => a - b);
+    const lanes = arrivals.map((a, i) => ({ id: i + 1, segs: [], ret: "", cls: "" }));
+    let T = Infinity;               // instante em que instance passa a ser visível
+    let built = 0, waits = 0, risk = 0, lockFree = 0, buildStart = Infinity, instId = 0;
+    const ids = new Set();
+    const newInstance = () => { built++; instId++; return "#" + instId; };
+
+    lanes.forEach((L, i) => {
+      const a = arrivals[i];
+      const s = L.segs;
+      if (impl === "naive") {
+        s.push({ from: a, to: a + CHECK, kind: "check" });
+        if (a + CHECK <= T) {
+          const id = newInstance();
+          s.push({ from: a + CHECK, to: a + CHECK + BUILD, kind: built > 1 ? "build dup" : "build" });
+          s.push({ from: a + CHECK + BUILD, to: a + CHECK + BUILD + ASSIGN, kind: "assign" });
+          T = Math.min(T, a + CHECK + BUILD + ASSIGN);
+          L.ret = id; L.cls = built > 1 ? "dup" : ""; ids.add(id);
+        } else {
+          L.ret = "#1"; ids.add("#1");
+        }
+      } else if (impl === "sync") {
+        const acq = Math.max(a, lockFree);
+        if (acq > a) { s.push({ from: a, to: acq, kind: "wait" }); waits += acq - a; }
+        s.push({ from: acq, to: acq + CHECK, kind: "check" });
+        let end = acq + CHECK;
+        if (built === 0) {
+          const id = newInstance();
+          s.push({ from: end, to: end + BUILD, kind: "build" });
+          s.push({ from: end + BUILD, to: end + BUILD + ASSIGN, kind: "assign" });
+          end += BUILD + ASSIGN;
+        }
+        end += LOCKOP;
+        lockFree = end;
+        L.ret = "#1"; ids.add("#1");
+      } else if (impl === "dcl" || impl === "dclnv") {
+        s.push({ from: a, to: a + CHECK, kind: "check" });
+        if (a + CHECK > T) {
+          s.push({ from: a + CHECK, to: a + CHECK + 0.6, kind: "fast" });
+          L.ret = "#1"; ids.add("#1");
+        } else if (impl === "dclnv" && built > 0 && a + CHECK > buildStart) {
+          // sem volatile, a referência pode ter sido publicada antes de o construtor terminar
+          risk++;
+          s.push({ from: a + CHECK, to: a + CHECK + 0.6, kind: "risk" });
+          L.ret = "#1 ?"; L.cls = "risk"; ids.add("#1");
+        } else {
+          const acq = Math.max(a + CHECK, lockFree);
+          if (acq > a + CHECK) { s.push({ from: a + CHECK, to: acq, kind: "wait" }); waits += acq - (a + CHECK); }
+          s.push({ from: acq, to: acq + CHECK, kind: "check" });
+          let end = acq + CHECK;
+          if (built === 0) {
+            newInstance();
+            buildStart = end;
+            s.push({ from: end, to: end + BUILD, kind: "build" });
+            s.push({ from: end + BUILD, to: end + BUILD + ASSIGN, kind: "assign" });
+            end += BUILD + ASSIGN;
+            T = end;
+          }
+          lockFree = end + LOCKOP;
+          L.ret = "#1"; ids.add("#1");
+        }
+      } else { // holder / enum: inicialização de classe serializada pela JVM
+        if (built === 0) {
+          newInstance();
+          s.push({ from: a, to: a + BUILD, kind: "build" });
+          s.push({ from: a + BUILD, to: a + BUILD + ASSIGN, kind: "assign" });
+          T = a + BUILD + ASSIGN;
+        } else if (a < T) {
+          s.push({ from: a, to: T, kind: "wait" }); waits += T - a;
+          s.push({ from: T, to: T + 0.6, kind: "fast" });
+        } else {
+          s.push({ from: a, to: a + 0.6, kind: "fast" });
+        }
+        L.ret = "#1"; ids.add("#1");
+      }
+    });
+    const tmax = Math.max(...lanes.flatMap(L => L.segs.map(x => x.to))) + 1;
+    return { lanes, built, distinct: ids.size, waits: Math.round(waits), risk, tmax };
+  }
+
+  function render(animate) {
+    const n = +$("n").value, spread = +$("spread").value;
+    $("no").textContent = n;
+    $("spo").textContent = spread === 0 ? "todas juntas" : "0–" + spread + " ticks";
+    $("seedlbl").textContent = "rodada " + seed;
+    $("implname").textContent = IMPLS[impl].label;
+    $("code").textContent = IMPLS[impl].code;
+    const res = simulate(n, spread);
+    const box = $("lanes");
+    box.replaceChildren();
+    const segEls = [];
+    res.lanes.forEach(L => {
+      const row = document.createElement("div"); row.className = "lane";
+      const name = document.createElement("span"); name.textContent = "T" + L.id;
+      const track = document.createElement("div"); track.className = "track";
+      L.segs.forEach(sg => {
+        const d = document.createElement("i");
+        d.className = "seg " + sg.kind;
+        d.style.left = (sg.from / res.tmax * 100) + "%";
+        d.style.width = Math.max(0.8, (sg.to - sg.from) / res.tmax * 100) + "%";
+        track.append(d);
+        segEls.push({ el: d, from: sg.from });
+      });
+      const ret = document.createElement("span"); ret.className = "ret " + L.cls; ret.textContent = "→ " + L.ret;
+      row.append(name, track, ret);
+      box.append(row);
+    });
+    $("v-built").textContent = res.built;
+    $("v-dist").textContent = res.distinct;
+    $("v-wait").textContent = res.waits;
+    $("v-risk").textContent = res.risk;
+    $("st-built").className = "stat " + (res.built > 1 ? "bad" : "ok");
+    $("st-dist").className = "stat " + (res.distinct > 1 ? "bad" : "ok");
+    $("st-risk").className = "stat " + (res.risk > 0 ? "warn" : "");
+    const v = $("verdict");
+    if (impl === "naive") {
+      v.className = "verdict " + (res.built > 1 ? "bad" : "");
+      v.textContent = res.built > 1
+        ? res.built + " threads passaram pelo if antes da primeira atribuição. Cada uma construiu o seu AppConfig."
+        : "Nesta rodada as chegadas ficaram espaçadas e só uma construiu. Diminua o espalhamento: a corrida continua lá.";
+    } else if (impl === "sync") {
+      v.className = "verdict";
+      v.textContent = "Correto, mas toda chamada pega o lock, inclusive depois de pronto: " + res.waits + " ticks de fila. Em produção, getInstance() chamado a cada requisição vira gargalo.";
+    } else if (impl === "dclnv") {
+      v.className = "verdict " + (res.risk > 0 ? "bad" : "");
+      v.textContent = res.risk > 0
+        ? res.risk + " thread(s) leram o campo durante a construção. Sem volatile, a referência pode ser publicada antes dos campos: essas threads poderiam usar um objeto pela metade. Pode não acontecer nunca no seu laptop e acontecer em produção."
+        : "Nenhuma leitura caiu durante a construção nesta rodada. O risco depende do intercalamento: tente outra rodada.";
+    } else if (impl === "dcl") {
+      v.className = "verdict ok";
+      v.textContent = "Uma construção. Quem chegou durante a construção esperou o lock e achou a instância no segundo if; quem chegou depois nem tocou no lock.";
+    } else {
+      v.className = "verdict ok";
+      v.textContent = "Uma construção, sem lock no código. Quem chegou durante a inicialização esperou a JVM terminar de inicializar a classe." + (impl === "enum" ? " E a reflexão não consegue criar outra." : "");
+    }
+    if (anim) cancelAnimationFrame(anim);
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!animate || reduce) return;
+    const head = document.createElement("i"); head.className = "playhead";
+    box.append(head);
+    segEls.forEach(s => s.el.classList.add("hidden"));
+    const t0 = performance.now(), dur = 1600;
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      const t = p * res.tmax;
+      segEls.forEach(s => { if (s.from <= t) s.el.classList.remove("hidden"); });
+      const track = box.querySelector(".track");
+      if (track) head.style.left = (track.offsetLeft + p * track.offsetWidth) + "px";
+      if (p < 1) anim = requestAnimationFrame(step); else head.remove();
+    };
+    anim = requestAnimationFrame(step);
+  }
+
+  const implBox = $("impls");
+  Object.entries(IMPLS).forEach(([k, v]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.impl = k; b.textContent = v.label;
+    b.setAttribute("aria-pressed", String(k === impl));
+    b.addEventListener("click", () => {
+      impl = k;
+      implBox.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      render(true);
+    });
+    implBox.append(b);
+  });
+  $("run").addEventListener("click", () => render(true));
+  $("reroll").addEventListener("click", () => { seed++; render(true); });
+  ["n", "spread"].forEach(id => $(id).addEventListener("input", () => render(false)));
+
+  // Painel de testes
+  let dep = "global";
+  document.querySelectorAll("[data-dep]").forEach(b => b.addEventListener("click", () => {
+    dep = b.dataset.dep;
+    document.querySelectorAll("[data-dep]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $("testlog").replaceChildren();
+  }));
+  let globalNext = 1;
+  $("runtests").addEventListener("click", () => {
+    const log = $("testlog");
+    log.replaceChildren();
+    const line = (t, cls) => { const li = document.createElement("li"); li.textContent = t; if (cls) li.className = cls; log.append(li); };
+    if (dep === "global") {
+      globalNext = 1;   // a JVM do teste acabou de subir
+      ["A", "B"].forEach(name => {
+        const got = "PED-" + (globalNext++);
+        line("teste " + name + ": new OrderService().create() espera PED-1 → " + got + (got === "PED-1" ? "  ✓" : "  💥"), got === "PED-1" ? "ok" : "bad");
+      });
+      line("O gerador global guardou o contador do teste A. O teste B depende da ordem de execução.");
+    } else {
+      ["A", "B"].forEach(name => {
+        line("teste " + name + ": new OrderService(new IdGenerator(1)).create() espera PED-1 → PED-1  ✓", "ok");
+      });
+      line("Cada teste monta o seu gerador. Ordem e paralelismo deixam de importar.");
+    }
+  });
+
+  render(false);
+})();
+</script>
+</html>

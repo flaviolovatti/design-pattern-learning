@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno. Teal = comportamentais, âmbar = estruturais, violeta = criacionais (esta página).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F2F8; --surface: #FFFFFF; --fg: #1B1830; --muted: #5E5A78; --line: #DAD6E8;
+  --accent: #7A3FB5; --accent-soft: #EEE4F8;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #ECEAF3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+    --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #110F1B; --surface: #1A1729; --fg: #E7E4F2; --muted: #A09BB8; --line: #302B45;
+  --accent: #C29BF2; --accent-soft: #2B1F42; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Extras do simulador do Prototype: cartões de documento com as referências de cada objeto. */
+.docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.doc { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--surface); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.doc.model { background: var(--bg); cursor: default; }
+.doc[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--surface); color: var(--fg); }
+.doc.hit { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+.doc-title { font-family: var(--font-display); font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); flex: none; }
+.doc-line { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.doc-line b { color: var(--fg); font-weight: 500; }
+.refs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ref { font-family: var(--font-mono); font-size: 0.7rem; padding: 0 6px; border-radius: 999px; background: var(--code-bg); color: var(--muted); }
+.ref.shared { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.ref.reused { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.75rem; color: var(--muted); }
+.stat strong { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 600; }
+.stat.bad strong { color: var(--bad); } .stat.ok strong { color: var(--ok); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--muted); align-items: center; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="06-factory-method.html">06 Factory Method</a>
+    <a href="07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="08-builder.html">08 Builder</a>
+    <a href="09-prototype.html" aria-current="page">09 Prototype</a>
+    <a href="10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">09 · Criacional · GoF</span>
+  <h1>Prototype</h1>
+  <p class="lede">Criar objetos copiando um exemplar já pronto, em vez de montá-los do zero. Vale quando montar é caro
+    (ler e interpretar um arquivo, consultar um banco) ou quando as variações são configurações de um mesmo objeto.
+    O exemplo são propostas comerciais feitas a partir de um modelo. A parte difícil do pattern é a cópia:
+    o que ela copia e o que ela deixa compartilhado.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Crie propostas a partir do modelo e edite uma delas</h2>
+  <p class="hint">Cada etiqueta mostra um objeto na memória (<code>#L1</code> é uma lista, <code>#S3</code> uma seção, <code>#M1</code> um mapa de estilos).
+    Vermelho quer dizer que a proposta compartilha esse objeto com o modelo e que dá para alterá-lo. Verde quer dizer que ela compartilha, mas o objeto é imutável e o compartilhamento é seguro.
+    Trocar o modo recomeça o experimento.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Como a proposta nasce</span>
+        <div class="seg" role="group" aria-label="Modo de criação">
+          <button type="button" data-mode="reload" aria-pressed="false">recarregar do disco</button>
+          <button type="button" data-mode="shallow" aria-pressed="true">cópia rasa (super.clone)</button>
+          <button type="button" data-mode="deep" aria-pressed="false">cópia profunda (copy)</button>
+          <button type="button" data-mode="immutable" aria-pressed="false">imutável + compartilhamento</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Ações</span>
+        <div class="seg" role="group" aria-label="Ações">
+          <button type="button" id="b-create">criar proposta</button>
+          <button type="button" id="b-scope">editar escopo da selecionada</button>
+          <button type="button" id="b-color">mudar cor da selecionada</button>
+          <button type="button" id="b-reset">reset</button>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>propostas criadas</span><strong id="s-count">0</strong></div>
+      <div class="stat"><span>leituras do disco</span><strong id="s-loads">0</strong></div>
+      <div class="stat"><span>tempo criando</span><strong id="s-time">0 ms</strong></div>
+      <div class="stat" id="s-leak-box"><span>documentos afetados pela última edição</span><strong id="s-leak">—</strong></div>
+    </div>
+    <div class="docs" id="docs" aria-live="polite"></div>
+    <div class="legend">
+      <span class="ref shared">#L1 mesmo objeto do modelo (mutável)</span>
+      <span class="ref reused">#S1 reaproveitado (imutável)</span>
+      <span class="ref">#S7 objeto próprio</span>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: reler o disco, ou clonar pela metade</h2>
+  <p>A primeira versão monta cada proposta lendo o modelo do disco. Interpretar um .docx de 2 MB leva cerca de 120 ms, e 20 propostas
+    passam de 2 s (na demo foram 2.472 ms). A "otimização" óbvia é carregar uma vez e clonar com <code>Cloneable</code>. Ela fica rápida e passa a ter um bug.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">prototype/before/TemplateLoader.java</span>
+<pre><span class="k">public static</span> ShallowDocument load() {
+  loads++;
+<span class="hl">  Thread.sleep(120);  <span class="c">// ler, interpretar, resolver estilos</span></span>
+  ShallowDocument d = <span class="k">new</span> ShallowDocument();
+  d.title = "Proposta comercial";
+  d.sections = <span class="k">new</span> ArrayList&lt;&gt;(List.of(
+      ... "Apresentação", "Escopo", "Preço" ...));
+  d.styles = <span class="k">new</span> HashMap&lt;&gt;(Map.of(
+      "fonte", "IBM Plex Sans", "cor", "#0E7C78"));
+  <span class="k">return</span> d;
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">prototype/before/ShallowDocument.java</span>
+<pre><span class="k">public class</span> ShallowDocument <span class="k">implements</span> Cloneable {
+  <span class="k">public</span> String title;
+  <span class="k">public</span> List&lt;List&lt;String&gt;&gt; sections;
+  <span class="k">public</span> Map&lt;String, String&gt; styles;
+
+  <span class="k">public</span> ShallowDocument clone() {
+<span class="bad">    <span class="k">return</span> (ShallowDocument) <span class="k">super</span>.clone(); <span class="c">// copia referências</span></span>
+  }
+}</pre>
+    </div>
+  </div>
+<pre><span class="c">// saída do cenário 2 da demo: a Acme mudou o título, o escopo e a cor</span>
+título do modelo:  Proposta comercial            <span class="c">(String: cópia independente)</span>
+escopo do modelo:  200 entregas por mês em SP.   💥
+escopo da Globex:  200 entregas por mês em SP.   💥
+cor da Globex:     #C13838                       💥
+acme.sections == template.sections? true</pre>
+  <div class="notes">
+    <div class="note bad"><h3>Rasa copia ponteiros</h3><p><code>Object.clone()</code> copia campo a campo. Um campo que é uma lista copia a <em>referência</em> à lista. O clone e o original passam a editar o mesmo objeto.</p></div>
+    <div class="note bad"><h3>Cloneable não tem método</h3><p>É uma interface marcadora. Quem esquece de sobrescrever <code>clone()</code> (que é <code>protected</code> em <code>Object</code>) recebe <code>CloneNotSupportedException</code>, uma exceção checada, em runtime.</p></div>
+    <div class="note bad"><h3>Brigam com final</h3><p>Para fazer cópia profunda dentro de <code>clone()</code>, é preciso reatribuir os campos mutáveis depois do <code>super.clone()</code>. Isso não funciona com campos <code>final</code>. O Effective Java (item 13) recomenda construtor de cópia ou método <code>copy()</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Protótipo, cópia e registro</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: o cliente pede ao PrototypeRegistry, que guarda Documents e devolve copy(); Document contém Sections e um mapa de estilos</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="40" width="160" height="70" rx="8" class="box"/>
+        <text x="100" y="62" text-anchor="middle" class="t-stereo">cliente</text>
+        <text x="100" y="82" text-anchor="middle" class="t-title">PrototypeDemo</text>
+        <text x="100" y="100" text-anchor="middle" class="t-small">pede por chave</text>
+
+        <rect x="260" y="30" width="270" height="118" rx="8" class="box"/>
+        <text x="395" y="52" text-anchor="middle" class="t-stereo">registro</text>
+        <text x="395" y="70" text-anchor="middle" class="t-title">PrototypeRegistry</text>
+        <line x1="260" y1="80" x2="530" y2="80" class="divider"/>
+        <text x="272" y="100" class="t-mono">- prototypes: Map&lt;String, Document&gt;</text>
+        <text x="272" y="120" class="t-mono">+ register(key, doc)  <tspan class="t-small">guarda doc.copy()</tspan></text>
+        <text x="272" y="138" class="t-mono">+ create(key)        <tspan class="t-small">devolve copy()</tspan></text>
+        <path d="M180 76 H258" class="edge" marker-end="url(#arr)"/>
+        <text x="219" y="68" text-anchor="middle" class="t-small">create</text>
+
+        <rect x="610" y="20" width="270" height="150" rx="8" class="box-accent"/>
+        <text x="745" y="42" text-anchor="middle" class="t-stereo">«protótipo»</text>
+        <text x="745" y="60" text-anchor="middle" class="t-title">Document</text>
+        <line x1="610" y1="70" x2="880" y2="70" class="divider"/>
+        <text x="622" y="90" class="t-mono">- title: String</text>
+        <text x="622" y="108" class="t-mono">- sections: List&lt;Section&gt;</text>
+        <text x="622" y="126" class="t-mono">- styles: Map&lt;String,String&gt;</text>
+        <text x="622" y="146" class="t-mono">+ copy(): Document</text>
+        <text x="622" y="162" class="t-mono">- Document(Document other)</text>
+        <path d="M530 90 H608" class="edge" marker-end="url(#arr)"/>
+        <text x="569" y="82" text-anchor="middle" class="t-small">guarda *</text>
+
+        <rect x="610" y="230" width="270" height="90" rx="8" class="box"/>
+        <text x="745" y="252" text-anchor="middle" class="t-title">Section</text>
+        <line x1="610" y1="262" x2="880" y2="262" class="divider"/>
+        <text x="622" y="282" class="t-mono">- heading: String</text>
+        <text x="622" y="300" class="t-mono">- paragraphs: List&lt;String&gt;</text>
+        <text x="622" y="316" class="t-small">Section(Section other) copia a lista</text>
+        <path d="M745 228 V172" class="edge" marker-end="url(#dia)"/>
+        <text x="755" y="205" class="t-small">contém *</text>
+
+        <rect x="40" y="200" width="490" height="120" rx="8" class="box-soft"/>
+        <text x="56" y="224" class="t-accent">A REGRA DA CÓPIA</text>
+        <text x="56" y="248" class="t-mono">String, records, List.of(...)  → podem ser compartilhados</text>
+        <text x="56" y="268" class="t-mono">ArrayList, HashMap, Section     → precisam ser copiados</text>
+        <text x="56" y="292" class="t-small">Copiar é responsabilidade do próprio protótipo: só ele conhece</text>
+        <text x="56" y="308" class="t-small">os seus campos. Um campo novo esquecido na cópia volta a vazar.</text>
+      </svg>
+    </div>
+    <figcaption>As peças: o <b>protótipo</b> (<code>Document</code>) sabe se copiar por inteiro, com um construtor de cópia privado. O <b>registro</b> guarda os originais e só entrega cópias. O <b>cliente</b> pede pela chave (<code>"proposta-pj"</code>, <code>"proposta-pf"</code>) e não sabe como o modelo foi montado.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O que cada cópia copia, na memória</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Memória: na cópia rasa, modelo e Acme apontam para a mesma lista de seções e o mesmo mapa; na cópia profunda, cada um tem os seus; no imutável, a Acme reaproveita as seções que não mudaram</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <text x="150" y="24" text-anchor="middle" class="t-accent">CÓPIA RASA</text>
+        <text x="450" y="24" text-anchor="middle" class="t-accent">CÓPIA PROFUNDA</text>
+        <text x="750" y="24" text-anchor="middle" class="t-accent">IMUTÁVEL</text>
+        <line x1="300" y1="14" x2="300" y2="320" class="divider"/>
+        <line x1="600" y1="14" x2="600" y2="320" class="divider"/>
+
+        <!-- rasa -->
+        <rect x="20" y="44" width="110" height="34" rx="6" class="box"/><text x="75" y="66" text-anchor="middle" class="t-title">modelo</text>
+        <rect x="170" y="44" width="110" height="34" rx="6" class="box"/><text x="225" y="66" text-anchor="middle" class="t-title">acme</text>
+        <rect x="80" y="150" width="140" height="40" rx="6" class="box-bad"/><text x="150" y="168" text-anchor="middle" class="t-mono">sections #L1</text><text x="150" y="183" text-anchor="middle" class="t-small">ArrayList</text>
+        <rect x="80" y="240" width="140" height="40" rx="6" class="box-bad"/><text x="150" y="258" text-anchor="middle" class="t-mono">styles #M1</text><text x="150" y="273" text-anchor="middle" class="t-small">HashMap</text>
+        <path d="M60 78 V170 H78" class="edge" marker-end="url(#a2)"/>
+        <path d="M240 78 V170 H222" class="edge" marker-end="url(#a2)"/>
+        <path d="M45 78 V260 H78" class="edge" marker-end="url(#a2)"/>
+        <path d="M255 78 V260 H222" class="edge" marker-end="url(#a2)"/>
+        <text x="150" y="306" text-anchor="middle" class="t-bad">um objeto, dois donos</text>
+
+        <!-- profunda -->
+        <rect x="320" y="44" width="110" height="34" rx="6" class="box"/><text x="375" y="66" text-anchor="middle" class="t-title">modelo</text>
+        <rect x="470" y="44" width="110" height="34" rx="6" class="box"/><text x="525" y="66" text-anchor="middle" class="t-title">acme</text>
+        <rect x="320" y="130" width="110" height="40" rx="6" class="box"/><text x="375" y="148" text-anchor="middle" class="t-mono">#L1</text><text x="375" y="163" text-anchor="middle" class="t-small">S1 S2 S3</text>
+        <rect x="470" y="130" width="110" height="40" rx="6" class="box-ok"/><text x="525" y="148" text-anchor="middle" class="t-mono">#L2</text><text x="525" y="163" text-anchor="middle" class="t-small">S4 S5 S6 (novas)</text>
+        <rect x="320" y="220" width="110" height="40" rx="6" class="box"/><text x="375" y="244" text-anchor="middle" class="t-mono">#M1</text>
+        <rect x="470" y="220" width="110" height="40" rx="6" class="box-ok"/><text x="525" y="244" text-anchor="middle" class="t-mono">#M2</text>
+        <path d="M375 78 V128" class="edge" marker-end="url(#a2)"/>
+        <path d="M525 78 V128" class="edge" marker-end="url(#a2)"/>
+        <path d="M340 78 V100 H306 V240 H318" class="edge-faint" marker-end="url(#a2)"/>
+        <path d="M560 78 V100 H592 V240 H582" class="edge-faint" marker-end="url(#a2)"/>
+        <text x="450" y="306" text-anchor="middle" class="t-ok">tudo duplicado, nada vaza</text>
+
+        <!-- imutável -->
+        <rect x="620" y="44" width="110" height="34" rx="6" class="box"/><text x="675" y="66" text-anchor="middle" class="t-title">template</text>
+        <rect x="770" y="44" width="110" height="34" rx="6" class="box"/><text x="825" y="66" text-anchor="middle" class="t-title">acme</text>
+        <rect x="625" y="130" width="70" height="34" rx="6" class="box-ok"/><text x="660" y="152" text-anchor="middle" class="t-mono">Apres.</text>
+        <rect x="705" y="130" width="70" height="34" rx="6" class="box"/><text x="740" y="152" text-anchor="middle" class="t-mono">Escopo</text>
+        <rect x="785" y="130" width="70" height="34" rx="6" class="box-ok"/><text x="820" y="152" text-anchor="middle" class="t-mono">Preço</text>
+        <rect x="785" y="210" width="90" height="34" rx="6" class="box-accent"/><text x="830" y="232" text-anchor="middle" class="t-mono">Escopo'</text>
+        <path d="M650 78 V128" class="edge" marker-end="url(#a2)"/>
+        <path d="M690 78 L735 128" class="edge" marker-end="url(#a2)"/>
+        <path d="M705 78 L810 128" class="edge" marker-end="url(#a2)"/>
+        <path d="M800 78 L670 128" class="edge-dash" marker-end="url(#a2)"/>
+        <path d="M845 78 L825 128" class="edge-dash" marker-end="url(#a2)"/>
+        <path d="M870 78 V208" class="edge-dash" marker-end="url(#a2)"/>
+        <text x="750" y="278" text-anchor="middle" class="t-small">tracejado = referências da acme</text>
+        <text x="750" y="306" text-anchor="middle" class="t-ok">só o que mudou é novo</text>
+      </svg>
+    </div>
+    <figcaption>Três respostas para "o que a cópia copia". Na <b>rasa</b>, o objeto de cima é novo, mas aponta para as mesmas listas. Na <b>profunda</b>, tudo que é mutável é duplicado. No <b>imutável</b>, compartilhar é seguro, e editar cria só o caminho que mudou (<code>Escopo'</code>). No cenário 4 da demo, <code>acme.sections().get(0) == template.sections().get(0)</code> dá <code>true</code> e o da seção Escopo dá <code>false</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">copy() profunda e um registro de protótipos</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">prototype/after/Document.java</span>
+<pre><span class="k">private</span> Document(Document other) {
+  <span class="k">this</span>.title = other.title;          <span class="c">// String: imutável</span>
+  <span class="k">this</span>.sections = <span class="k">new</span> ArrayList&lt;&gt;();
+  <span class="k">for</span> (Section s : other.sections)
+<span class="hl">    <span class="k">this</span>.sections.add(<span class="k">new</span> Section(s));  <span class="c">// cada seção</span></span>
+<span class="hl">  <span class="k">this</span>.styles = <span class="k">new</span> LinkedHashMap&lt;&gt;(other.styles);</span>
+}
+
+<span class="k">public</span> Document copy() {
+  <span class="k">return new</span> Document(<span class="k">this</span>);
+}
+
+<span class="c">// Section(Section other) chama this(heading, paragraphs),</span>
+<span class="c">// e o construtor principal faz new ArrayList&lt;&gt;(paragraphs)</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">prototype/after/PrototypeRegistry.java</span>
+<pre><span class="k">public void</span> register(String key, Document prototype) {
+  prototypes.put(key, prototype.copy());  <span class="c">// isola de quem registrou</span>
+}
+
+<span class="k">public</span> Document create(String key) {
+  Document p = prototypes.get(key);
+  <span class="k">if</span> (p == <span class="k">null</span>)
+    <span class="k">throw new</span> IllegalArgumentException("modelo desconhecido: " + key);
+<span class="hl">  <span class="k">return</span> p.copy();                         <span class="c">// o original nunca sai</span></span>
+}</pre>
+      <span class="file-tag">e o uso, no cenário 3</span>
+<pre>Document base = fromLoaded(TemplateLoader.load()); <span class="c">// 1 leitura</span>
+registry.register("proposta-pj", base);
+Document pf = base.copy().title("Proposta pessoa física");
+pf.section("Preço").paragraphs().set(0, "Parcelado em até 10x.");
+registry.register("proposta-pf", pf);
+
+registry.create("proposta-pj").title("Proposta cliente " + i);</pre>
+    </div>
+  </div>
+<pre><span class="c">// saída do cenário 3</span>
+Modelos registrados: [proposta-pj, proposta-pf] (o disco foi lido 1 vez)
+20 propostas por cópia: 0 ms
+Acme editada:   Proposta Acme | [..., Escopo: 200 entregas por mês em SP., ...]
+Globex intacta: Proposta comercial | [..., Escopo: Itens a definir., ...]
+Cor da Globex: #0E7C78. Cada cópia tem as suas listas e o seu mapa.</pre>
+  <p>A variação PF é um exemplo de Prototype como alternativa à subclasse: em vez de criar <code>PropostaPessoaFisica extends Proposta</code>,
+    copia-se o modelo, ajusta-se o que muda e registra-se o resultado com outra chave. As variações passam a ser <em>dados</em>, configuráveis sem compilar nada.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Com dados imutáveis, quase não há o que copiar</h2>
+  <p>Se nada pode ser alterado, "copiar o modelo" é usar a mesma referência. "Editar" cria um valor novo que reaproveita tudo o que não mudou.
+    É o compartilhamento estrutural das coleções persistentes (Clojure, Scala, Vavr), feito à mão com records e <code>List.copyOf</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">prototype/modern/Doc.java</span>
+<pre><span class="k">public record</span> Doc(String title, List&lt;Section&gt; sections,
+                  Map&lt;String, String&gt; styles) {
+
+  <span class="k">public record</span> Section(String heading, List&lt;String&gt; paragraphs) {
+    <span class="k">public</span> Section { paragraphs = List.copyOf(paragraphs); }
+  }
+
+  <span class="k">public</span> Doc {
+    sections = List.copyOf(sections);
+    styles = Map.copyOf(styles);
+  }
+
+  <span class="k">public</span> Doc withTitle(String t) {
+<span class="hl">    <span class="k">return new</span> Doc(t, sections, styles);  <span class="c">// mesmas instâncias</span></span>
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">a edição que só recria o que mudou</span>
+<pre><span class="k">public</span> Doc withSection(String heading, List&lt;String&gt; p) {
+  List&lt;Section&gt; next = <span class="k">new</span> ArrayList&lt;&gt;(sections.size());
+  <span class="k">for</span> (Section s : sections)
+    next.add(s.heading().equals(heading)
+        ? <span class="k">new</span> Section(heading, p)   <span class="c">// nova</span>
+        : s);                        <span class="c">// a mesma</span>
+  <span class="k">return new</span> Doc(title, next, styles);
+}</pre>
+<pre><span class="c">// saída do cenário 4</span>
+Seção Apresentação é o mesmo objeto nos dois? true
+Seção Escopo é o mesmo objeto?                false
+Tentar alterar o modelo: UnsupportedOperationException.</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Abordagem</th><th>Quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td><code>Cloneable</code> + <code>super.clone()</code></td><td>Praticamente nunca em código novo. Arrays são a exceção: <code>int[].clone()</code> é correto e rápido.</td><td>Rasa por padrão, exceção checada, não combina com <code>final</code>.</td></tr>
+        <tr class="us"><td>Construtor de cópia / <code>copy()</code></td><td>Objetos mutáveis com estado aninhado que precisam de variações independentes.</td><td>Manter a cópia em dia com cada campo novo.</td></tr>
+        <tr class="us"><td>Records imutáveis</td><td>Modelos, configurações, documentos: quase tudo que é "dado".</td><td>Edição gera objetos novos. Com estruturas grandes, use coleções persistentes.</td></tr>
+        <tr><td>Serializar e desserializar</td><td>Cópia profunda genérica de grafos que você não controla.</td><td>Lento, frágil com versões, copia até o que não devia.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>O campo novo esquecido</h3><p>Alguém adiciona <code>List&lt;Anexo&gt; anexos</code> ao <code>Document</code> e não atualiza o construtor de cópia. A lista volta a ser compartilhada sem nenhum erro de compilação. Tenha um teste que copia, altera cada campo da cópia e verifica que o original não mudou.</p></div>
+    <div class="note warn"><h3>Grafos com ciclos e referências compartilhadas</h3><p>Se duas seções apontam para o mesmo anexo, ou um nó aponta para o pai, a cópia ingênua duplica demais ou entra em loop. É preciso um mapa "original → cópia" durante a cópia, como fazem os serializadores.</p></div>
+    <div class="note warn"><h3>Nem tudo deve ser copiado</h3><p>Conexões, locks, ids e caches pertencem ao objeto original. Copiar um <code>id</code> cria dois documentos com a mesma identidade no banco. Decida campo a campo: copiar, compartilhar ou regenerar.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Montar o objeto custa muito mais que copiá-lo, ou as variações são configurações de uma mesma base e criar uma subclasse para cada uma seria exagero.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Prototype entre os criacionais</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Como o objeto nasce</th><th>A variação mora em</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Prototype</td><td>Copiando um exemplar pronto.</td><td>Dados: o próprio exemplar (configurado em runtime).</td></tr>
+        <tr><td><a href="06-factory-method.html">Factory Method</a></td><td>Uma subclasse decide qual classe instanciar.</td><td>Código: uma subclasse por variação.</td></tr>
+        <tr><td><a href="07-abstract-factory.html">Abstract Factory</a></td><td>Uma fábrica cria uma família coerente. Pode ser implementada guardando protótipos de cada produto.</td><td>Uma fábrica por família.</td></tr>
+        <tr><td><a href="08-builder.html">Builder</a></td><td>Passo a passo, validando no fim. <code>toBuilder()</code> é um "protótipo editável".</td><td>As chamadas ao builder.</td></tr>
+        <tr><td>Memento</td><td>Também copia estado, mas para <em>voltar</em> a ele (undo), não para criar outro objeto.</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Cópias e exemplares no dia a dia</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>O quê</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>new ArrayList&lt;&gt;(outra)</code>, <code>new HashMap&lt;&gt;(outro)</code></td><td>Construtores de cópia. Rasos: copiam a lista, não os elementos.</td></tr>
+        <tr><td>JDK</td><td><code>ArrayList.clone()</code>, <code>array.clone()</code></td><td><code>Cloneable</code> usado direito: rasos e documentados.</td></tr>
+        <tr><td>JDK</td><td><code>List.copyOf</code>, <code>Map.copyOf</code></td><td>Cópia imutável; se a origem já é imutável, devolve a mesma instância.</td></tr>
+        <tr><td>Spring</td><td>Escopo <code>prototype</code></td><td>Mesmo nome, outra ideia: uma <em>instância nova</em> por injeção, criada pela fábrica, sem cópia.</td></tr>
+        <tr><td>JavaScript</td><td>Cadeia de protótipos, <code>Object.create</code></td><td>Outro conceito: herança por delegação, não cópia. <code>structuredClone</code> é a cópia profunda.</td></tr>
+        <tr><td>Jogos</td><td>Prefabs (Unity), spawners</td><td>Inimigo configurado uma vez no editor e instanciado por cópia milhares de vezes.</td></tr>
+        <tr><td>Documentos</td><td>Modelos de proposta, contrato, relatório</td><td>Exatamente o caso desta página.</td></tr>
+        <tr><td>Kubernetes</td><td><code>template</code> de Deployment e Job</td><td>Cada pod nasce do mesmo exemplar declarado; mudar o template cria uma nova revisão.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre cópia rasa e profunda?</summary><p>A rasa cria um objeto novo com os mesmos valores de campo. Para campos de referência, isso significa apontar para os mesmos objetos. A profunda copia recursivamente tudo o que é mutável. O cenário 2 da demo mostra o efeito: editar o escopo da Acme muda o modelo e a Globex, porque <code>acme.sections == template.sections</code>.</p></details>
+    <details><summary>Por que evitar Cloneable?</summary><p>É uma interface sem métodos que muda o comportamento de um método <code>protected</code> de <code>Object</code>. A cópia é rasa por padrão, <code>clone()</code> lança exceção checada, não chama construtor (invariantes podem ser pulados) e não funciona com campos <code>final</code> que precisam de cópia profunda. Construtor de cópia ou <code>copy()</code> são explícitos e tipados.</p></details>
+    <details><summary>Quando Prototype é melhor que Factory?</summary><p>Quando as variações são configurações, e não comportamentos. Também quando criar é caro e copiar é barato. Em vez de uma subclasse por tipo de proposta, um registro com exemplares prontos, que pode até ser alimentado em runtime (um admin cria um modelo novo sem deploy).</p></details>
+    <details><summary>Como garantir que a cópia continua profunda quando a classe cresce?</summary><p>Com um teste de independência: criar o original, copiar, alterar cada campo mutável da cópia e verificar que o original não mudou. Alguns times fazem isso por reflexão, percorrendo todos os campos, para que um campo novo quebre o teste automaticamente.</p></details>
+    <details><summary>E se os objetos forem imutáveis?</summary><p>O pattern se reduz a "use a mesma referência". Edições criam valores novos que compartilham o que não mudou, e o custo é proporcional à mudança, não ao tamanho do documento. Não existe mais o risco de vazamento, porque não há o que alterar.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=prototype</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: 20 propostas lendo o modelo do disco a cada vez: 20 leituras, cerca de 2,4 s.</li>
+    <li><b>Cenário 2</b>: <code>Cloneable</code> e <code>super.clone()</code>. A Acme edita o escopo e a cor, e o modelo e a Globex mudam junto.</li>
+    <li><b>Cenário 3</b>: <code>copy()</code> profunda e <code>PrototypeRegistry</code> com <code>proposta-pj</code> e <code>proposta-pf</code>. O disco é lido 1 vez, 20 propostas saem em ~0 ms e as edições ficam isoladas.</li>
+    <li><b>Cenário 4</b>: records imutáveis. A seção que não mudou é o mesmo objeto, a que mudou é nova, e alterar o modelo lança <code>UnsupportedOperationException</code>.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/creational/prototype</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const NAMES = ["Acme", "Globex", "Initech", "Umbrella", "Stark", "Wayne", "Hooli", "Soylent"];
+  const COLORS = ["#C13838", "#1B8656", "#A86A00", "#2B6CB0", "#7A3FB5"];
+  const $ = id => document.getElementById(id);
+  let mode = "shallow", seq, model, docs, selected, loads, timeMs, lastAffected;
+
+  // "Heap": cada objeto mutável tem um id; proposta guarda referências.
+  function newId(prefix) { seq[prefix] = (seq[prefix] || 0) + 1; return "#" + prefix + seq[prefix]; }
+  function section(heading, text) { return { id: newId("S"), heading, text }; }
+  function list(items) { return { id: newId("L"), items }; }
+  function styles(cor) { return { id: newId("M"), cor }; }
+  function freshModel() {
+    return { title: "Proposta comercial", sections: list([section("Apresentação", "Somos especialistas em logística."), section("Escopo", "Itens a definir."), section("Preço", "A combinar.")]), styles: styles("#0E7C78") };
+  }
+
+  function reset() {
+    seq = {}; loads = 0; timeMs = 0; lastAffected = null; docs = []; selected = null;
+    model = freshModel();
+    if (mode === "reload") loads = 1, timeMs = 120;
+    render("Modelo carregado. Crie propostas e edite uma delas.");
+  }
+
+  function create() {
+    const name = "Proposta " + NAMES[docs.length % NAMES.length] + (docs.length >= NAMES.length ? " " + (Math.floor(docs.length / NAMES.length) + 1) : "");
+    let d;
+    if (mode === "reload") {
+      loads++; timeMs += 120;
+      const m = freshModel(); d = { title: name, sections: m.sections, styles: m.styles };
+    } else if (mode === "shallow") {
+      d = { title: name, sections: model.sections, styles: model.styles };          // super.clone(): copia as referências
+    } else if (mode === "deep") {
+      d = { title: name, sections: list(model.sections.items.map(s => section(s.heading, s.text))), styles: styles(model.styles.cor) };
+    } else {
+      d = { title: name, sections: model.sections, styles: model.styles };          // imutável: mesma referência é seguro
+    }
+    docs.push(d); selected = d; lastAffected = null;
+    render(mode === "reload" ? "Mais 120 ms de leitura do disco para esta proposta."
+      : mode === "shallow" ? "Clonada em ~0 ms. Repare nas etiquetas vermelhas: a lista e o mapa são os do modelo."
+      : mode === "deep" ? "Copiada em ~0 ms, com lista, seções e mapa próprios."
+      : "Criada em ~0 ms reaproveitando tudo: nada pode ser alterado, então compartilhar é seguro.");
+  }
+
+  function affectedBy(pred) {
+    return [model, ...docs].filter(pred).length;
+  }
+
+  function editScope() {
+    if (!selected) return render("Crie e selecione uma proposta primeiro.");
+    const text = "200 entregas por mês em SP.";
+    if (mode === "immutable") {
+      const items = selected.sections.items.map(s => s.heading === "Escopo" ? section("Escopo", text) : s);
+      selected.sections = list(items);
+      lastAffected = 1;
+      return render("withSection(\"Escopo\", ...): uma lista nova e uma seção nova. Apresentação e Preço continuam sendo os mesmos objetos do modelo.");
+    }
+    const sec = selected.sections.items.find(s => s.heading === "Escopo");
+    sec.text = text;                                                         // mutação no objeto apontado
+    lastAffected = affectedBy(d => d.sections.items.includes(sec));
+    render(lastAffected > 1
+      ? "💥 A edição alterou " + lastAffected + " documentos: o modelo e todas as propostas que apontam para a mesma lista."
+      : "Só esta proposta mudou: a seção editada é dela.");
+  }
+
+  function changeColor() {
+    if (!selected) return render("Crie e selecione uma proposta primeiro.");
+    const cur = selected.styles.cor;
+    const cor = COLORS[(COLORS.indexOf(cur) + 1) % COLORS.length];
+    if (mode === "immutable") {
+      selected.styles = styles(cor); lastAffected = 1;
+      return render("Map.copyOf com a cor nova: um mapa novo só para esta proposta.");
+    }
+    const st = selected.styles;
+    st.cor = cor;
+    lastAffected = affectedBy(d => d.styles === st);
+    render(lastAffected > 1 ? "💥 A cor mudou em " + lastAffected + " documentos: o mapa de estilos é o mesmo objeto." : "Só esta proposta mudou de cor.");
+  }
+
+  function refTag(label, obj, modelObj, isImm) {
+    const span = document.createElement("span");
+    span.className = "ref";
+    span.textContent = label + " " + obj.id;
+    if (modelObj && obj === modelObj) {
+      if (isImm) { span.classList.add("reused"); span.title = "mesmo objeto do modelo, imutável"; }
+      else { span.classList.add("shared"); span.textContent += " = modelo"; span.title = "mesmo objeto do modelo"; }
+    }
+    return span;
+  }
+
+  function card(d, isModel) {
+    const el = document.createElement(isModel ? "div" : "button");
+    el.className = "doc" + (isModel ? " model" : "");
+    if (!isModel) {
+      el.type = "button";
+      el.setAttribute("aria-pressed", String(d === selected));
+      el.addEventListener("click", () => { selected = d; render("Selecionada: " + d.title + "."); });
+    }
+    const t = document.createElement("div"); t.className = "doc-title";
+    const tt = document.createElement("span"); tt.textContent = isModel ? "Modelo" : d.title;
+    const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = d.styles.cor; sw.title = "cor " + d.styles.cor;
+    t.append(tt, sw);
+    const scope = d.sections.items.find(s => s.heading === "Escopo");
+    const l1 = document.createElement("div"); l1.className = "doc-line";
+    const b = document.createElement("b"); b.textContent = "Escopo: ";
+    l1.append(b, document.createTextNode(scope.text));
+    const l2 = document.createElement("div"); l2.className = "doc-line";
+    const b2 = document.createElement("b"); b2.textContent = "Cor: ";
+    l2.append(b2, document.createTextNode(d.styles.cor));
+    const refs = document.createElement("div"); refs.className = "refs";
+    const imm = mode === "immutable";
+    refs.append(refTag("sections", d.sections, isModel ? null : model.sections, imm));
+    d.sections.items.forEach(s => {
+      const ms = isModel ? null : model.sections.items.find(x => x === s);
+      refs.append(refTag(s.heading.slice(0, 5), s, ms || null, imm));
+    });
+    refs.append(refTag("styles", d.styles, isModel ? null : model.styles, imm));
+    el.append(t, l1, l2, refs);
+    return el;
+  }
+
+  function render(msg) {
+    $("s-count").textContent = docs.length;
+    $("s-loads").textContent = loads;
+    $("s-time").textContent = timeMs.toLocaleString("pt-BR") + " ms";
+    $("s-leak").textContent = lastAffected == null ? "—" : String(lastAffected);
+    $("s-leak-box").className = "stat" + (lastAffected == null ? "" : lastAffected > 1 ? " bad" : " ok");
+    const box = $("docs");
+    box.replaceChildren(card(model, true), ...docs.map(d => card(d, false)));
+    const v = $("verdict");
+    v.textContent = msg;
+    v.className = "verdict" + (msg.startsWith("💥") ? " bad" : lastAffected === 1 ? " ok" : "");
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(btn => btn.addEventListener("click", () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
+    reset();
+  }));
+  $("b-create").addEventListener("click", create);
+  $("b-scope").addEventListener("click", editScope);
+  $("b-color").addEventListener("click", changeColor);
+  $("b-reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
