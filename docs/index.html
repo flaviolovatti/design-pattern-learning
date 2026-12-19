@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caderno de Design Patterns</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: índice da série em ordem crescente; cada exemplo leva a etiqueta (cor) do seu grupo.
+   Teal = comportamentais, âmbar = estruturais, violeta = criacionais. Filtros por grupo não mudam a ordem. */
+:root {
+  --bg: #F2F4F4; --surface: #FFFFFF; --fg: #172222; --muted: #586868; --line: #D4DDDC; --code-bg: #E8EEED;
+  --teal: #0E7C78; --amber: #B87400; --violet: #7A3FB5; --slate: #4B5D73;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 48px 80px;
+}
+main { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px; }
+h1, h2 { font-family: var(--font-display); margin: 0; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -0.02em; }
+h2 { font-size: 0.8rem; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+p { margin: 0; max-width: 64ch; color: var(--muted); }
+ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+a.item {
+  display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: 4px 14px; text-decoration: none; color: inherit;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--g); border-radius: 12px; padding: 16px 18px;
+}
+a.item:hover { border-color: var(--fg); border-left-color: var(--g); }
+a.item:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.num { font-family: var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; grid-row: span 4; }
+.name { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.desc { color: var(--muted); font-size: 0.93rem; }
+.pkg { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.g-bh { --g: var(--teal); } .g-st { --g: var(--amber); } .g-cr { --g: var(--violet); } .g-mx { --g: var(--slate); }
+.tag { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button {
+  font: 500 0.82rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; min-height: 32px;
+}
+.filters button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--g); }
+.filters button[data-g=""] { --g: var(--fg); }
+.filters button[data-g=""]::before { display: none; }
+.filters button[aria-pressed="true"] { border-color: var(--g); box-shadow: inset 0 0 0 1px var(--g); font-weight: 600; }
+.filters button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.filters .n { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+li[hidden] { display: none; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.three div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.three b { font-family: var(--font-mono); font-size: 0.85rem; }
+.three span { color: var(--muted); font-size: 0.9rem; }
+.next { display: flex; flex-wrap: wrap; gap: 8px; }
+.next span { font-size: 0.85rem; border: 1px dashed var(--line); border-radius: 999px; padding: 3px 12px; color: var(--muted); }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:12px">
+    <h1>Caderno de Design Patterns</h1>
+    <p>Cada exemplo tem código Java executável em <code>src/main/java/designpatterns/</code>, sem dependências.
+      Rode a classe <code>XxxDemo</code> de cada pacote, ou <code>./mvnw -q compile exec:java -Dexec.args=NN</code> pelo número.
+      Cada exemplo também tem uma página com simulador, diagramas, trade-offs e perguntas de entrevista.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="how-h">
+    <h2 id="how-h">Três versões de cada pattern</h2>
+    <div class="three">
+      <div><b>before/</b><span>O código sem o pattern, com o problema que ele resolve acontecendo de verdade na demo.</span></div>
+      <div><b>after/</b><span>O pattern clássico (GoF), resolvendo o mesmo cenário.</span></div>
+      <div><b>modern/</b><span>O mesmo problema com Java atual: records, sealed, pattern matching, lambdas.</span></div>
+    </div>
+  </section>
+
+  <nav class="filters" aria-label="Filtrar por grupo">
+    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">16</span></button>
+    <button type="button" class="g-bh" data-g="bh" aria-pressed="false">Comportamentais <span class="n">4</span></button>
+    <button type="button" class="g-st" data-g="st" aria-pressed="false">Estruturais <span class="n">7</span></button>
+    <button type="button" class="g-cr" data-g="cr" aria-pressed="false">Criacionais <span class="n">5</span></button>
+  </nav>
+
+  <section aria-label="Exemplos em ordem crescente" style="display:flex;flex-direction:column;gap:10px">
+    <p class="count" id="count" aria-live="polite">16 exemplos</p>
+    <ol id="list">
+      <li data-g="bh"><a class="item g-bh" href="behavioral/01-strategy.html"><span class="num">01</span><span class="name">Strategy</span><span class="tag">Comportamental</span><span class="desc">Cálculo de frete: o switch duplicado que esquece um caso em runtime, uma classe por modalidade com elegibilidade própria, a política de escolha como Comparator e a estratégia como record de lambdas.</span><span class="pkg">src/main/java/designpatterns/behavioral/strategy</span></a></li>
+      <li data-g="bh"><a class="item g-bh" href="behavioral/02-observer.html"><span class="num">02</span><span class="name">Observer</span><span class="tag">Comportamental</span><span class="desc">Pedido pago: chamadas diretas em que o analytics derruba o pagamento, observadores isolados, síncrono × assíncrono, o lapsed listener que vaza memória, eventos selados e Flow com backpressure.</span><span class="pkg">src/main/java/designpatterns/behavioral/observer</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/03-decorator.html"><span class="num">03</span><span class="name">Decorator</span><span class="tag">Estrutural</span><span class="desc">Cliente de câmbio: a explosão de subclasses, camadas de log, cache, retry e métrica combináveis, por que a ordem muda o que o log e a métrica enxergam, e decoradores como middleware funcional.</span><span class="pkg">src/main/java/designpatterns/structural/decorator</span></a></li>
+      <li data-g="bh"><a class="item g-bh" href="behavioral/04-command.html"><span class="num">04</span><span class="name">Command</span><span class="tag">Comportamental</span><span class="desc">Editor de texto: undo por snapshot (10 MB) × por delta, undo e redo, Ctrl+Z que desfaz a palavra, substituir tudo como macro, e o comando como dado: log serializado, replay e detecção de conflito.</span><span class="pkg">src/main/java/designpatterns/behavioral/command</span></a></li>
+      <li data-g="bh"><a class="item g-bh" href="behavioral/05-state.html"><span class="num">05</span><span class="name">State</span><span class="tag">Comportamental</span><span class="desc">Ciclo de vida do pedido: o if esquecido que estorna um pedido já enviado, um objeto por estado com recusa por padrão, devolução como estado novo e a máquina inteira num switch com record patterns.</span><span class="pkg">src/main/java/designpatterns/behavioral/state</span></a></li>
+      <li data-g="cr"><a class="item g-cr" href="creational/06-factory-method.html"><span class="num">06</span><span class="name">Factory Method</span><span class="tag">Criacional</span><span class="desc">Notificações: o switch de new copiado que diverge e o teste que manda e-mail de verdade, o criador com o algoritmo e a subclasse que escolhe o canal, static factories com nome e cache, e o registro de Suppliers.</span><span class="pkg">src/main/java/designpatterns/creational/factorymethod</span></a></li>
+      <li data-g="cr"><a class="item g-cr" href="creational/07-abstract-factory.html"><span class="num">07</span><span class="name">Abstract Factory</span><span class="tag">Criacional</span><span class="desc">Infra de nuvem: storage da AWS com fila do GCP e PERMISSION_DENIED na primeira mensagem, uma fábrica por família (AWS, GCP, local), o custo de um produto novo e a família como record selado.</span><span class="pkg">src/main/java/designpatterns/creational/abstractfactory</span></a></li>
+      <li data-g="cr"><a class="item g-cr" href="creational/08-builder.html"><span class="num">08</span><span class="name">Builder</span><span class="tag">Criacional</span><span class="desc">Requisição HTTP: timeout e retries trocados no construtor telescópico, o token de admin que vaza pelo JavaBean, validação entre campos no build(), toBuilder, records com withers e step builder tipado.</span><span class="pkg">src/main/java/designpatterns/creational/builder</span></a></li>
+      <li data-g="cr"><a class="item g-cr" href="creational/09-prototype.html"><span class="num">09</span><span class="name">Prototype</span><span class="tag">Criacional</span><span class="desc">Modelos de proposta: 2,4 s relendo do disco, a cópia rasa do Cloneable que altera o modelo e todas as propostas, copy() profunda com registro de protótipos e compartilhamento estrutural com dados imutáveis.</span><span class="pkg">src/main/java/designpatterns/creational/prototype</span></a></li>
+      <li data-g="cr"><a class="item g-cr" href="creational/10-singleton.html"><span class="num">10</span><span class="name">Singleton</span><span class="tag">Criacional</span><span class="desc">16 threads e 16 instâncias do singleton ingênuo, eager, holder, double-checked com volatile e enum, reflexão como porta dos fundos, estado global entre testes e a instância única decidida pela composition root.</span><span class="pkg">src/main/java/designpatterns/creational/singleton</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/11-adapter.html"><span class="num">11</span><span class="name">Adapter</span><span class="tag">Estrutural</span><span class="desc">Gateways de pagamento: 573 de 10.000 valores cobrados com um centavo a menos via double, o código &quot;51&quot; vazando para o domínio, um adaptador por SDK, teste de contrato e a lambda como adaptador.</span><span class="pkg">src/main/java/designpatterns/structural/adapter</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/12-proxy.html"><span class="num">12</span><span class="name">Proxy</span><span class="tag">Estrutural</span><span class="desc">Catálogo remoto: conexão ansiosa no health check e o job que pula a permissão, proxy virtual e de proteção compostos, proxy dinâmico do JDK e a armadilha da autoinvocação do @Transactional.</span><span class="pkg">src/main/java/designpatterns/structural/proxy</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/13-composite.html"><span class="num">13</span><span class="name">Composite</span><span class="tag">Estrutural</span><span class="desc">Kits de produtos: o instanceof que só vai até o segundo nível e entrega teclado e mouse de graça, produto e kit com a mesma interface, ciclos e a árvore selada com operações recursivas.</span><span class="pkg">src/main/java/designpatterns/structural/composite</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/14-facade.html"><span class="num">14</span><span class="name">Facade</span><span class="tag">Estrutural</span><span class="desc">Checkout com cinco subsistemas: o app que esquece de liberar o estoque e o admin que emite nota antes de cobrar, a fachada com a coreografia e as compensações, e o resultado selado.</span><span class="pkg">src/main/java/designpatterns/structural/facade</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/15-bridge.html"><span class="num">15</span><span class="name">Bridge</span><span class="tag">Estrutural</span><span class="desc">Relatórios × formatos: m×n subclasses e o escape de HTML esquecido numa delas, relatório e formato em hierarquias separadas (m+n) e blocos selados como representação intermediária.</span><span class="pkg">src/main/java/designpatterns/structural/bridge</span></a></li>
+      <li data-g="st"><a class="item g-st" href="structural/16-flyweight.html"><span class="num">16</span><span class="name">Flyweight</span><span class="tag">Estrutural</span><span class="desc">40.000 marcadores no mapa: ~1 KB cada com ícone próprio, ~36 B com estilo compartilhado, ~17 B com enum e arrays primitivos, e o estilo mutável que recolore 10.000 marcadores.</span><span class="pkg">src/main/java/designpatterns/structural/flyweight</span></a></li>
+    </ol>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="next-h">
+    <h2 id="next-h">Próximos lotes</h2>
+    <div class="next">
+      <span>Chain of Responsibility</span><span>Template Method</span><span>Visitor × sealed</span><span>Iterator</span><span>Mediator</span><span>Memento</span><span>Interpreter</span>
+      <span>Repository</span><span>Specification</span><span>Ports &amp; Adapters</span><span>Estudos de caso</span>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const buttons = [...document.querySelectorAll('.filters button')];
+  const items = [...document.querySelectorAll('#list li')];
+  const count = document.getElementById('count');
+  function apply(g) {
+    let n = 0;
+    for (const li of items) { const show = !g || li.dataset.g === g; li.hidden = !show; if (show) n++; }
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.g === g));
+    count.textContent = n + (n === 1 ? ' exemplo' : ' exemplos');
+    try { if (g) history.replaceState(null, '', '#' + g); else history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+  for (const b of buttons) b.addEventListener('click', () => apply(b.getAttribute('aria-pressed') === 'true' && b.dataset.g ? '' : b.dataset.g));
+  const h = location.hash.slice(1);
+  if (buttons.some(b => b.dataset.g === h && h)) apply(h);
+})();
+</script>
+</html>
