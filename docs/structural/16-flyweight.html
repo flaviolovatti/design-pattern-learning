@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flyweight</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F3EE; --surface: #FFFFFF; --fg: #221C14; --muted: #6E6355; --line: #E2DACD;
+  --accent: #B87400; --accent-soft: #F8ECD6;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EFE9DF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+    --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+  --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+
+<style>
+/* Específico do 16: mapa em canvas, painel de memória com barras empilhadas, cor de destaque fixa. */
+:root { --hl: #7A3FB5; --in: var(--accent); --ex: var(--ok); --ov: var(--muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hl: #C29BF2; } }
+:root[data-theme="dark"] { --hl: #C29BF2; }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+#map { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 10px; cursor: crosshair; touch-action: manipulation; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.sq { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: flex; flex-direction: column; gap: 3px; }
+.bar-row .lbl { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+.bar-row .lbl b { font-family: var(--font-mono); color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar-row.on .lbl span:first-child { color: var(--fg); font-weight: 600; }
+.bar { display: flex; height: 14px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; min-width: 0; }
+.bar i.in { background: var(--in); } .bar i.ex { background: var(--ex); } .bar i.ov { background: var(--ov); opacity: 0.55; }
+.kv { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
+.kv b { color: var(--fg); font-weight: 600; }
+.bytes td:not(:first-child), .bytes th:not(:first-child) { text-align: right; font-family: var(--font-mono); font-size: 0.82rem; }
+.bytes tr.sum td { font-weight: 600; border-top: 2px solid var(--line); }
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="11-adapter.html">11 Adapter</a>
+    <a href="12-proxy.html">12 Proxy</a>
+    <a href="13-composite.html">13 Composite</a>
+    <a href="14-facade.html">14 Facade</a>
+    <a href="15-bridge.html">15 Bridge</a>
+    <a href="16-flyweight.html" aria-current="page">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">16 · Estrutural · GoF</span>
+  <h1>Flyweight</h1>
+  <p class="lede">Compartilhar a parte que se repete entre milhares de objetos, em vez de copiá-la em cada um.
+    O exemplo é um mapa com 40.000 marcadores de entrega em São Paulo. Os marcadores só têm 4 status, então só existem 4 ícones diferentes,
+    e mesmo assim a versão ingênua guarda 40.000 cópias deles.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Quanto custa cada marcador, e o que acontece quando o compartilhado muda</h2>
+  <p class="hint">O mapa desenha no máximo 5.000 marcadores, uma amostra do total. A memória é calculada para o total N com o modelo de bytes descrito
+    <a href="#before-h">mais abaixo</a> (JVM de 64 bits com compressed oops). Clique num marcador para selecioná-lo.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-mode="before" aria-pressed="false">antes: ícone por marcador</button>
+          <button type="button" data-mode="fly" aria-pressed="true">flyweight: MarkerStyle.of</button>
+          <button type="button" data-mode="arrays" aria-pressed="false">arrays primitivos + enum</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="n">Marcadores no mapa (N) <output id="no"></output></label><input id="n" type="range" min="1000" max="200000" step="1000" value="40000"></div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Mapa <span id="shown"></span></h3>
+        <canvas id="map" width="640" height="380" aria-label="Mapa com marcadores de entrega coloridos por status"></canvas>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--ok)"></i>entregue</span>
+          <span><i class="sw" style="background:var(--bad)"></i>atrasado</span>
+          <span><i class="sw" style="background:var(--warn)"></i>em-rota</span>
+          <span><i class="sw" style="background:var(--muted)"></i>pendente</span>
+          <span><i class="sw" style="background:var(--hl)"></i>destaque</span>
+        </div>
+        <div class="toggle-row">
+          <button type="button" class="solid" id="pick">destacar um marcador atrasado</button>
+          <button type="button" id="clear">limpar destaque</button>
+          <label class="checks" style="gap:6px"><input type="checkbox" id="mutable"> estilo compartilhado mutável (o erro do cenário 3)</label>
+        </div>
+        <div class="verdict" id="hlv" aria-live="polite"></div>
+      </div>
+      <div class="card">
+        <h3>Memória estimada <span id="modename"></span></h3>
+        <div class="bars" id="bars"></div>
+        <div class="legend">
+          <span><i class="sq" style="background:var(--in)"></i>intrínseco (ícone, cor, tamanho)</span>
+          <span><i class="sq" style="background:var(--ex)"></i>extrínseco (lat, lon, status)</span>
+          <span><i class="sq" style="background:var(--ov);opacity:.55"></i>overhead (cabeçalhos, referências, alinhamento)</span>
+        </div>
+        <div class="kv" id="kv"></div>
+        <div class="verdict" id="memv"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada marcador carrega o seu próprio ícone</h2>
+  <p>O marcador guarda a posição (que é só dele) e também o estilo inteiro: o bitmap 16×16 RGBA do ícone, a cor e o tamanho.
+    O construtor decodifica o ícone a cada <code>new</code>. Com 40.000 entregas, são 40.000 decodificações de 4 ícones diferentes.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">flyweight/before/Marker.java</span>
+<pre><span class="k">public final class</span> Marker {
+  <span class="k">public final double</span> lat;
+  <span class="k">public final double</span> lon;
+  <span class="k">public final</span> String status;
+<span class="bad">  <span class="k">public final byte</span>[] icon;   <span class="c">// bitmap 16×16 RGBA = 1 KB</span></span>
+  <span class="k">public final</span> String color;
+  <span class="k">public final int</span> size;
+
+  <span class="k">public</span> Marker(<span class="k">double</span> lat, <span class="k">double</span> lon, String status) {
+    ...
+<span class="bad">    <span class="k">this</span>.icon = decodeIcon(status);   <span class="c">// uma cópia por marcador</span></span>
+    <span class="k">this</span>.color = <span class="k">switch</span> (status) { ... };
+    <span class="k">this</span>.size = 24;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">para onde vão os bytes de um marcador (antes)</span>
+      <div class="table-wrap">
+        <table class="t bytes">
+          <thead><tr><th>Parte</th><th>Bytes</th><th>Tipo</th></tr></thead>
+          <tbody>
+            <tr><td>cabeçalho do objeto Marker</td><td>12</td><td>overhead</td></tr>
+            <tr><td><code>lat</code>, <code>lon</code> (2 × double)</td><td>16</td><td>extrínseco</td></tr>
+            <tr><td>referências <code>status</code>, <code>icon</code>, <code>color</code> (3 × 4)</td><td>12</td><td>overhead</td></tr>
+            <tr><td><code>size</code> (int)</td><td>4</td><td>intrínseco</td></tr>
+            <tr><td>alinhamento a 8 bytes</td><td>4</td><td>overhead</td></tr>
+            <tr><td>cabeçalho do array <code>byte[]</code></td><td>16</td><td>overhead</td></tr>
+            <tr><td>pixels do ícone</td><td>1.024</td><td>intrínseco</td></tr>
+            <tr><td>referência na <code>ArrayList</code></td><td>4</td><td>overhead</td></tr>
+            <tr class="sum"><td>total por marcador</td><td>1.092</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">As Strings de status e cor são literais do código: a JVM já as compartilha, e elas não entram na conta. A demo mede ~1.088 bytes por marcador no heap depois de <code>System.gc()</code>.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>94% da memória é cópia</h3><p>1.024 dos ~1.090 bytes de cada marcador são um ícone idêntico ao de outros 10.000 marcadores. ~42 MB para 40.000 entregas; ~210 MB para 200.000.</p></div>
+    <div class="note bad"><h3>Custo de CPU também</h3><p>40.000 decodificações de imagem na hora de abrir o mapa, para chegar aos mesmos 4 bitmaps. E mais pressão no GC a cada atualização da tela.</p></div>
+    <div class="note warn"><h3>O sintoma é sutil</h3><p>Nada está errado funcionalmente. O mapa só fica lento e o app é morto por falta de memória no celular, sem nenhuma exceção no log.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Separar o que se repete (intrínseco) do que é de cada um (extrínseco)</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: 40.000 Markers apontam para 4 MarkerStyles, criados e guardados pela fábrica MarkerStyle.of com um ConcurrentHashMap</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <!-- Contexto -->
+        <rect x="20" y="40" width="250" height="150" rx="8" class="box"/>
+        <text x="145" y="62" text-anchor="middle" class="t-stereo">contexto · «record» · 40.000 instâncias</text>
+        <text x="145" y="80" text-anchor="middle" class="t-title">Marker</text>
+        <line x1="20" y1="90" x2="270" y2="90" class="divider"/>
+        <text x="32" y="110" class="t-mono">lat: double        extrínseco</text>
+        <text x="32" y="128" class="t-mono">lon: double        extrínseco</text>
+        <text x="32" y="146" class="t-mono">style: MarkerStyle</text>
+        <line x1="20" y1="156" x2="270" y2="156" class="divider"/>
+        <text x="32" y="176" class="t-mono">+ at(lat, lon, status)</text>
+        <!-- Flyweight -->
+        <rect x="370" y="30" width="300" height="190" rx="8" class="box-accent"/>
+        <text x="520" y="52" text-anchor="middle" class="t-stereo">flyweight · imutável · 4 instâncias</text>
+        <text x="520" y="70" text-anchor="middle" class="t-title">MarkerStyle</text>
+        <line x1="370" y1="80" x2="670" y2="80" class="divider"/>
+        <text x="382" y="100" class="t-mono">- status: String     intrínseco</text>
+        <text x="382" y="118" class="t-mono">- icon: byte[1024]   intrínseco</text>
+        <text x="382" y="136" class="t-mono">- color: String      intrínseco</text>
+        <text x="382" y="154" class="t-mono">- size: int          intrínseco</text>
+        <line x1="370" y1="164" x2="670" y2="164" class="divider"/>
+        <text x="382" y="184" class="t-mono">+ of(status) «fábrica»</text>
+        <text x="382" y="204" class="t-mono">+ drawAt(lat, lon)  ← extrínseco</text>
+        <path d="M270 146 H368" class="edge" marker-end="url(#arr)"/>
+        <text x="319" y="138" text-anchor="middle" class="t-small">* → 1</text>
+        <!-- Cache -->
+        <rect x="370" y="280" width="300" height="74" rx="8" class="box-soft"/>
+        <text x="520" y="302" text-anchor="middle" class="t-stereo">static</text>
+        <text x="520" y="320" text-anchor="middle" class="t-title">CACHE</text>
+        <text x="520" y="340" text-anchor="middle" class="t-mono">ConcurrentHashMap&lt;String, MarkerStyle&gt;</text>
+        <path d="M520 280 V222" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="530" y="256" class="t-small">computeIfAbsent(status, MarkerStyle::new)</text>
+        <!-- Instâncias -->
+        <g>
+          <rect x="730" y="40" width="150" height="34" rx="6" class="box-ok"/><text x="805" y="62" text-anchor="middle" class="t-mono">"entregue"</text>
+          <rect x="730" y="84" width="150" height="34" rx="6" class="box-bad"/><text x="805" y="106" text-anchor="middle" class="t-mono">"atrasado"</text>
+          <rect x="730" y="128" width="150" height="34" rx="6" class="box-accent"/><text x="805" y="150" text-anchor="middle" class="t-mono">"em-rota"</text>
+          <rect x="730" y="172" width="150" height="34" rx="6" class="box-soft"/><text x="805" y="194" text-anchor="middle" class="t-mono">"pendente"</text>
+        </g>
+        <path d="M670 125 H728" class="edge-faint"/>
+        <text x="805" y="232" text-anchor="middle" class="t-small">as 4 instâncias que existem</text>
+        <text x="145" y="230" text-anchor="middle" class="t-small">~36 bytes cada (32 do objeto</text>
+        <text x="145" y="246" text-anchor="middle" class="t-small">+ 4 da referência na lista)</text>
+        <text x="145" y="300" text-anchor="middle" class="t-small">A posição nunca entra no estilo.</text>
+        <text x="145" y="316" text-anchor="middle" class="t-small">Ela é passada como argumento</text>
+        <text x="145" y="332" text-anchor="middle" class="t-small">na hora de desenhar.</text>
+      </svg>
+    </div>
+    <figcaption>O <b>flyweight</b> (<code>MarkerStyle</code>) guarda só estado intrínseco, é imutável e existe uma vez por chave. A <b>fábrica</b> (<code>of</code> + <code>CACHE</code>) garante a unicidade. O <b>contexto</b> (<code>Marker</code>) guarda o estado extrínseco e uma referência. As operações recebem o extrínseco como argumento: <code>drawAt(lat, lon)</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Criar e desenhar um marcador</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: o mapa chama Marker.at, que pede MarkerStyle.of ao cache; na primeira vez o estilo é criado e o ícone decodificado, nas seguintes a mesma instância é devolvida; desenhar passa lat e lon para style.drawAt</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="120" height="34" rx="6" class="box"/><text x="80" y="38" text-anchor="middle" class="t-title">Mapa</text>
+        <rect x="210" y="16" width="130" height="34" rx="6" class="box"/><text x="275" y="38" text-anchor="middle" class="t-title">Marker</text>
+        <rect x="420" y="16" width="170" height="34" rx="6" class="box-accent"/><text x="505" y="38" text-anchor="middle" class="t-title">MarkerStyle.of</text>
+        <rect x="680" y="16" width="190" height="34" rx="6" class="box-soft"/><text x="775" y="38" text-anchor="middle" class="t-title">CACHE</text>
+        <line x1="80" y1="50" x2="80" y2="345" class="life"/><line x1="275" y1="50" x2="275" y2="345" class="life"/>
+        <line x1="505" y1="50" x2="505" y2="345" class="life"/><line x1="775" y1="50" x2="775" y2="345" class="life"/>
+        <path d="M80 76 H267" class="edge" marker-end="url(#a2)"/><text x="175" y="70" text-anchor="middle" class="t-mono">at(lat, lon, "atrasado")</text>
+        <path d="M275 98 H497" class="edge" marker-end="url(#a2)"/><text x="390" y="92" text-anchor="middle" class="t-mono">of("atrasado")</text>
+        <path d="M505 120 H767" class="edge" marker-end="url(#a2)"/><text x="640" y="114" text-anchor="middle" class="t-mono">computeIfAbsent</text>
+        <rect x="560" y="132" width="320" height="56" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2"/>
+        <text x="570" y="148" class="t-accent">SÓ NA 1ª VEZ POR STATUS</text>
+        <text x="570" y="166" class="t-small">new MarkerStyle("atrasado") → decode(icon)</text>
+        <text x="570" y="182" class="t-small">iconsDecoded++ (no total: 4, não 40.000)</text>
+        <path d="M767 206 H513" class="edge-dash" marker-end="url(#a2)"/><text x="640" y="200" text-anchor="middle" class="t-small">a mesma instância de sempre</text>
+        <path d="M497 226 H283" class="edge-dash" marker-end="url(#a2)"/><text x="390" y="220" text-anchor="middle" class="t-small">style (referência compartilhada)</text>
+        <path d="M80 270 H267" class="edge" marker-end="url(#a2)"/><text x="175" y="264" text-anchor="middle" class="t-mono">draw()</text>
+        <path d="M275 296 H497" class="edge" marker-end="url(#a2)"/><text x="390" y="290" text-anchor="middle" class="t-mono">style.drawAt(lat, lon)</text>
+        <text x="520" y="322" class="t-small">o estilo usa a posição que recebeu e não a guarda</text>
+      </svg>
+    </div>
+    <figcaption>A fábrica é o coração do pattern. Sem ela, cada <code>new MarkerStyle(...)</code> criaria uma instância nova e nada seria compartilhado. Com <code>ConcurrentHashMap.computeIfAbsent</code>, duas threads pedindo o mesmo status ao mesmo tempo recebem a mesma instância, e o ícone é decodificado uma vez.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Estilo compartilhado, posição no marcador</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">flyweight/after/MarkerStyle.java</span>
+<pre><span class="k">public final class</span> MarkerStyle {
+  <span class="k">private static final</span> Map&lt;String, MarkerStyle&gt; CACHE =
+      <span class="k">new</span> ConcurrentHashMap&lt;&gt;();
+
+  <span class="k">private final</span> String status;
+  <span class="k">private final byte</span>[] icon;     <span class="c">// sem setter: compartilhado</span>
+  <span class="k">private final</span> String color;
+  <span class="k">private final int</span> size;
+
+  <span class="k">private</span> MarkerStyle(String status) { ... }
+
+<span class="hl">  <span class="k">public static</span> MarkerStyle of(String status) {</span>
+<span class="hl">    <span class="k">return</span> CACHE.computeIfAbsent(status, MarkerStyle::<span class="k">new</span>);</span>
+<span class="hl">  }</span>
+
+  <span class="c">// o extrínseco chega como argumento</span>
+  <span class="k">public</span> String drawAt(<span class="k">double</span> lat, <span class="k">double</span> lon) { ... }
+}</pre>
+      <span class="file-tag">flyweight/after/Marker.java</span>
+<pre><span class="k">public record</span> Marker(<span class="k">double</span> lat, <span class="k">double</span> lon, MarkerStyle style) {
+  <span class="k">public static</span> Marker at(<span class="k">double</span> lat, <span class="k">double</span> lon, String status) {
+    <span class="k">return new</span> Marker(lat, lon, MarkerStyle.of(status));
+  }
+  <span class="k">public</span> String draw() { <span class="k">return</span> style.drawAt(lat, lon); }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">para onde vão os bytes de um marcador (depois)</span>
+      <div class="table-wrap">
+        <table class="t bytes">
+          <thead><tr><th>Parte</th><th>Bytes</th><th>Tipo</th></tr></thead>
+          <tbody>
+            <tr><td>cabeçalho do record Marker</td><td>12</td><td>overhead</td></tr>
+            <tr><td><code>lat</code>, <code>lon</code></td><td>16</td><td>extrínseco</td></tr>
+            <tr><td>referência <code>style</code></td><td>4</td><td>overhead</td></tr>
+            <tr><td>referência na <code>ArrayList</code></td><td>4</td><td>overhead</td></tr>
+            <tr class="sum"><td>total por marcador</td><td>36</td><td></td></tr>
+            <tr><td>4 estilos compartilhados (fixo)</td><td>~4.288</td><td>intrínseco</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Saída da demo com 40.000 marcadores:</p>
+<pre>antes:  40.000 ícones decodificados, ~42.510 KB (~1.088 B/marcador)
+depois:      4 ícones decodificados,  4 estilos distintos,
+             ~1.411 KB (~36 B/marcador)</pre>
+      <p>~30 vezes menos memória, sem mudar o que o mapa desenha. Os números são aproximados (heap depois de <code>System.gc()</code>), mas a ordem de grandeza não varia entre execuções.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>A regra: o compartilhado é imutável</h3><p>No cenário 3 da demo, um estilo mutável é dividido por 10.000 marcadores atrasados. Mudar a cor de um para destacá-lo recolore os 10.000. O destaque é estado do marcador (extrínseco), ou vira um quinto flyweight: <code>MarkerStyle.of("selecionado")</code>.</p></div>
+    <div class="note warn"><h3>Identidade, não igualdade</h3><p>Com a fábrica, dois marcadores do mesmo status têm <code>m1.style() == m2.style()</code>. A demo conta estilos distintos com um <code>IdentityHashMap</code> e chega em 4. Mas não dependa de <code>==</code> fora da fábrica: alguém pode criar um estilo por outro caminho.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Enum como flyweight e arrays primitivos para o extrínseco</h2>
+  <p>Levado ao extremo, o pattern deixa de ter um objeto por marcador. O estado intrínseco vira um <code>enum</code>:
+    cada constante já é uma instância única, criada pela JVM, sem fábrica nem cache. O extrínseco vai para arrays primitivos paralelos
+    (<em>structure of arrays</em>): sem cabeçalho e sem referência, ~17 bytes por marcador, contíguos na memória.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">flyweight/modern/MarkerLayer.java</span>
+<pre><span class="k">public enum</span> Status {
+  ENTREGUE("#1B8656"), ATRASADO("#C13838"),
+  EM_ROTA("#B87400"), PENDENTE("#5E5A78");
+
+  <span class="k">public final</span> String color;
+  <span class="k">public final byte</span>[] icon = <span class="k">new byte</span>[16 * 16 * 4];
+  ...
+}
+
+<span class="k">private final double</span>[] lat;     <span class="c">// 8 B por marcador</span>
+<span class="k">private final double</span>[] lon;     <span class="c">// 8 B</span>
+<span class="k">private final byte</span>[]   status;  <span class="c">// 1 B: o ordinal do enum</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">a consulta não aloca nada</span>
+<pre><span class="k">public int</span> countInBox(<span class="k">double</span> minLat, <span class="k">double</span> maxLat,
+                      <span class="k">double</span> minLon, <span class="k">double</span> maxLon, Status s) {
+  <span class="k">int</span> n = 0;
+  <span class="k">byte</span> code = (<span class="k">byte</span>) s.ordinal();
+  <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; size; i++) {
+    <span class="k">if</span> (status[i] == code
+        && lat[i] >= minLat && lat[i] &lt;= maxLat
+        && lon[i] >= minLon && lon[i] &lt;= maxLon) n++;
+  }
+  <span class="k">return</span> n;
+}</pre>
+<pre>40.000 marcadores → ~669 KB (~17 B por marcador)
+Atrasados no centro de SP: 1.136</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Versão</th><th>Bytes por marcador</th><th>Objetos por marcador</th><th>O que se perde</th></tr></thead>
+      <tbody>
+        <tr><td>Antes</td><td>~1.088</td><td>2 (Marker + byte[])</td><td>—</td></tr>
+        <tr class="us"><td>Flyweight</td><td>~36</td><td>1 (Marker)</td><td>Um nível de indireção; a fábrica precisa ser o único caminho de criação.</td></tr>
+        <tr><td>Arrays + enum</td><td>~17</td><td>0</td><td>Não há objeto <code>Marker</code> para passar adiante: o código fala em índices. Remover do meio exige compactar os arrays.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>É o formato dos motores de jogos (ECS), das bibliotecas de mapas e dos bancos colunares (exemplo 44 do caderno de system design).
+    O Projeto Valhalla (classes de valor, em preview no JDK) promete chegar perto disso mantendo um <code>Marker</code> como tipo: arrays de valores achatados, sem cabeçalho por elemento.</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando vale a pena</h2>
+  <div class="notes">
+    <div class="note ok"><h3>Muitos objetos, poucos estados intrínsecos</h3><p>Dezenas de milhares de instâncias, e a parte repetida é grande (um bitmap, uma fonte, uma árvore de configuração) e tem poucos valores distintos. Aqui: 40.000 × 4.</p></div>
+    <div class="note warn"><h3>Meça antes</h3><p>Com 200 marcadores, a economia é de 200 KB e não paga a complexidade. Use um heap dump ou um profiler de alocação para confirmar que o dado repetido é o que pesa.</p></div>
+    <div class="note warn"><h3>O extrínseco passa a viajar</h3><p>Toda operação do flyweight recebe o contexto como argumento (<code>drawAt(lat, lon)</code>). Se o estado extrínseco é grande e precisa ir para muitos métodos, a API fica pesada.</p></div>
+    <div class="note warn"><h3>A fábrica é um cache que não esvazia</h3><p>Com chaves de cardinalidade aberta (um estilo por cliente, por exemplo), o <code>CACHE</code> só cresce. Nesse caso, use chaves limitadas, referências fracas ou um cache com limite.</p></div>
+    <div class="note bad"><h3>Estado mutável compartilhado</h3><p>O erro clássico, mostrado no simulador e no cenário 3: um setter no flyweight transforma uma mudança local numa mudança global. Imutabilidade não é um detalhe do pattern, é a condição para ele funcionar.</p></div>
+    <div class="note ok"><h3>Thread-safety de graça</h3><p>Objetos imutáveis podem ser lidos por qualquer número de threads sem lock. O único ponto concorrente é a fábrica, e o <code>computeIfAbsent</code> do <code>ConcurrentHashMap</code> resolve.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Flyweight e os patterns que também evitam criar objetos</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Quantas instâncias</th><th>Compartilhamento</th><th>Diferença</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Flyweight</td><td>Uma por valor de estado intrínseco</td><td>Simultâneo, entre muitos contextos</td><td>Objeto imutável usado por milhares ao mesmo tempo.</td></tr>
+        <tr><td><a href="../creational/10-singleton.html">Singleton</a> / Multiton</td><td>Uma (ou uma por chave)</td><td>Global</td><td>Foco em "só existe uma", não em economizar memória. O cache do flyweight é, tecnicamente, um multiton.</td></tr>
+        <tr><td>Object Pool</td><td>Um conjunto fixo</td><td>Ao longo do tempo, um usuário por vez</td><td>Reaproveita objetos <em>mutáveis</em> e caros (conexões, buffers): pega, usa, devolve. O flyweight nunca é "devolvido".</td></tr>
+        <tr><td><a href="../creational/09-prototype.html">Prototype</a></td><td>Uma cópia por uso</td><td>Nenhum, depois da cópia</td><td>O oposto: copia para cada um poder alterar. Com dados imutáveis, os dois se aproximam (compartilhamento estrutural).</td></tr>
+        <tr><td><a href="13-composite.html">Composite</a></td><td>—</td><td>—</td><td>Combina bem: as folhas de uma árvore grande costumam ser flyweights (os glifos de um documento, os tiles de um mapa).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Flyweights que você já usa</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>O que é compartilhado</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Integer.valueOf</code> de −128 a 127</td><td>Por isso <code>Integer 127 == 127</code> é true e <code>128 == 128</code> é false (exemplo 06).</td></tr>
+        <tr><td>JDK</td><td>Caches de <code>Character</code>, <code>Short</code>, <code>Long</code>, <code>Byte</code>; <code>Boolean.TRUE</code>/<code>FALSE</code></td><td>O autoboxing passa por <code>valueOf</code>, então usa o cache.</td></tr>
+        <tr><td>JDK</td><td><code>String.intern()</code> e literais</td><td>O G1 ainda faz deduplicação de Strings em background (<code>-XX:+UseStringDeduplication</code>).</td></tr>
+        <tr><td>JDK</td><td>Constantes de <code>enum</code></td><td>O flyweight mais simples: a JVM garante uma instância por constante.</td></tr>
+        <tr><td>Bibliotecas</td><td>Guava <code>Interners</code>, intern de nomes de campo no Jackson</td><td>Uma fábrica de flyweights genérica, com variante de referências fracas.</td></tr>
+        <tr><td>UI e gráficos</td><td>Glifos de fonte em editores de texto, <code>java.awt.Color</code>/<code>Font</code> reaproveitados</td><td>O exemplo original do GoF: cada caractere do documento aponta para o glifo, não o copia.</td></tr>
+        <tr><td>Jogos e mapas</td><td>Malhas e texturas de árvores e partículas (instancing), ícones e tiles</td><td>Uma textura na GPU, milhares de posições.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que é estado intrínseco e extrínseco?</summary><p>Intrínseco é o que não depende do contexto e se repete entre objetos (ícone, cor e tamanho de um status). Fica no flyweight e é compartilhado. Extrínseco é o que é de cada uso (latitude e longitude). Fica no contexto e é passado como argumento para as operações do flyweight. Decidir o corte é o trabalho de design do pattern.</p></details>
+    <details><summary>Por que o flyweight precisa ser imutável?</summary><p>Porque ele é compartilhado por todos os contextos com a mesma chave. Uma mudança feita "num marcador" muda o estilo de todos os outros que o referenciam, como no cenário 3 da demo (10.000 marcadores recoloridos). Imutável, ele também pode ser lido por várias threads sem sincronização.</p></details>
+    <details><summary>Qual a diferença entre flyweight e object pool?</summary><p>O pool reaproveita objetos mutáveis e caros ao longo do tempo: um cliente pega uma conexão, usa e devolve, e só um a usa por vez. O flyweight compartilha um objeto imutável entre muitos clientes ao mesmo tempo, e nunca é devolvido.</p></details>
+    <details><summary>Como garantir uma instância por chave em ambiente concorrente?</summary><p>Com uma fábrica sobre <code>ConcurrentHashMap.computeIfAbsent</code>, que executa a criação no máximo uma vez por chave, de forma atômica. Construtor privado, para que a fábrica seja o único caminho. Um <code>HashMap</code> com <code>get</code> e <code>put</code> separados pode criar dois estilos para o mesmo status sob concorrência.</p></details>
+    <details><summary>Por que <code>Integer a = 128, b = 128; a == b</code> é false?</summary><p>O autoboxing usa <code>Integer.valueOf</code>, que é uma fábrica de flyweights só para −128..127 (o limite superior é configurável com <code>-XX:AutoBoxCacheMax</code>). Fora da faixa, cada boxing cria um objeto novo, e <code>==</code> compara identidade. Compare sempre com <code>equals</code>.</p></details>
+    <details><summary>E se nem o objeto de contexto couber na memória?</summary><p>Elimine o objeto: guarde o extrínseco em arrays primitivos (structure of arrays) e o intrínseco num enum ou numa tabela pequena, indexada por um byte. É a versão <code>modern</code> desta página, com ~17 bytes por marcador. O custo é trabalhar com índices em vez de objetos.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=flyweight</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: 40.000 marcadores com ícone próprio. São 40.000 ícones decodificados e ~1.088 bytes por marcador.</li>
+    <li><b>Cenário 2</b>: <code>MarkerStyle.of</code> com estado intrínseco compartilhado. São 4 ícones, 4 estilos distintos (contados por identidade) e ~36 bytes por marcador.</li>
+    <li><b>Cenário 3</b>: a armadilha do estilo mutável. Destacar um marcador recolore 10.000.</li>
+    <li><b>Cenário 4</b>: <code>enum</code> como flyweight e arrays primitivos. São ~17 bytes por marcador, zero objetos por marcador e uma consulta por região sem alocação.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/structural/flyweight</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>. Os números de memória vêm do heap depois de <code>System.gc()</code>: variam um pouco entre execuções e entre JVMs.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const STATUSES = ["entregue", "atrasado", "em-rota", "pendente"];
+  const VARS = ["--ok", "--bad", "--warn", "--muted"];
+  const MAX_DRAW = 5000;
+  // Modelo de bytes (64 bits, compressed oops, cabeçalho de 12 B, alinhamento a 8 B). Ver as tabelas da página.
+  const MODEL = {
+    before: { label: "antes", perIn: 1028, perEx: 16, perOv: 48, fixIn: 0, fixOv: 16, icons: n => n, objects: n => 2 * n + 2 },
+    fly:    { label: "flyweight", perIn: 0, perEx: 16, perOv: 20, fixIn: 4288, fixOv: 16 + 64, icons: () => 4, objects: n => n + 8 + 2 },
+    arrays: { label: "arrays + enum", perIn: 0, perEx: 17, perOv: 0, fixIn: 4256, fixOv: 48, icons: () => 4, objects: () => 3 + 8 },
+  };
+  let mode = "fly", n = 40000, selected = -1, mutated = -1;
+  let pts = [];
+  const $ = id => document.getElementById(id);
+  const fmt = x => Math.round(x).toLocaleString("pt-BR");
+  const kb = b => b >= 1048576 ? (b / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB" : fmt(b / 1024) + " KB";
+
+  // gerador determinístico, para o mapa não mudar a cada render
+  function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function sample() {
+    const r = rng(42);
+    const k = Math.min(n, MAX_DRAW);
+    pts = [];
+    for (let i = 0; i < k; i++) pts.push({ x: r(), y: r(), s: Math.floor(r() * 4) });
+    if (selected >= k) { selected = -1; mutated = -1; }
+  }
+
+  const canvas = $("map"), ctx = canvas.getContext("2d");
+  function colors() {
+    const cs = getComputedStyle(document.documentElement);
+    return { st: VARS.map(v => cs.getPropertyValue(v).trim()), hl: cs.getPropertyValue("--hl").trim(), fg: cs.getPropertyValue("--fg").trim(), line: cs.getPropertyValue("--line").trim() };
+  }
+  function resize() {
+    const w = canvas.clientWidth || 640;
+    const dpr = window.devicePixelRatio || 1;
+    const h = Math.round(Math.min(380, w * 0.62));
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function colorOf(i, c) {
+    const p = pts[i];
+    if (mode === "fly" && $("mutable").checked && mutated === p.s) return c.hl;   // o estilo compartilhado mudou
+    if (i === selected) return c.hl;                                              // destaque extrínseco (ou cópia própria, no antes)
+    return c.st[p.s];
+  }
+  function draw() {
+    const c = colors();
+    const w = canvas.clientWidth || 640, h = parseFloat(canvas.style.height) || 380;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1;
+    for (let g = 1; g < 6; g++) { ctx.beginPath(); ctx.moveTo(w * g / 6, 0); ctx.lineTo(w * g / 6, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, h * g / 6); ctx.lineTo(w, h * g / 6); ctx.stroke(); }
+    const r = pts.length > 2000 ? 2.2 : 3;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      ctx.fillStyle = colorOf(i, c);
+      ctx.beginPath(); ctx.arc(8 + p.x * (w - 16), 8 + p.y * (h - 16), r, 0, Math.PI * 2); ctx.fill();
+    }
+    if (selected >= 0) {
+      const p = pts[selected];
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(8 + p.x * (w - 16), 8 + p.y * (h - 16), 8, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function totals(m) {
+    const M = MODEL[m];
+    return { in: M.perIn * n + M.fixIn, ex: M.perEx * n, ov: M.perOv * n + M.fixOv };
+  }
+  function renderMem() {
+    $("modename").textContent = MODEL[mode].label;
+    const bars = $("bars"); bars.replaceChildren();
+    const ref = totals("before"); const refSum = ref.in + ref.ex + ref.ov;
+    ["before", "fly", "arrays"].forEach(m => {
+      const t = totals(m), sum = t.in + t.ex + t.ov;
+      const row = document.createElement("div"); row.className = "bar-row" + (m === mode ? " on" : "");
+      const lbl = document.createElement("div"); lbl.className = "lbl";
+      const a = document.createElement("span"); a.textContent = MODEL[m].label;
+      const b = document.createElement("b"); b.textContent = kb(sum) + " · " + fmt(sum / n) + " B/marcador";
+      lbl.append(a, b);
+      const bar = document.createElement("div"); bar.className = "bar";
+      [["in", t.in], ["ex", t.ex], ["ov", t.ov]].forEach(([cls, v]) => {
+        const i = document.createElement("i"); i.className = cls; i.style.width = (100 * v / refSum) + "%"; bar.append(i);
+      });
+      row.append(lbl, bar); bars.append(row);
+    });
+    const M = MODEL[mode], t = totals(mode), sum = t.in + t.ex + t.ov;
+    const kv = $("kv"); kv.replaceChildren();
+    const add = (k, v) => { const s = document.createElement("span"); s.append(document.createTextNode(k + " ")); const b = document.createElement("b"); b.textContent = v; s.append(b); kv.append(s); };
+    add("ícones decodificados", fmt(M.icons(n)));
+    add("objetos", fmt(M.objects(n)));
+    add("intrínseco", kb(t.in));
+    add("extrínseco", kb(t.ex));
+    add("overhead", kb(t.ov));
+    const v = $("memv");
+    if (mode === "before") { v.className = "verdict bad"; v.textContent = Math.round(100 * t.in / sum) + "% da memória é ícone repetido: " + fmt(M.icons(n) - 4) + " cópias de 4 bitmaps."; }
+    else if (mode === "fly") { v.className = "verdict ok"; v.textContent = "O intrínseco virou uma constante (" + kb(t.in) + " para os 4 estilos, com qualquer N). ~" + Math.round((() => { const b = totals("before"); return (b.in + b.ex + b.ov) / sum; })()) + "× menos memória que o antes."; }
+    else { v.className = "verdict ok"; v.textContent = "Nenhum objeto por marcador: três arrays primitivos e as 4 constantes do enum. O preço é falar em índices, não em objetos."; }
+  }
+
+  function renderHl() {
+    const v = $("hlv");
+    const mut = $("mutable");
+    mut.disabled = mode !== "fly";
+    mut.parentElement.style.opacity = mode === "fly" ? "1" : "0.5";
+    if (selected < 0) { v.className = "verdict"; v.textContent = "Selecione um marcador (clique no mapa ou use o botão) para destacá-lo."; return; }
+    const st = STATUSES[pts[selected].s];
+    const sameInSample = pts.filter(p => p.s === pts[selected].s).length;
+    if (mode === "fly" && mut.checked) {
+      v.className = "verdict bad";
+      v.textContent = "style.color = destaque no estilo \"" + st + "\", que é compartilhado: " + fmt(sameInSample) + " marcadores do mapa mudaram de cor (≈ " + fmt(n / 4) + " de " + fmt(n) + " no total). É o cenário 3 da demo.";
+    } else if (mode === "before") {
+      v.className = "verdict";
+      v.textContent = "No antes, cada marcador tem a sua cópia do estilo, então mudar a cor só afeta ele. É por isso que o erro aparece na hora de migrar para o flyweight.";
+    } else if (mode === "fly") {
+      v.className = "verdict ok";
+      v.textContent = "Destaque como estado extrínseco (selected = índice do marcador): só ele muda. O MarkerStyle \"" + st + "\" continua intacto para os outros " + fmt(sameInSample - 1) + " do mapa.";
+    } else {
+      v.className = "verdict ok";
+      v.textContent = "Destaque como um índice selecionado ao lado dos arrays. As constantes do enum não têm como mudar de cor.";
+    }
+  }
+
+  function render() {
+    $("no").textContent = fmt(n);
+    $("shown").textContent = "desenhando " + fmt(pts.length) + " de " + fmt(n);
+    draw(); renderMem(); renderHl();
+  }
+
+  function select(i) {
+    selected = i;
+    mutated = (mode === "fly" && $("mutable").checked && i >= 0) ? pts[i].s : -1;
+    render();
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    select(selected);
+  }));
+  $("n").addEventListener("input", () => { n = +$("n").value; sample(); render(); });
+  $("pick").addEventListener("click", () => { select(pts.findIndex(p => p.s === 1)); });
+  $("clear").addEventListener("click", () => { selected = -1; mutated = -1; render(); });
+  $("mutable").addEventListener("change", () => select(selected));
+  canvas.addEventListener("click", e => {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    let best = -1, bd = 196;
+    pts.forEach((p, i) => { const dx = 8 + p.x * (w - 16) - x, dy = 8 + p.y * (h - 16) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) select(best);
+  });
+  window.addEventListener("resize", () => { resize(); draw(); });
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); } catch (e) {}
+
+  resize(); sample(); render();
+})();
+</script>
+</html>

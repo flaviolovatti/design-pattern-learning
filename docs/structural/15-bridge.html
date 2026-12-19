@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bridge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F3EE; --surface: #FFFFFF; --fg: #221C14; --muted: #6E6355; --line: #E2DACD;
+  --accent: #B87400; --accent-soft: #F8ECD6;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EFE9DF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+    --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+  --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<style>
+/* ---------- Específico do Bridge: grade de classes (m × n contra m + n) e prévia do resultado ---------- */
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.75rem; color: var(--muted); }
+.stat strong { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; }
+.stat.bad strong { color: var(--bad); } .stat.ok strong { color: var(--ok); }
+.grid-wrap { overflow-x: auto; }
+.cgrid { display: grid; gap: 6px; min-width: 0; }
+.cgrid .hd { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; align-self: end; overflow-wrap: anywhere; }
+.cgrid .rh { font-family: var(--font-mono); font-size: 0.78rem; align-self: center; overflow-wrap: anywhere; }
+.cell { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.72rem; background: var(--surface); overflow-wrap: anywhere; cursor: pointer; text-align: left; line-height: 1.35; }
+.cell small { display: block; font-family: var(--font-body); font-size: 0.68rem; color: var(--muted); }
+.cell.exists { border-color: var(--accent); }
+.cell.todo { border-style: dashed; color: var(--muted); }
+.cell.bug { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.cell.bug small { color: var(--bad); }
+.cell.sel { box-shadow: inset 0 0 0 2px var(--fg); }
+.bridge { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.bridge .col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bridge .col > span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.bridge .beam { display: flex; align-items: center; justify-content: center; }
+.bridge .beam i { display: block; width: 100%; height: 4px; background: var(--accent); border-radius: 2px; position: relative; }
+.bridge .beam i::after { content: "renderer"; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-style: normal; font-size: 0.62rem; color: var(--accent); }
+.pill-btn { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-family: var(--font-mono); font-size: 0.78rem; background: var(--surface); color: var(--fg); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.pill-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.pill-btn.new { border-style: dashed; }
+.out { margin: 0; background: var(--code-bg); border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 8em; }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+.verdict.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="11-adapter.html">11 Adapter</a>
+    <a href="12-proxy.html">12 Proxy</a>
+    <a href="13-composite.html">13 Composite</a>
+    <a href="14-facade.html">14 Facade</a>
+    <a href="15-bridge.html" aria-current="page">15 Bridge</a>
+    <a href="16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">15 · Estrutural · GoF</span>
+  <h1>Bridge</h1>
+  <p class="lede">Separar uma abstração da sua implementação para que as duas variem de forma independente.
+    Quando há duas dimensões de variação, uma hierarquia só vira um produto cartesiano de subclasses;
+    duas hierarquias ligadas por composição (a "ponte") crescem por soma. O exemplo são relatórios
+    (vendas, estoque) exportados em vários formatos (HTML, CSV, Markdown).</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Dois eixos: quais relatórios × quais formatos</h2>
+  <p class="hint">Cada célula da grade é uma classe que alguém precisa escrever e manter. Adicione um relatório ou um formato e compare as contas.
+    Clique numa célula (ou escolha relatório e formato no modo Bridge) para ver a saída exata que o Java produz. A saída aparece como texto, nunca como HTML interpretado.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Desenho</span>
+        <div class="seg" role="group" aria-label="Desenho">
+          <button type="button" data-mode="inherit" aria-pressed="false">antes: herança (m × n)</button>
+          <button type="button" data-mode="bridge" aria-pressed="true">depois: Bridge (m + n)</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Crescer o sistema</span>
+        <div class="seg">
+          <button type="button" id="addReport">+ relatório: Clientes</button>
+          <button type="button" id="addFormat">+ formato: Texto puro</button>
+          <button type="button" id="reset">zerar</button>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>relatórios × formatos</span><strong id="dims">2 × 3</strong></div>
+      <div class="stat" id="stInh"><span>classes com herança</span><strong id="nInh">6</strong></div>
+      <div class="stat" id="stBr"><span>classes com Bridge</span><strong id="nBr">5</strong></div>
+    </div>
+    <div class="card">
+      <h3 id="viewTitle">Classes concretas <span id="viewSub"></span></h3>
+      <div class="grid-wrap" id="view"></div>
+    </div>
+    <div class="card">
+      <h3>Saída de <span id="pick" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--fg)"></span></h3>
+      <pre class="out" id="out" aria-live="polite"></pre>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: uma subclasse por combinação</h2>
+  <p>"Qual relatório" e "em qual formato" são duas perguntas independentes, mas o código responde as duas com uma hierarquia só.
+    Cada combinação vira uma classe, e o código de formatação (abrir tabela, escapar texto, separar por vírgula) é copiado em cada uma.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">bridge/before/Reports.java — SalesHtml</span>
+<pre><span class="k">public static final class</span> SalesHtml <span class="k">extends</span> Report {
+  <span class="k">public</span> String render() {
+    StringBuilder sb = <span class="k">new</span> StringBuilder("&lt;h1&gt;Vendas&lt;/h1&gt;&lt;table&gt;...");
+    <span class="k">for</span> (Data.Sale s : Data.SALES)
+      sb.append("&lt;tr&gt;&lt;td&gt;")
+<span class="hl">        .append(escape(s.region()))   <span class="c">// escapa</span></span>
+        .append("&lt;/td&gt;&lt;td&gt;").append(s.cents() / 100) ...;
+    <span class="k">return</span> sb.append("&lt;/table&gt;").toString();
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">bridge/before/Reports.java — InventoryHtml</span>
+<pre><span class="k">public static final class</span> InventoryHtml <span class="k">extends</span> Report {
+  <span class="k">public</span> String render() {
+    StringBuilder sb = <span class="k">new</span> StringBuilder("&lt;h1&gt;Estoque&lt;/h1&gt;&lt;table&gt;...");
+    <span class="k">for</span> (Data.StockItem i : Data.STOCK)
+      sb.append("&lt;tr&gt;&lt;td&gt;").append(i.sku())
+<span class="bad">        .append("&lt;/td&gt;&lt;td&gt;").append(i.name())  <span class="c">// cru</span></span>
+        .append("&lt;/td&gt;&lt;td&gt;").append(i.units()) ...;
+    <span class="k">return</span> sb.append("&lt;/table&gt;").toString(); <span class="c">// esqueceu o escape</span>
+  }
+}</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Crescimento multiplicativo</h3><p>2 relatórios × 2 formatos são 4 classes (<code>SalesCsv</code>, <code>SalesHtml</code>, <code>InventoryCsv</code>, <code>InventoryHtml</code>). Com Markdown, 6. Com 12 relatórios e 5 formatos, 60.</p></div>
+    <div class="note bad"><h3>Cópias que divergem</h3><p>O escape de HTML existe em <code>SalesHtml</code> e não foi copiado para <code>InventoryHtml</code>. O produto cadastrado como <code>Cabo &lt;script&gt;alert(1)&lt;/script&gt;</code> vai cru para a página: XSS no painel interno.</p></div>
+    <div class="note bad"><h3>Formato fixo em compilação</h3><p>A classe decide o formato. Para o usuário escolher "exportar como" em runtime, alguém escreve um <code>switch</code> sobre nomes de classe.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Duas hierarquias e uma referência entre elas</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Report (abstração) guarda um Renderer (implementador). Sales e Inventory estendem Report; Csv, Html e Markdown implementam Renderer.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="190" y="22" text-anchor="middle" class="t-accent">ABSTRAÇÃO · "QUAL RELATÓRIO"</text>
+        <text x="680" y="22" text-anchor="middle" class="t-accent">IMPLEMENTADOR · "QUAL FORMATO"</text>
+        <line x1="440" y1="12" x2="440" y2="360" class="divider"/>
+        <!-- Report -->
+        <rect x="60" y="40" width="260" height="110" rx="8" class="box"/>
+        <text x="190" y="60" text-anchor="middle" class="t-stereo">«abstract»</text>
+        <text x="190" y="78" text-anchor="middle" class="t-title">Report</text>
+        <line x1="60" y1="88" x2="320" y2="88" class="divider"/>
+        <text x="72" y="108" class="t-mono"># renderer: Renderer</text>
+        <text x="72" y="128" class="t-mono">+ render(): String</text>
+        <text x="72" y="144" class="t-small">descreve o conteúdo</text>
+        <!-- Renderer -->
+        <rect x="540" y="40" width="300" height="130" rx="8" class="box-accent"/>
+        <text x="690" y="60" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="690" y="78" text-anchor="middle" class="t-title">Renderer</text>
+        <line x1="540" y1="88" x2="840" y2="88" class="divider"/>
+        <text x="552" y="108" class="t-mono">+ heading(out, text)</text>
+        <text x="552" y="126" class="t-mono">+ paragraph(out, text)</text>
+        <text x="552" y="144" class="t-mono">+ table(out, headers, rows)</text>
+        <text x="552" y="162" class="t-small">operações primitivas</text>
+        <!-- the bridge -->
+        <path d="M320 100 H538" class="edge" marker-start="url(#dia)" marker-end="url(#arr)"/>
+        <text x="430" y="92" text-anchor="middle" class="t-mono">a ponte</text>
+        <text x="430" y="118" text-anchor="middle" class="t-small">composição, não herança</text>
+        <!-- refined abstractions -->
+        <rect x="40" y="270" width="150" height="56" rx="8" class="box"/><text x="115" y="294" text-anchor="middle" class="t-title">Report.Sales</text><text x="115" y="313" text-anchor="middle" class="t-small">vendas por região</text>
+        <rect x="210" y="270" width="150" height="56" rx="8" class="box"/><text x="285" y="294" text-anchor="middle" class="t-title">Report.Inventory</text><text x="285" y="313" text-anchor="middle" class="t-small">estoque</text>
+        <path d="M115 270 V230 H285 V270" class="edge"/>
+        <path d="M190 230 V152" class="edge" marker-end="url(#tri)"/>
+        <text x="200" y="250" class="t-small">abstrações refinadas</text>
+        <!-- concrete implementors -->
+        <rect x="470" y="270" width="120" height="56" rx="8" class="box"/><text x="530" y="294" text-anchor="middle" class="t-title">Csv</text><text x="530" y="313" text-anchor="middle" class="t-small">aspas e vírgulas</text>
+        <rect x="610" y="270" width="120" height="56" rx="8" class="box"/><text x="670" y="294" text-anchor="middle" class="t-title">Html</text><text x="670" y="313" text-anchor="middle" class="t-small">esc() uma vez só</text>
+        <rect x="750" y="270" width="130" height="56" rx="8" class="box-ok"/><text x="815" y="294" text-anchor="middle" class="t-title">Markdown</text><text x="815" y="313" text-anchor="middle" class="t-ok">formato novo</text>
+        <path d="M530 270 V230 H815 V270" class="edge"/>
+        <path d="M670 270 V230" class="edge"/>
+        <path d="M690 230 V172" class="edge" marker-end="url(#tri)"/>
+        <text x="700" y="250" class="t-small">implementadores concretos</text>
+        <text x="450" y="362" text-anchor="middle" class="t-small">Losango = Report contém um Renderer. Triângulo vazio = estende / implementa.</text>
+      </svg>
+    </div>
+    <figcaption>As quatro peças do GoF: <b>abstração</b> (<code>Report</code>), <b>abstrações refinadas</b> (<code>Sales</code>, <code>Inventory</code>), <b>implementador</b> (<code>Renderer</code>) e <b>implementadores concretos</b> (<code>Csv</code>, <code>Html</code>, <code>Markdown</code>). "Implementação" aqui não é "classe que implementa a interface": é o lado de baixo nível, que a abstração usa.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O que acontece em <code>new Report.Inventory(new Renderers.Html()).render()</code></h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: o cliente escolhe o renderer em runtime e chama render; o relatório chama heading e table no renderer; o Html escapa cada célula e escreve no StringBuilder.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="150" height="34" rx="6" class="box"/><text x="95" y="38" text-anchor="middle" class="t-title">Cliente</text>
+        <rect x="270" y="16" width="170" height="34" rx="6" class="box"/><text x="355" y="38" text-anchor="middle" class="t-title">Report.Inventory</text>
+        <rect x="540" y="16" width="160" height="34" rx="6" class="box-accent"/><text x="620" y="38" text-anchor="middle" class="t-title">Renderers.Html</text>
+        <rect x="770" y="16" width="110" height="34" rx="6" class="box-soft"/><text x="825" y="38" text-anchor="middle" class="t-title">out</text>
+        <line x1="95" y1="50" x2="95" y2="315" class="life"/><line x1="355" y1="50" x2="355" y2="315" class="life"/>
+        <line x1="620" y1="50" x2="620" y2="315" class="life"/><line x1="825" y1="50" x2="825" y2="315" class="life"/>
+        <path d="M95 74 H347" class="edge" marker-end="url(#a2)"/><text x="220" y="68" text-anchor="middle" class="t-mono">new Inventory(new Html())</text>
+        <text x="220" y="90" text-anchor="middle" class="t-small">o formato é escolhido aqui, em runtime</text>
+        <rect x="349" y="104" width="12" height="190" class="act"/>
+        <path d="M95 112 H347" class="edge" marker-end="url(#a2)"/><text x="220" y="106" text-anchor="middle" class="t-mono">render()</text>
+        <path d="M361 140 H612" class="edge" marker-end="url(#a2)"/><text x="488" y="134" text-anchor="middle" class="t-mono">heading(out, "Estoque")</text>
+        <path d="M626 156 H817" class="edge" marker-end="url(#a2)"/><text x="722" y="150" text-anchor="middle" class="t-mono">&lt;h1&gt;…&lt;/h1&gt;</text>
+        <path d="M361 196 H612" class="edge" marker-end="url(#a2)"/><text x="488" y="190" text-anchor="middle" class="t-mono">table(out, headers, rows)</text>
+        <rect x="614" y="204" width="12" height="54" class="act"/>
+        <text x="636" y="222" class="t-small">para cada célula:</text>
+        <text x="636" y="238" class="t-mono">esc(c)</text>
+        <path d="M626 252 H817" class="edge" marker-end="url(#a2)"/><text x="722" y="270" text-anchor="middle" class="t-mono">&amp;lt;script&amp;gt;</text>
+        <path d="M347 300 H103" class="edge-dash" marker-end="url(#a2)"/><text x="220" y="294" text-anchor="middle" class="t-small">out.toString()</text>
+      </svg>
+    </div>
+    <figcaption>O relatório fala só em título, tabela e parágrafo. Quem decide como cada um vira texto é o renderer, e o escape de HTML acontece num ponto só, para qualquer relatório que passar por ele.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Relatório descreve, renderer formata</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">bridge/after/Report.java</span>
+<pre><span class="k">public abstract class</span> Report {
+<span class="hl">  <span class="k">protected final</span> Renderer renderer;   <span class="c">// a ponte</span></span>
+
+  <span class="k">protected</span> Report(Renderer renderer) { <span class="k">this</span>.renderer = renderer; }
+
+  <span class="k">public abstract</span> String render();
+
+  <span class="k">public static final class</span> Inventory <span class="k">extends</span> Report {
+    <span class="k">public</span> String render() {
+      StringBuilder out = <span class="k">new</span> StringBuilder();
+      renderer.heading(out, "Estoque");
+      renderer.table(out, List.of("sku", "nome", "unidades"),
+          Data.STOCK.stream().map(i -> List.of(i.sku(), i.name(),
+              String.valueOf(i.units()))).toList());
+      <span class="k">return</span> out.toString();
+    }
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">bridge/after/Renderers.java — Html</span>
+<pre><span class="k">public void</span> table(StringBuilder out, List&lt;String&gt; headers,
+                  List&lt;List&lt;String&gt;&gt; rows) {
+  out.append("&lt;table&gt;&lt;tr&gt;");
+  headers.forEach(h -> out.append("&lt;th&gt;").append(esc(h)).append("&lt;/th&gt;"));
+  out.append("&lt;/tr&gt;");
+  <span class="k">for</span> (List&lt;String&gt; r : rows) {
+    out.append("&lt;tr&gt;");
+<span class="hl">    r.forEach(c -> out.append("&lt;td&gt;").append(esc(c)).append("&lt;/td&gt;"));</span>
+    out.append("&lt;/tr&gt;");
+  }
+  out.append("&lt;/table&gt;");
+}</pre>
+      <span class="file-tag">e o formato novo inteiro, num arquivo</span>
+<pre><span class="k">public static final class</span> Markdown <span class="k">implements</span> Renderer {
+  <span class="k">public void</span> heading(StringBuilder out, String text) {
+    out.append("## ").append(text).append("\n\n");
+  }
+  ...  <span class="c">// table escapa "|" célula por célula</span>
+}</pre>
+    </div>
+  </div>
+  <p>Com 2 relatórios e 3 formatos, a herança pede 6 classes e o Bridge, 5. A diferença parece pequena, mas cresce rápido:
+    8 × 4 são 32 contra 12. O ganho que aparece primeiro, porém, é outro: cada regra de formatação existe uma vez só,
+    e o formato vira um parâmetro escolhido em runtime.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">A ponte como representação intermediária</h2>
+  <p>No pacote <code>modern</code>, o relatório não chama o renderer: ele devolve dados. Uma lista de blocos selados
+    (<code>Heading</code>, <code>Paragraph</code>, <code>Table</code>), e cada formato é uma função de blocos para texto.
+    É a arquitetura de compiladores (AST para vários backends) e do Pandoc.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">bridge/modern/Blocks.java</span>
+<pre><span class="k">public sealed interface</span> Block {
+  <span class="k">record</span> Heading(String text) <span class="k">implements</span> Block { }
+  <span class="k">record</span> Paragraph(String text) <span class="k">implements</span> Block { }
+  <span class="k">record</span> Table(List&lt;String&gt; headers,
+               List&lt;List&lt;String&gt;&gt; rows) <span class="k">implements</span> Block { }
+}
+
+<span class="k">public static</span> List&lt;Block&gt; inventory() {
+  ...
+  <span class="k">return</span> List.of(<span class="k">new</span> Block.Heading("Estoque"),
+                 <span class="k">new</span> Block.Table(List.of("sku", "nome", "unidades"), rows),
+                 <span class="k">new</span> Block.Paragraph(Data.STOCK.size() + " itens"));
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">um formato novo = uma função</span>
+<pre><span class="k">public static final</span> Function&lt;List&lt;Block&gt;, String&gt; PLAIN = blocks -> {
+  StringBuilder out = <span class="k">new</span> StringBuilder();
+  <span class="k">for</span> (Block b : blocks) {
+<span class="hl">    <span class="k">switch</span> (b) {   <span class="c">// exaustivo sobre o sealed</span></span>
+      <span class="k">case</span> Block.Heading(String t) -> out.append(t.toUpperCase()).append('\n');
+      <span class="k">case</span> Block.Paragraph(String t) -> out.append(t).append('\n');
+      <span class="k">case</span> Block.Table(List&lt;String&gt; h, List&lt;List&lt;String&gt;&gt; rows) ->
+          rows.forEach(r -> out.append("  ")
+              .append(String.join("  ·  ", r)).append('\n'));
+    }
+  }
+  <span class="k">return</span> out.toString();
+};</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Relatório novo</th><th>Formato novo</th><th>Tipo de conteúdo novo (Imagem)</th></tr></thead>
+      <tbody>
+        <tr><td>Herança</td><td>n classes</td><td>m classes</td><td>editar m × n classes</td></tr>
+        <tr class="us"><td>Bridge (after)</td><td>1 classe</td><td>1 classe</td><td>1 método na interface + n implementadores</td></tr>
+        <tr><td>Blocos selados (modern)</td><td>1 função que devolve blocos</td><td>1 função</td><td>1 record; o compilador aponta cada <code>switch</code> que precisa tratar</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Bônus da representação intermediária: o relatório é testável sem formato nenhum. Compara-se a lista de blocos, sem parsear HTML nem CSV. E o mesmo documento pode ser renderizado várias vezes. Ressalva: no <code>MARKDOWN</code> e no <code>PLAIN</code> do pacote <code>modern</code>, o <code>&lt;script&gt;</code> sai cru, o que é aceitável para texto e Markdown de terminal, mas não seria para HTML.</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Só uma dimensão varia</h3><p>Se só existe um formato (ou só um relatório), a ponte é indireção sem retorno. Bridge se justifica quando as duas hierarquias crescem, ou quando a implementação precisa ser trocada em runtime.</p></div>
+    <div class="note warn"><h3>Implementador com primitivas erradas</h3><p>Se <code>Renderer</code> tiver <code>salesTable()</code> e <code>inventoryTable()</code>, a abstração vazou para o implementador e cada relatório novo mexe em todos os formatos. As primitivas precisam ser genéricas (título, tabela, parágrafo).</p></div>
+    <div class="note warn"><h3>Menor denominador comum</h3><p>A interface só expõe o que todo formato sabe fazer. Recursos de um só (cores no HTML, fórmulas no Excel) pedem métodos opcionais com <code>default</code> ou uma capacidade consultável.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Nomes de classe com dois eixos colados (<code>SalesHtml</code>, <code>InventoryCsv</code>) e correções que precisam ser repetidas em várias delas.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Bridge, Strategy, Adapter e Abstract Factory</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Estrutura</th><th>Intenção</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Bridge</td><td>Uma hierarquia de abstrações delega a uma hierarquia de implementadores.</td><td>Desenhado <em>antes</em>, para duas dimensões crescerem separadas.</td></tr>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy</a></td><td>Quase igual: um contexto guarda uma interface.</td><td>Trocar <em>um algoritmo</em> de um contexto. Não há hierarquia do lado da abstração; o contexto costuma ser um só.</td></tr>
+        <tr><td><a href="11-adapter.html">Adapter</a></td><td>Uma classe traduz uma interface para outra.</td><td>Aplicado <em>depois</em>, para encaixar algo que já existe e não combina. Bridge é planejado; Adapter é remendo (do bom).</td></tr>
+        <tr><td><a href="../creational/07-abstract-factory.html">Abstract Factory</a></td><td>Cria famílias de objetos.</td><td>Complementa o Bridge: a fábrica pode escolher e criar o implementador certo para a plataforma ou configuração.</td></tr>
+        <tr><td><a href="03-decorator.html">Decorator</a></td><td>Mesma interface, embrulha outro objeto.</td><td>Acrescentar comportamento em camadas. Um <code>Renderer</code> pode ser decorado (ex.: um que conta bytes escritos).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Bridges que você já usa</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Abstração</th><th>Implementador</th></tr></thead>
+      <tbody>
+        <tr><td>JDBC</td><td><code>Connection</code>, <code>Statement</code>, <code>ResultSet</code> (a API que a aplicação usa)</td><td>Drivers de PostgreSQL, MySQL, Oracle. O exemplo clássico: o código não muda quando o banco muda.</td></tr>
+        <tr><td>java.util.logging</td><td><code>Handler</code> (para onde vai: console, arquivo, socket)</td><td><code>Formatter</code> (como sai: texto simples, XML). Qualquer handler com qualquer formatter.</td></tr>
+        <tr><td>SLF4J</td><td>A API <code>Logger</code></td><td>Bindings para Logback, Log4j 2, JUL, escolhidos no classpath.</td></tr>
+        <tr><td>AWT</td><td><code>Component</code>, <code>Button</code></td><td><code>ComponentPeer</code> nativo de cada sistema operacional.</td></tr>
+        <tr><td>JavaFX</td><td>Scene graph</td><td>Pipelines gráficos (Direct3D, OpenGL/ES2, software), trocados conforme a plataforma.</td></tr>
+        <tr><td>Spring MVC</td><td>Controller devolve um nome de view e um modelo</td><td><code>ViewResolver</code> e <code>View</code> (Thymeleaf, JSP, JSON).</td></tr>
+        <tr><td>Jackson</td><td><code>ObjectMapper</code></td><td><code>JsonFactory</code> e variantes (YAML, CBOR, Smile): a mesma API para formatos diferentes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Bridge e Strategy?</summary><p>A estrutura é quase a mesma: um objeto guarda uma referência para uma interface. A diferença é o que varia. Em Strategy, um contexto troca um algoritmo. Em Bridge, existem duas hierarquias completas (vários relatórios e vários formatos), e o padrão existe para que elas cresçam sem se multiplicar. Se do lado da abstração só há uma classe, provavelmente é Strategy.</p></details>
+    <details><summary>E a diferença entre Bridge e Adapter?</summary><p>Momento e motivo. Adapter é aplicado depois, para fazer uma interface existente caber em outra que o cliente espera. Bridge é decidido no desenho, antes, para separar as duas dimensões. Os dois usam composição.</p></details>
+    <details><summary>Por que composição e não herança aqui?</summary><p>Herança fixa uma combinação em tempo de compilação e só permite uma dimensão por hierarquia. Com composição, a abstração recebe o implementador no construtor: qualquer relatório com qualquer formato, escolhido em runtime, e as duas hierarquias crescem por soma (m + n) em vez de produto (m × n).</p></details>
+    <details><summary>Como você desenha a interface do implementador?</summary><p>Com operações primitivas, genéricas o bastante para qualquer abstração (título, parágrafo, tabela), e não com operações de alto nível de uma abstração específica. Se cada relatório novo exige um método novo no <code>Renderer</code>, a fronteira está no lugar errado.</p></details>
+    <details><summary>Qual é a versão moderna disso?</summary><p>Uma representação intermediária: a abstração produz dados (aqui, blocos selados) e cada implementação é uma função desses dados para a saída. Ganha-se teste sem formato e checagem de exaustividade pelo compilador quando um tipo de bloco novo aparece.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=bridge</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: as quatro subclasses de (relatório × formato) e o <code>&lt;script&gt;</code> que sai cru em <code>InventoryHtml</code>.</li>
+    <li><b>Cenário 2</b>: <code>Report.Inventory</code> com <code>Html</code> (escapado) e com <code>Csv</code>; depois o formato novo, Markdown, num arquivo, com <code>Report.Sales</code> já saindo nele.</li>
+    <li><b>Cenário 3</b>: a tabela de crescimento, de 2 × 2 (4 contra 4) até 12 × 5 (60 contra 17).</li>
+    <li><b>Cenário 4</b>: blocos selados como representação intermediária, renderizados em Markdown e em texto puro.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/structural/bridge</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const SALES = [["Sudeste", 1250000], ["Sul", 480000], ["Nordeste", 390000]];
+  const STOCK = [["FONE-01", "Fone Bluetooth", 5], ["CABO-02", "Cabo <script>alert(1)<\/script>", 50]];
+  const CLIENTS = [["Ana & Cia", "São Paulo", 12], ["Bruno, Ltda", "Recife", 3]];
+
+  // ---------- Implementadores (mesma lógica de bridge/after/Renderers.java) ----------
+  const escH = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const quote = s => (s.includes(",") || s.includes("\"")) ? "\"" + s.replace(/"/g, "\"\"") + "\"" : s;
+  const R = {
+    HTML: {
+      heading: (o, t) => o.push("<h1>" + escH(t) + "</h1>"),
+      paragraph: (o, t) => o.push("<p>" + escH(t) + "</p>"),
+      table: (o, h, rows) => {
+        o.push("<table><tr>"); h.forEach(x => o.push("<th>" + escH(x) + "</th>")); o.push("</tr>");
+        rows.forEach(r => { o.push("<tr>"); r.forEach(c => o.push("<td>" + escH(c) + "</td>")); o.push("</tr>"); });
+        o.push("</table>");
+      },
+    },
+    CSV: {
+      heading: (o, t) => o.push("# " + t + "\n"),
+      paragraph: (o, t) => o.push("# " + t + "\n"),
+      table: (o, h, rows) => { o.push(h.join(",") + "\n"); rows.forEach(r => o.push(r.map(quote).join(",") + "\n")); },
+    },
+    Markdown: {
+      heading: (o, t) => o.push("## " + t + "\n\n"),
+      paragraph: (o, t) => o.push(t + "\n\n"),
+      table: (o, h, rows) => {
+        o.push("| " + h.join(" | ") + " |\n|"); h.forEach(() => o.push("---|")); o.push("\n");
+        rows.forEach(r => o.push("| " + r.map(c => c.replace(/\|/g, "\\|")).join(" | ") + " |\n"));
+      },
+    },
+    "Texto puro": {   // como a função PLAIN do pacote modern, mas como implementador
+      heading: (o, t) => o.push(t.toUpperCase() + "\n"),
+      paragraph: (o, t) => o.push(t + "\n"),
+      table: (o, h, rows) => rows.forEach(r => o.push("  " + r.join("  ·  ") + "\n")),
+    },
+  };
+
+  // ---------- Abstrações (mesma lógica de bridge/after/Report.java) ----------
+  const REPORTS = {
+    Sales: r => { const o = []; r.heading(o, "Vendas por região");
+      r.table(o, ["região", "valor"], SALES.map(([g, c]) => [g, String(Math.trunc(c / 100))]));
+      r.paragraph(o, "Total: " + brl(SALES.reduce((a, s) => a + s[1], 0))); return o.join(""); },
+    Inventory: r => { const o = []; r.heading(o, "Estoque");
+      r.table(o, ["sku", "nome", "unidades"], STOCK.map(([s, n, u]) => [s, n, String(u)])); return o.join(""); },
+    Clientes: r => { const o = []; r.heading(o, "Clientes");
+      r.table(o, ["cliente", "cidade", "pedidos"], CLIENTS.map(([n, c, p]) => [n, c, String(p)]));
+      r.paragraph(o, CLIENTS.length + " clientes"); return o.join(""); },
+  };
+
+  // ---------- As quatro subclasses do pacote before (saída idêntica à do Java) ----------
+  const escB = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const BEFORE = {
+    "Sales|CSV": () => "regiao,valor\n" + SALES.map(([g, c]) => g + "," + Math.trunc(c / 100) + "\n").join(""),
+    "Sales|HTML": () => "<h1>Vendas</h1><table><tr><th>região</th><th>valor</th></tr>" + SALES.map(([g, c]) => "<tr><td>" + escB(g) + "</td><td>" + Math.trunc(c / 100) + "</td></tr>").join("") + "</table>",
+    "Inventory|CSV": () => "sku,nome,unidades\n" + STOCK.map(([s, n, u]) => s + "," + n + "," + u + "\n").join(""),
+    "Inventory|HTML": () => "<h1>Estoque</h1><table><tr><th>sku</th><th>nome</th><th>unidades</th></tr>" + STOCK.map(([s, n, u]) => "<tr><td>" + s + "</td><td>" + n + "</td><td>" + u + "</td></tr>").join("") + "</table>",
+  };
+  const BEFORE_CLASS = { "Sales|CSV": "SalesCsv", "Sales|HTML": "SalesHtml", "Inventory|CSV": "InventoryCsv", "Inventory|HTML": "InventoryHtml" };
+  const short = { HTML: "Html", CSV: "Csv", Markdown: "Markdown", "Texto puro": "Plain" };
+
+  const INIT = () => ({ reports: ["Sales", "Inventory"], formats: ["HTML", "CSV", "Markdown"], mode: "bridge", rep: "Inventory", fmt: "HTML" });
+  let st = INIT();
+
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { st.mode = b.dataset.mode; render(); }));
+  $("addReport").addEventListener("click", () => { if (!st.reports.includes("Clientes")) st.reports.push("Clientes"); st.rep = "Clientes"; render(); });
+  $("addFormat").addEventListener("click", () => { if (!st.formats.includes("Texto puro")) st.formats.push("Texto puro"); st.fmt = "Texto puro"; render(); });
+  $("reset").addEventListener("click", () => { const m = st.mode; st = INIT(); st.mode = m; render(); });
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function renderInherit(view) {
+    const g = el("div", "cgrid");
+    g.style.gridTemplateColumns = "minmax(70px, auto) repeat(" + st.formats.length + ", minmax(0, 1fr))";
+    g.append(el("span", "hd", ""));
+    st.formats.forEach(f => g.append(el("span", "hd", f)));
+    st.reports.forEach(r => {
+      g.append(el("span", "rh", r));
+      st.formats.forEach(f => {
+        const key = r + "|" + f;
+        const exists = key in BEFORE;
+        const b = el("button", "cell " + (key === "Inventory|HTML" ? "bug" : exists ? "exists" : "todo"));
+        b.type = "button";
+        b.append(document.createTextNode(exists ? BEFORE_CLASS[key] : r + short[f]));
+        b.append(el("small", null, key === "Inventory|HTML" ? "esqueceu o escape" : exists ? "existe em before/" : "a escrever"));
+        if (r === st.rep && f === st.fmt) b.classList.add("sel");
+        b.addEventListener("click", () => { st.rep = r; st.fmt = f; render(); });
+        g.append(b);
+      });
+    });
+    view.append(g);
+  }
+
+  function renderBridge(view) {
+    const w = el("div", "bridge");
+    const left = el("div", "col"), right = el("div", "col"), beam = el("div", "beam");
+    left.append(el("span", null, "Report (abstração)"));
+    right.append(el("span", null, "Renderer (implementador)"));
+    st.reports.forEach(r => {
+      const b = el("button", "pill-btn" + (r === "Clientes" ? " new" : ""), "Report." + r);
+      b.type = "button"; b.setAttribute("aria-pressed", String(r === st.rep));
+      b.addEventListener("click", () => { st.rep = r; render(); });
+      left.append(b);
+    });
+    st.formats.forEach(f => {
+      const b = el("button", "pill-btn" + (f === "Texto puro" ? " new" : ""), "Renderers." + short[f]);
+      b.type = "button"; b.setAttribute("aria-pressed", String(f === st.fmt));
+      b.addEventListener("click", () => { st.fmt = f; render(); });
+      right.append(b);
+    });
+    beam.append(el("i"));
+    w.append(left, beam, right);
+    view.append(w);
+  }
+
+  function render() {
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === st.mode)));
+    $("addReport").disabled = st.reports.includes("Clientes");
+    $("addFormat").disabled = st.formats.includes("Texto puro");
+    const m = st.reports.length, n = st.formats.length;
+    $("dims").textContent = m + " × " + n;
+    $("nInh").textContent = m * n;
+    $("nBr").textContent = m + n;
+    $("stInh").className = "stat" + (st.mode === "inherit" ? " bad" : "");
+    $("stBr").className = "stat" + (st.mode === "bridge" ? " ok" : "");
+    $("viewSub").textContent = st.mode === "inherit" ? m + " × " + n + " = " + (m * n) + " subclasses" : m + " + " + n + " = " + (m + n) + " classes";
+    const view = $("view"); view.replaceChildren();
+    if (st.mode === "inherit") renderInherit(view); else renderBridge(view);
+
+    const v = $("verdict"), out = $("out");
+    if (st.mode === "inherit") {
+      const key = st.rep + "|" + st.fmt;
+      $("pick").textContent = key in BEFORE ? "new Reports." + BEFORE_CLASS[key] + "().render()" : st.rep + short[st.fmt] + " (não existe)";
+      if (key in BEFORE) {
+        out.textContent = BEFORE[key]();
+        if (key === "Inventory|HTML") { v.className = "verdict bad"; v.textContent = "O <script> do nome do produto saiu cru: o escape estava em SalesHtml e não foi copiado. Numa página, isso executa."; }
+        else { v.className = "verdict"; v.textContent = "Uma das 4 classes do pacote before. A formatação está copiada dentro dela."; }
+      } else {
+        out.textContent = "// class " + st.rep + short[st.fmt] + " extends Report { ... }\n// ainda não existe: escreva mais uma subclasse,\n// copiando de novo a lógica de formatação de " + st.fmt + ".";
+        v.className = "verdict warn";
+        v.textContent = "Cada combinação nova é uma classe nova. Esta grade tem " + (m * n) + ", e só 4 existem no código.";
+      }
+    } else {
+      $("pick").textContent = "new Report." + st.rep + "(new Renderers." + short[st.fmt] + "()).render()";
+      out.textContent = REPORTS[st.rep](R[st.fmt]);
+      const extra = st.rep === "Clientes" || st.fmt === "Texto puro";
+      if (st.rep === "Inventory" && st.fmt === "HTML") { v.className = "verdict ok"; v.textContent = "Escapado: &lt;script&gt;. O esc() de Renderers.Html vale para qualquer relatório."; }
+      else if (extra) { v.className = "verdict ok"; v.textContent = (st.rep === "Clientes" ? "Relatório novo (hipotético, fora do Java): 1 classe, e já sai em todos os formatos." : "Formato novo (como a função PLAIN do pacote modern): 1 classe, e todos os relatórios já saem nele.") + " Nenhuma outra classe mudou."; }
+      else { v.className = "verdict"; v.textContent = "Mesma saída do cenário 2 da demo. Troque o formato à direita: o relatório não muda."; }
+    }
+  }
+  render();
+})();
+</script>
+</html>

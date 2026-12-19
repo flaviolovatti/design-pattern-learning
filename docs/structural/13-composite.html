@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Composite</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F3EE; --surface: #FFFFFF; --fg: #221C14; --muted: #6E6355; --line: #E2DACD;
+  --accent: #B87400; --accent-soft: #F8ECD6;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EFE9DF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+    --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+  --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style><style>
+/* Específico do 13: árvore do carrinho, painéis de totais. */
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+select, input[type="text"] { font: 0.88rem var(--font-body); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); max-width: 100%; }
+select:focus-visible, input[type="text"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tree { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; display: flex; flex-direction: column; gap: 2px; }
+.tree ul { list-style: none; margin: 2px 0 0 0; padding: 0 0 0 18px; border-left: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; }
+.node { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; text-align: left; padding: 5px 8px; border-radius: 6px; border: 1px solid transparent; background: transparent; font: inherit; color: var(--fg); cursor: pointer; }
+.node:hover { border-color: var(--line); }
+.node[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.node .nm { font-weight: 500; overflow-wrap: anywhere; }
+.node .kitnm { font-family: var(--font-display); font-weight: 700; }
+.node .v { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.node .lv { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); }
+.node.ignored .nm, .node.ignored .kitnm { text-decoration: line-through; text-decoration-color: var(--bad); }
+.node .ign { font-family: var(--font-mono); font-size: 0.68rem; color: var(--bad); background: var(--bad-soft); padding: 0 6px; border-radius: 999px; }
+.tot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .tot { grid-template-columns: minmax(0, 1fr); } }
+.totcard { border-radius: 10px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.totcard.bad { background: var(--bad-soft); }
+.totcard.ok { background: var(--ok-soft); }
+.totcard span { font-size: 0.75rem; color: var(--muted); }
+.totcard strong { font-family: var(--font-mono); font-size: 1.15rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.totcard small { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.msg { font-size: 0.86rem; padding: 8px 12px; border-radius: 8px; background: var(--bg); min-height: 2.4em; overflow-wrap: anywhere; }
+.msg.bad { background: var(--bad-soft); color: var(--bad); font-family: var(--font-mono); font-size: 0.8rem; }
+.msg.ok { background: var(--ok-soft); color: var(--ok); }
+.kv2 { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.kv2 b { color: var(--fg); font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="11-adapter.html">11 Adapter</a>
+    <a href="12-proxy.html">12 Proxy</a>
+    <a href="13-composite.html" aria-current="page">13 Composite</a>
+    <a href="14-facade.html">14 Facade</a>
+    <a href="15-bridge.html">15 Bridge</a>
+    <a href="16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">13 · Estrutural · GoF</span>
+  <h1>Composite</h1>
+  <p class="lede">Objetos montados em árvore, em que a parte e o todo respondem às mesmas perguntas.
+    Quem pergunta o preço não precisa saber se está falando com um produto ou com um kit que contém
+    outros kits. O exemplo é um carrinho com kits aninhados: o "Kit Home Office" traz um monitor e o "Kit Periféricos",
+    que por sua vez traz teclado e mouse.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte a árvore e compare os dois cálculos</h2>
+  <p class="hint">O carrinho começa igual ao da demo. Selecione um nó, adicione produtos ou kits dentro de um kit, mova e remova.
+    O painel da direita calcula o total do jeito "antes" (<code>instanceof</code> até o segundo nível) e do jeito "depois" (recursão).
+    Os itens que o "antes" ignora aparecem riscados na árvore.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Adicionar no kit selecionado</span>
+        <div class="ctl-row">
+          <select id="cat" aria-label="Produto do catálogo"></select>
+          <button type="button" id="addProd">+ produto</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Novo kit dentro do selecionado</span>
+        <div class="ctl-row">
+          <input type="text" id="kitName" value="Kit Streaming" aria-label="Nome do kit" size="14">
+          <select id="kitDisc" aria-label="Desconto do kit">
+            <option value="0">sem desconto</option><option value="0.05">−5%</option><option value="0.1" selected>−10%</option><option value="0.15">−15%</option><option value="0.2">−20%</option>
+          </select>
+          <button type="button" id="addKit">+ kit</button>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Mover o selecionado para</span>
+        <div class="ctl-row">
+          <select id="target" aria-label="Kit de destino"></select>
+          <button type="button" id="move">mover</button>
+          <button type="button" id="remove">remover</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Atalhos</span>
+        <div class="seg">
+          <button type="button" id="cycle">tentar um ciclo</button>
+          <button type="button" id="reset" class="solid">carrinho da demo</button>
+        </div>
+      </div>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="board">
+      <div class="card">
+        <h3>Carrinho <span id="sel"></span></h3>
+        <ul class="tree" id="tree"></ul>
+      </div>
+      <div class="card">
+        <h3>Totais <span>mesma árvore, dois códigos</span></h3>
+        <div class="tot">
+          <div class="totcard" id="tb"><span>antes: instanceof (2 níveis)</span><strong id="tbc"></strong><small id="tbk"></small></div>
+          <div class="totcard ok" id="ta"><span>depois: recursão (Composite)</span><strong id="tac"></strong><small id="tak"></small></div>
+        </div>
+        <p class="hint" id="diff"></p>
+        <h3>Operações do <code>modern</code> <span>funções sobre a árvore selada</span></h3>
+        <div class="kv2">
+          <div>profundidade: <b id="depth"></b></div>
+          <div>imposto por NCM: <b id="tax"></b></div>
+          <div>folhas para a expedição: <b id="leaves"></b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: instanceof em cada nível da árvore</h2>
+  <p>Produto e kit não têm nada em comum, então o carrinho pergunta "você é o quê?" a cada linha. O cálculo conhece a profundidade da árvore:
+    produto solto e produto dentro de kit. Kit dentro de kit não estava previsto e cai no vazio, sem erro.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">composite/before/Cart.java</span>
+<pre><span class="k">public long</span> totalCents() {
+  <span class="k">long</span> total = 0;
+  <span class="k">for</span> (Object line : lines) {
+    <span class="k">if</span> (line <span class="k">instanceof</span> Product p) {
+      total += p.cents();
+    } <span class="k">else if</span> (line <span class="k">instanceof</span> Kit k) {
+      <span class="k">long</span> kitTotal = 0;
+      <span class="k">for</span> (Object inner : k.contents) {
+        <span class="k">if</span> (inner <span class="k">instanceof</span> Product p) kitTotal += p.cents();
+<span class="bad">        <span class="c">// Kit dentro de Kit: ninguém escreveu o terceiro nível</span></span>
+      }
+      total += Math.round(kitTotal * (1 - k.discount));
+    }
+  }
+  <span class="k">return</span> total;
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1 da demo</span>
+<pre>Carrinho: Kit Home Office (Monitor + Kit Periféricos) + Cabo HDMI
+Total calculado: R$ 1.464,81   Peso: 6,6 kg
+Total correto:   R$ 1.789,53   Peso: 7,7 kg
+<span class="bad">💥 Teclado e mouse saíram de graça: o terceiro nível não estava no instanceof.</span></pre>
+      <p class="hint">E <code>totalKg()</code> repete a mesma escada, com o mesmo buraco. Cada pergunta nova sobre o carrinho (unidades, impostos, frete) copia a escada outra vez.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>O código conhece a forma da árvore</h3><p>Dois níveis de <code>instanceof</code> suportam dois níveis de árvore. O marketing cria um kit com três níveis e o cálculo erra calado.</p></div>
+    <div class="note bad"><h3><code>List&lt;Object&gt;</code></h3><p>O kit guarda "qualquer coisa". O compilador não sabe que ali só pode haver produto ou kit, então não ajuda em nada.</p></div>
+    <div class="note bad"><h3>Toda pergunta repete a escada</h3><p>Preço, peso, unidades: o mesmo <code>if/else if</code> em cada método. Basta um deles esquecer um caso.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Componente, folha e composto</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Product e Bundle implementam CartItem; Bundle contém zero ou mais CartItem</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M1 5 L8 1 L15 5 L8 9 Z" class="mk-hollow"/></marker>
+        </defs>
+        <rect x="20" y="50" width="160" height="70" rx="8" class="box"/>
+        <text x="100" y="72" text-anchor="middle" class="t-stereo">cliente</text>
+        <text x="100" y="92" text-anchor="middle" class="t-title">Checkout / tela</text>
+        <text x="100" y="110" text-anchor="middle" class="t-small">só conhece CartItem</text>
+        <path d="M180 85 H298" class="edge" marker-end="url(#arr)"/>
+        <rect x="300" y="20" width="250" height="150" rx="8" class="box-accent"/>
+        <text x="425" y="42" text-anchor="middle" class="t-stereo">«interface» componente</text>
+        <text x="425" y="60" text-anchor="middle" class="t-title">CartItem</text>
+        <line x1="300" y1="70" x2="550" y2="70" class="divider"/>
+        <text x="312" y="90" class="t-mono">+ name(): String</text>
+        <text x="312" y="108" class="t-mono">+ cents(): long</text>
+        <text x="312" y="126" class="t-mono">+ kg(): double</text>
+        <text x="312" y="144" class="t-mono">+ units(): int</text>
+        <text x="312" y="162" class="t-mono">+ render(out, indent)</text>
+        <rect x="120" y="250" width="250" height="100" rx="8" class="box"/>
+        <text x="245" y="272" text-anchor="middle" class="t-stereo">folha (record)</text>
+        <text x="245" y="290" text-anchor="middle" class="t-title">Product</text>
+        <line x1="120" y1="300" x2="370" y2="300" class="divider"/>
+        <text x="132" y="320" class="t-mono">name, cents, kg</text>
+        <text x="132" y="338" class="t-mono">units() = 1</text>
+        <rect x="480" y="230" width="300" height="130" rx="8" class="box"/>
+        <text x="630" y="252" text-anchor="middle" class="t-stereo">composto</text>
+        <text x="630" y="270" text-anchor="middle" class="t-title">Bundle</text>
+        <line x1="480" y1="280" x2="780" y2="280" class="divider"/>
+        <text x="492" y="300" class="t-mono">- children: List&lt;CartItem&gt;</text>
+        <text x="492" y="318" class="t-mono">+ add(item)  <tspan class="t-small">só aqui (segurança)</tspan></text>
+        <text x="492" y="336" class="t-mono">+ cents() = round(Σ filhos × (1 − d))</text>
+        <text x="492" y="354" class="t-mono">+ kg() = Σ filhos</text>
+        <path d="M245 250 V210 H630 V230" class="edge"/>
+        <path d="M425 210 V172" class="edge" marker-end="url(#tri)"/>
+        <path d="M780 300 H840 V95 H552" class="edge" marker-start="url(#dia)" marker-end="url(#arr)"/>
+        <text x="848" y="200" class="t-small">0..*</text>
+        <text x="600" y="88" class="t-small">filhos são CartItem:</text>
+        <text x="600" y="104" class="t-small">folhas ou outros kits</text>
+      </svg>
+    </div>
+    <figcaption>O ponto central está na seta da direita: o composto guarda filhos do tipo da <b>interface</b>, não do tipo folha. É isso que permite kit dentro de kit em qualquer profundidade, sem que ninguém escreva um nível a mais.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Uma chamada a cents() desce a árvore e volta somando</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Árvore de chamadas de cents(): o carrinho pergunta a cada filho; os kits aplicam o desconto ao subtotal</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="340" y="16" width="220" height="50" rx="8" class="box-accent"/>
+        <text x="450" y="38" text-anchor="middle" class="t-title">Carrinho.cents()</text>
+        <text x="450" y="56" text-anchor="middle" class="t-mono">174.963 + 3.990 = 178.953</text>
+        <rect x="140" y="110" width="280" height="50" rx="8" class="box"/>
+        <text x="280" y="132" text-anchor="middle" class="t-title">Kit Home Office.cents() −5%</text>
+        <text x="280" y="150" text-anchor="middle" class="t-mono">round((149.990 + 34.182) × 0,95) = 174.963</text>
+        <rect x="600" y="110" width="200" height="50" rx="8" class="box-soft"/>
+        <text x="700" y="132" text-anchor="middle" class="t-title">Cabo HDMI</text>
+        <text x="700" y="150" text-anchor="middle" class="t-mono">3.990</text>
+        <rect x="30" y="200" width="170" height="50" rx="8" class="box-soft"/>
+        <text x="115" y="222" text-anchor="middle" class="t-title">Monitor 27"</text>
+        <text x="115" y="240" text-anchor="middle" class="t-mono">149.990</text>
+        <rect x="250" y="200" width="300" height="50" rx="8" class="box"/>
+        <text x="400" y="222" text-anchor="middle" class="t-title">Kit Periféricos.cents() −10%</text>
+        <text x="400" y="240" text-anchor="middle" class="t-mono">round((24.990 + 12.990) × 0,90) = 34.182</text>
+        <rect x="250" y="285" width="140" height="44" rx="8" class="box-soft"/>
+        <text x="320" y="304" text-anchor="middle" class="t-title">Teclado</text>
+        <text x="320" y="321" text-anchor="middle" class="t-mono">24.990</text>
+        <rect x="410" y="285" width="140" height="44" rx="8" class="box-soft"/>
+        <text x="480" y="304" text-anchor="middle" class="t-title">Mouse</text>
+        <text x="480" y="321" text-anchor="middle" class="t-mono">12.990</text>
+        <path d="M410 66 L300 108" class="edge" marker-end="url(#a2)"/>
+        <path d="M490 66 L680 108" class="edge" marker-end="url(#a2)"/>
+        <path d="M220 160 L130 198" class="edge" marker-end="url(#a2)"/>
+        <path d="M330 160 L390 198" class="edge" marker-end="url(#a2)"/>
+        <path d="M370 250 L330 283" class="edge" marker-end="url(#a2)"/>
+        <path d="M430 250 L470 283" class="edge" marker-end="url(#a2)"/>
+        <text x="610" y="220" class="t-small">Cada seta é uma chamada a cents().</text>
+        <text x="610" y="238" class="t-small">Folha devolve o próprio preço;</text>
+        <text x="610" y="256" class="t-small">kit soma os filhos, aplica o seu</text>
+        <text x="610" y="274" class="t-small">desconto e devolve para cima.</text>
+        <text x="610" y="302" class="t-accent">EM CENTAVOS · Math.round POR KIT</text>
+      </svg>
+    </div>
+    <figcaption>O desconto do kit vale para toda a subárvore dele: o teclado leva os 10% do Kit Periféricos e depois os 5% do Kit Home Office. O arredondamento acontece uma vez por kit, como no Java, e é por isso que o simulador e a demo chegam aos mesmos R$ 1.789,53.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Produto e kit respondem às mesmas perguntas</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">composite/after/CartItem.java e Product.java</span>
+<pre><span class="k">public interface</span> CartItem {
+  String name();
+  <span class="k">long</span> cents();
+  <span class="k">double</span> kg();
+  <span class="k">int</span> units();
+  <span class="k">void</span> render(StringBuilder out, String indent);
+}
+
+<span class="c">// a folha</span>
+<span class="k">public record</span> Product(String name, <span class="k">long</span> cents, <span class="k">double</span> kg)
+    <span class="k">implements</span> CartItem {
+  <span class="k">public int</span> units() { <span class="k">return</span> 1; }
+  ...
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">composite/after/Bundle.java</span>
+<pre><span class="k">public</span> Bundle add(CartItem item) {
+<span class="hl">  <span class="k">if</span> (item == <span class="k">this</span> || (item <span class="k">instanceof</span> Bundle b && b.contains(<span class="k">this</span>))) {</span>
+    <span class="k">throw new</span> IllegalArgumentException(
+        "ciclo: " + item.name() + " já contém " + name);
+  }
+  children.add(item);
+  <span class="k">return this</span>;
+}
+
+<span class="k">public long</span> cents() {
+  <span class="k">long</span> sum = 0;
+<span class="hl">  <span class="k">for</span> (CartItem c : children) sum += c.cents();  <span class="c">// folha ou kit: tanto faz</span></span>
+  <span class="k">return</span> Math.round(sum * (1 - discount));
+}</pre>
+    </div>
+  </div>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2: render() recursivo</span>
+<pre>▾ Carrinho  R$ 1.789,53
+    ▾ Kit Home Office (-5%)  R$ 1.749,63
+        • Monitor 27"  R$ 1.499,90
+        ▾ Kit Periféricos (-10%)  R$ 341,82
+            • Teclado  R$ 249,90
+            • Mouse  R$ 129,90
+    • Cabo HDMI  R$ 39,90
+Total: R$ 1.789,53   Peso: 7,7 kg   Unidades: 4</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3: o invariante do composto</span>
+<pre>Kit A.add(Kit B), sendo que B já contém A:
+  ✗ ciclo: Kit B já contém Kit A
+Sem essa checagem, cents() entraria em recursão
+infinita: StackOverflowError no checkout.
+Kit A.add(Kit A): ✗ ciclo: Kit A já contém Kit A</pre>
+    </div>
+  </div>
+  <p>O carrinho inteiro também é um <code>Bundle</code> (sem desconto). O checkout chama <code>cart.cents()</code> e não sabe que existe árvore.
+    Uma folha, um kit e o carrinho cabem no mesmo <code>for</code> com as mesmas três chamadas, que é o que o cenário 2 mostra na tabela "uniformidade".</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Árvore selada, operações como funções</h2>
+  <p>No <code>after</code>, cada pergunta nova (imposto, frete, expedição) é um método novo na interface e em todas as classes.
+    O pacote <code>modern</code> inverte: os nós viram records selados e fixos, e cada operação é uma função recursiva com <code>switch</code>, fora deles.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">composite/modern/Item.java</span>
+<pre><span class="k">public sealed interface</span> Item {
+  <span class="k">record</span> Sku(String name, <span class="k">long</span> cents, <span class="k">double</span> kg, String ncm)
+      <span class="k">implements</span> Item { }
+  <span class="k">record</span> Bundle(String name, <span class="k">double</span> discount, List&lt;Item&gt; children)
+      <span class="k">implements</span> Item {
+<span class="hl">    <span class="k">public</span> Bundle { children = List.copyOf(children); }</span>
+  }
+
+  <span class="k">static long</span> cents(Item item) {
+    <span class="k">return switch</span> (item) {
+      <span class="k">case</span> Sku s    -> s.cents();
+      <span class="k">case</span> Bundle b -> Math.round(b.children().stream()
+          .mapToLong(Item::cents).sum() * (1 - b.discount()));
+    };
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">operações novas sem tocar nos records</span>
+<pre><span class="k">static</span> Stream&lt;Sku&gt; leaves(Item item) {
+  <span class="k">return switch</span> (item) {
+    <span class="k">case</span> Sku s    -> Stream.of(s);
+    <span class="k">case</span> Bundle b -> b.children().stream().flatMap(Item::leaves);
+  };
+}
+
+<span class="k">static long</span> taxCents(Item item) {
+  <span class="k">return</span> leaves(item).mapToLong(s -> Math.round(
+      s.cents() * (s.ncm().startsWith("8471") ? 0.15 : 0.10))).sum();
+}</pre>
+<pre>Total:        R$ 1.789,53 (igual ao do cenário 2)
+Profundidade: 4 níveis
+Folhas para a expedição: [Monitor 27", Teclado, Mouse, Cabo HDMI]
+Imposto (operação nova, nenhum record alterado): R$ 210,96</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Versão</th><th>Operação nova (imposto)</th><th>Tipo de nó novo (serviço, assinatura)</th><th>Ciclos</th></tr></thead>
+      <tbody>
+        <tr><td>after (classes)</td><td>Um método na interface e em cada classe.</td><td>Uma classe nova; nenhum código existente muda.</td><td>Checagem em <code>add()</code>, em runtime.</td></tr>
+        <tr class="us"><td>modern (sealed)</td><td>Uma função; nenhum record muda.</td><td>Um record novo e cada <code>switch</code> quebra a compilação até tratar. "Difícil", mas guiado pelo compilador.</td><td>Impossíveis: um kit imutável só recebe filhos já prontos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">É o mesmo trade-off do Visitor (o problema da expressão): ou é fácil adicionar operações, ou é fácil adicionar tipos. Com <code>sealed</code>, o Java dá o primeiro sem o boilerplate do Visitor.</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Decisões que todo composto precisa tomar</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Transparência × segurança</h3><p>Onde mora <code>add()</code>? Na interface (transparência), o cliente trata tudo igual, mas a folha precisa lançar <code>UnsupportedOperationException</code>. Só no composto (segurança, a escolha deste exemplo), o compilador impede <code>produto.add()</code>, e quem monta a árvore precisa saber que tem um <code>Bundle</code>.</p></div>
+    <div class="note warn"><h3>Invariantes da árvore</h3><p>Ciclos, profundidade máxima, "um item não pode estar em dois kits". O composto é o único lugar que vê a árvore toda na hora da mudança: é ali que as regras moram.</p></div>
+    <div class="note warn"><h3>Referência para o pai</h3><p>Útil para subir na árvore ("em qual kit este item está?"), mas cria duas fontes de verdade que precisam mudar juntas a cada <code>add</code>/<code>remove</code>. Só adicione se uma operação real precisar.</p></div>
+    <div class="note warn"><h3>Agregados caros</h3><p>Recalcular <code>cents()</code> a cada chamada é O(n). Em árvores grandes (milhares de nós, chamadas frequentes), guarde o subtotal no kit e invalide para cima quando um filho mudar. Volta o problema da referência ao pai.</p></div>
+    <div class="note bad"><h3>Forçar o pattern</h3><p>Se a hierarquia tem sempre dois níveis fixos (pedido → itens), uma lista simples basta. Composite paga a conta quando a profundidade é arbitrária e definida pelos dados.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Aparece um <code>instanceof</code> perguntando "é folha ou é grupo?", ou um laço aninhado que só cobre N níveis.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Composite e os outros patterns de composição recursiva</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Filhos</th><th>Intenção</th><th>Relação com Composite</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Composite</td><td>Muitos, do tipo da interface</td><td>Agregar: o todo responde somando as partes.</td><td>—</td></tr>
+        <tr><td><a href="03-decorator.html">Decorator</a></td><td>Exatamente um</td><td>Acrescentar comportamento a um objeto.</td><td>Mesma estrutura recursiva (implementa a interface e guarda filhos do mesmo tipo). Um decorador é um "composto de um filho só" que muda o resultado em vez de agregá-lo.</td></tr>
+        <tr><td>Visitor</td><td>—</td><td>Separar operações da estrutura.</td><td>Percorre um composto aplicando uma operação por tipo de nó. Em Java moderno, <code>sealed</code> + <code>switch</code> faz o mesmo papel.</td></tr>
+        <tr><td>Iterator</td><td>—</td><td>Percorrer sem expor a estrutura.</td><td>Achatar a árvore numa sequência (<code>leaves()</code>, <code>Files.walk</code>), em profundidade ou em largura.</td></tr>
+        <tr><td><a href="../behavioral/04-command.html">Command</a> (macro)</td><td>Muitos comandos</td><td>Agrupar ações.</td><td>O <code>MacroCommand</code> do 04 é um Composite de comandos: <code>execute()</code> em ordem, <code>undo()</code> na ordem inversa.</td></tr>
+        <tr><td>Flyweight</td><td>—</td><td>Compartilhar estado repetido.</td><td>Folhas iguais em árvores grandes (os caracteres de um documento) costumam ser flyweights.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Árvores que tratam parte e todo do mesmo jeito</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Componente</th><th>Composto</th></tr></thead>
+      <tbody>
+        <tr><td>AWT / Swing</td><td><code>java.awt.Component</code>, <code>JComponent</code></td><td><code>Container</code>: um painel contém botões e outros painéis; <code>paint()</code> e <code>getPreferredSize()</code> descem a árvore.</td></tr>
+        <tr><td>JavaFX</td><td><code>Node</code></td><td><code>Parent</code> / <code>Group</code> no scene graph: transformações e eventos se propagam aos filhos.</td></tr>
+        <tr><td>Navegador</td><td><code>Node</code> do DOM</td><td><code>Element</code> com <code>childNodes</code>; <code>textContent</code> concatena a subárvore inteira.</td></tr>
+        <tr><td>Arquivos</td><td><code>Path</code></td><td>Diretórios; <code>Files.walk</code> e <code>Files.walkFileTree</code> percorrem, <code>du</code> soma tamanhos recursivamente.</td></tr>
+        <tr><td>Compiladores</td><td>Nó da AST</td><td>Expressão binária, bloco, classe: avaliar ou checar tipo é recursão sobre o composto.</td></tr>
+        <tr><td>Negócio</td><td>Item, pessoa, peça</td><td>Kits e combos, organogramas (custo de uma área = soma das subáreas), BOM (lista de materiais de uma peça montada).</td></tr>
+        <tr><td>JUnit 5</td><td><code>TestIdentifier</code></td><td>Contêineres no <code>TestPlan</code>: classe contém métodos, <code>@Nested</code> contém classes.</td></tr>
+        <tr><td>Spring</td><td><code>Filter</code>, <code>CacheManager</code></td><td><code>CompositeFilter</code> (Spring Web), <code>CompositeCacheManager</code>: vários tratados como um.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Onde você coloca add() e remove(): na interface ou só no composto?</summary><p>É a escolha transparência × segurança do próprio GoF. Na interface, o cliente nunca precisa saber se tem folha ou composto, mas a folha lança exceção em runtime. Só no composto, o erro vira de compilação, e quem monta a árvore (normalmente um builder ou um parser) é que conhece os tipos concretos. Em Java, prefiro segurança: quem monta a árvore é pouco código; quem consulta é muito.</p></details>
+    <details><summary>Como evitar ciclos?</summary><p>Checando no <code>add()</code> se o item novo já contém o destino (busca na subárvore, O(tamanho)), como o <code>Bundle.add</code> deste exemplo. Ou tornando a árvore imutável: se um nó só recebe filhos já construídos, ele nunca pode ser filho de um descendente, porque o descendente ainda não existia quando ele foi criado. É o que a versão com records faz.</p></details>
+    <details><summary>Composite e Decorator têm a mesma estrutura. Qual a diferença?</summary><p>Os dois implementam a interface e guardam filhos do mesmo tipo. O decorador tem um filho e altera o resultado dele (log, cache, desconto). O composto tem vários e agrega (soma, concatena, desenha todos). Dá até para combinar: um <code>GiftWrap</code> decorando um <code>Bundle</code> acrescenta R$ 10 à árvore inteira.</p></details>
+    <details><summary>E se a árvore tiver um milhão de nós?</summary><p>Recursão ingênua tem dois riscos: custo O(n) a cada pergunta e estouro de pilha em árvores muito profundas. Para o custo, cache do agregado no composto com invalidação ao subir (exige referência ao pai). Para a profundidade, percorrer com pilha explícita em vez de recursão, ou usar <code>Files.walkFileTree</code>, que já é iterativo.</p></details>
+    <details><summary>Como você adicionaria imposto sem mexer em todas as classes?</summary><p>Com um Visitor, ou, em Java 21, com uma interface selada e uma função com <code>switch</code> sobre os tipos de nó, como <code>Item.taxCents</code>. A operação fica num lugar só. O custo aparece quando entra um tipo de nó novo, mas o compilador aponta todos os <code>switch</code> que precisam tratá-lo.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=composite</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o carrinho com <code>instanceof</code> calcula R$ 1.464,81 e 6,6 kg, quando o certo é R$ 1.789,53 e 7,7 kg. Teclado e mouse saem de graça.</li>
+    <li><b>Cenário 2</b>: a mesma árvore com <code>CartItem</code>, <code>Product</code> e <code>Bundle</code>; o <code>render()</code> recursivo e a tabela de uniformidade (folha, kit e carrinho no mesmo <code>for</code>).</li>
+    <li><b>Cenário 3</b>: o composto protegendo o invariante: <code>add()</code> recusa ciclos indiretos e o kit dentro de si mesmo.</li>
+    <li><b>Cenário 4</b>: a árvore com records selados; total, profundidade, folhas para a expedição e imposto por NCM como funções.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/structural/composite</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const CATALOG = [
+    { name: "Teclado", cents: 24990, kg: 0.9, ncm: "8471" },
+    { name: "Mouse", cents: 12990, kg: 0.2, ncm: "8471" },
+    { name: "Monitor 27\"", cents: 149990, kg: 6.5, ncm: "8528" },
+    { name: "Cabo HDMI", cents: 3990, kg: 0.1, ncm: "8544" },
+    { name: "Webcam", cents: 29990, kg: 0.3, ncm: "8525" },
+    { name: "Headset", cents: 34990, kg: 0.4, ncm: "8518" },
+    { name: "Hub USB-C", cents: 15990, kg: 0.15, ncm: "8471" },
+  ];
+  const $ = id => document.getElementById(id);
+  let nextId = 1, root, selected;
+
+  const sku = name => { const c = CATALOG.find(x => x.name === name); return { id: nextId++, kind: "sku", name: c.name, cents: c.cents, kg: c.kg, ncm: c.ncm }; };
+  const kit = (name, d, children) => ({ id: nextId++, kind: "kit", name, d, children: children || [] });
+
+  function demoCart() {
+    const perif = kit("Kit Periféricos", 0.10, [sku("Teclado"), sku("Mouse")]);
+    const home = kit("Kit Home Office", 0.05, [sku("Monitor 27\""), perif]);
+    return kit("Carrinho", 0, [home, sku("Cabo HDMI")]);
+  }
+
+  // ---------- "depois": recursão, igual a Bundle.cents() ----------
+  const cents = n => n.kind === "sku" ? n.cents : Math.round(n.children.reduce((s, c) => s + cents(c), 0) * (1 - n.d));
+  const kg = n => n.kind === "sku" ? n.kg : n.children.reduce((s, c) => s + kg(c), 0);
+  const units = n => n.kind === "sku" ? 1 : n.children.reduce((s, c) => s + units(c), 0);
+  const depth = n => n.kind === "sku" ? 1 : 1 + n.children.reduce((m, c) => Math.max(m, depth(c)), 0);
+  const leaves = n => n.kind === "sku" ? [n] : n.children.flatMap(leaves);
+  const tax = n => leaves(n).reduce((s, l) => s + Math.round(l.cents * (l.ncm.startsWith("8471") ? 0.15 : 0.10)), 0);
+
+  // ---------- "antes": Cart.totalCents() com instanceof até o 2º nível ----------
+  function before(r) {
+    let total = 0, weight = 0;
+    const counted = new Set();
+    for (const line of r.children) {
+      if (line.kind === "sku") { total += line.cents; weight += line.kg; counted.add(line.id); }
+      else {
+        counted.add(line.id);
+        let kitTotal = 0;
+        for (const inner of line.children) {
+          if (inner.kind === "sku") { kitTotal += inner.cents; weight += inner.kg; counted.add(inner.id); }
+        }
+        total += Math.round(kitTotal * (1 - line.d));
+      }
+    }
+    return { total, weight, counted };
+  }
+
+  const brl = c => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fkg = x => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + " kg";
+  const contains = (k, target) => k.kind === "kit" && k.children.some(c => c === target || contains(c, target));
+  function parentOf(target, n = root) {
+    if (n.kind !== "kit") return null;
+    for (const c of n.children) { if (c === target) return n; const p = parentOf(target, c); if (p) return p; }
+    return null;
+  }
+  function levelOf(target, n = root, lv = 0) {
+    if (n === target) return lv;
+    if (n.kind !== "kit") return -1;
+    for (const c of n.children) { const r = levelOf(target, c, lv + 1); if (r >= 0) return r; }
+    return -1;
+  }
+  const allKits = (n = root, lv = 0, out = []) => { if (n.kind === "kit") { out.push({ n, lv }); n.children.forEach(c => allKits(c, lv + 1, out)); } return out; };
+
+  function say(text, cls) { const m = $("msg"); m.className = "msg" + (cls ? " " + cls : ""); m.textContent = text; }
+
+  function renderTree(counted) {
+    const build = (n, lv) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "node" + (lv > 0 && !counted.has(n.id) ? " ignored" : "");
+      b.setAttribute("aria-pressed", String(n === selected));
+      const nm = document.createElement("span");
+      nm.className = n.kind === "kit" ? "kitnm" : "nm";
+      nm.textContent = (n.kind === "kit" ? "▾ " : "• ") + n.name + (n.kind === "kit" && n.d > 0 ? " (−" + Math.round(n.d * 100) + "%)" : "");
+      const v = document.createElement("span"); v.className = "v"; v.textContent = brl(cents(n));
+      const l = document.createElement("span"); l.className = "lv"; l.textContent = lv === 0 ? "raiz" : "nível " + lv;
+      b.append(nm, v, l);
+      if (lv > 0 && !counted.has(n.id)) { const ig = document.createElement("span"); ig.className = "ign"; ig.textContent = "antes ignora"; b.append(ig); }
+      b.addEventListener("click", () => { selected = n; render(); });
+      li.append(b);
+      if (n.kind === "kit" && n.children.length) {
+        const ul = document.createElement("ul");
+        n.children.forEach(c => ul.append(build(c, lv + 1)));
+        li.append(ul);
+      }
+      return li;
+    };
+    $("tree").replaceChildren(build(root, 0));
+  }
+
+  function render() {
+    const b = before(root);
+    renderTree(b.counted);
+    const a = cents(root);
+    $("tbc").textContent = brl(b.total);
+    $("tbk").textContent = fkg(b.weight);
+    $("tac").textContent = brl(a);
+    $("tak").textContent = fkg(kg(root)) + " · " + units(root) + " un.";
+    $("tb").className = "totcard" + (b.total !== a ? " bad" : "");
+    const ignored = leaves(root).filter(l => !b.counted.has(l.id));
+    $("diff").textContent = b.total !== a
+      ? "Diferença: " + brl(a - b.total) + " que o \"antes\" não cobra. Itens ignorados: " + ignored.map(l => l.name).join(", ") + "."
+      : "Os dois códigos concordam: nenhum produto passa do segundo nível da árvore.";
+    $("depth").textContent = depth(root) + " níveis";
+    $("tax").textContent = brl(tax(root));
+    $("leaves").textContent = leaves(root).map(l => l.name).join(", ") || "—";
+    $("sel").textContent = "selecionado: " + selected.name;
+    $("addProd").disabled = false;
+    $("addKit").disabled = false;
+    $("move").disabled = selected === root;
+    $("remove").disabled = selected === root;
+    const t = $("target"), prev = t.value;
+    t.replaceChildren();
+    allKits().forEach(({ n, lv }) => { const o = document.createElement("option"); o.value = n.id; o.textContent = " ".repeat(lv * 2) + n.name; t.append(o); });
+    if ([...t.options].some(o => o.value === prev)) t.value = prev;
+  }
+
+  const findById = (id, n = root) => { if (n.id === id) return n; if (n.kind !== "kit") return null; for (const c of n.children) { const r = findById(id, c); if (r) return r; } return null; };
+
+  function addInto(item) {
+    if (selected.kind !== "kit") { say("Product não tem add(): é folha. A escolha de segurança deixa add() só no Bundle; selecione um kit.", "bad"); return false; }
+    selected.children.push(item);
+    const lv = levelOf(item);
+    say(item.name + " entrou em " + selected.name + " (nível " + lv + "). Nenhuma linha de código a mais: a recursão cobre qualquer profundidade." + (lv >= 3 || (lv === 2 && item.kind === "kit") ? " O \"antes\" não enxerga este nível." : ""), "ok");
+    return true;
+  }
+
+  function move(item, target) {
+    if (item === root) return;
+    if (target === item || (item.kind === "kit" && contains(item, target))) {
+      say("IllegalArgumentException: ciclo: " + item.name + " já contém " + target.name, "bad");
+      return;
+    }
+    const p = parentOf(item);
+    if (p === target) { say(item.name + " já está em " + target.name + ".", ""); return; }
+    p.children.splice(p.children.indexOf(item), 1);
+    target.children.push(item);
+    say(item.name + " movido para " + target.name + " (nível " + levelOf(item) + ").", "ok");
+  }
+
+  CATALOG.forEach(c => { const o = document.createElement("option"); o.value = c.name; o.textContent = c.name + " — " + brl(c.cents) + " · NCM " + c.ncm; $("cat").append(o); });
+
+  $("addProd").addEventListener("click", () => { addInto(sku($("cat").value)); render(); });
+  $("addKit").addEventListener("click", () => {
+    const name = $("kitName").value.trim() || "Kit sem nome";
+    const k = kit(name, +$("kitDisc").value);
+    if (addInto(k)) selected = k;
+    render();
+  });
+  $("move").addEventListener("click", () => { const t = findById(+$("target").value); if (t) move(selected, t); render(); });
+  $("remove").addEventListener("click", () => {
+    if (selected === root) return;
+    const p = parentOf(selected);
+    p.children.splice(p.children.indexOf(selected), 1);
+    say(selected.name + " removido de " + p.name + ".", "");
+    selected = p;
+    render();
+  });
+  $("cycle").addEventListener("click", () => {
+    const kits = allKits().map(x => x.n).filter(k => k !== root);
+    const outer = kits.find(k => kits.some(o => o !== k && contains(k, o)));
+    if (!outer) { say("Não há kit dentro de kit agora. Volte ao carrinho da demo para tentar o ciclo.", ""); render(); return; }
+    const inner = kits.find(o => o !== outer && contains(outer, o));
+    selected = outer;
+    say("Tentando " + inner.name + ".add(" + outer.name + ")...", "");
+    move(outer, inner);
+    render();
+  });
+  $("reset").addEventListener("click", () => { root = demoCart(); selected = root; say("Carrinho da demo: R$ 1.789,53 pela recursão, R$ 1.464,81 pelo instanceof.", ""); render(); });
+
+  root = demoCart();
+  selected = root;
+  say("Selecione um nó da árvore para adicionar, mover ou remover.", "");
+  render();
+})();
+</script>
+</html>

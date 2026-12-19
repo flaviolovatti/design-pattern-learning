@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adapter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F3EE; --surface: #FFFFFF; --fg: #221C14; --muted: #6E6355; --line: #E2DACD;
+  --accent: #B87400; --accent-soft: #F8ECD6;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EFE9DF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+    --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17130E; --surface: #201A13; --fg: #EEE7DC; --muted: #AFA392; --line: #3A3125;
+  --accent: #F0A92E; --accent-soft: #3A2A10; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* ---------- Específico do Adapter: fronteira da tradução ---------- */
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+.lane { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lane li { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 4px 12px; background: var(--surface); }
+.lane li .who { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.lane li .what { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.lane li .why { grid-column: 2; font-size: 0.8rem; color: var(--muted); }
+.lane li.domain { border-left: 3px solid var(--accent); }
+.lane li.adapter { background: var(--accent-soft); border-color: var(--accent); }
+.lane li.sdk { background: var(--code-bg); border-style: dashed; }
+.lane li.bad { background: var(--bad-soft); border-color: var(--bad); }
+.lane li.ok { background: var(--ok-soft); border-color: var(--ok); }
+.boundary { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); text-align: center; letter-spacing: 0.08em; text-transform: uppercase; border-top: 1px dashed var(--line); padding-top: 6px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+.kpi { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; min-width: 0; }
+.kpi span { font-size: 0.75rem; color: var(--muted); }
+.kpi strong { font-family: var(--font-mono); font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.kpi.bad strong { color: var(--bad); } .kpi.ok strong { color: var(--ok); }
+.sweep { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.sweep b { color: var(--fg); }
+input[type="number"] { font: 500 0.9rem var(--font-mono); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); width: 100%; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="11-adapter.html" aria-current="page">11 Adapter</a>
+    <a href="12-proxy.html">12 Proxy</a>
+    <a href="13-composite.html">13 Composite</a>
+    <a href="14-facade.html">14 Facade</a>
+    <a href="15-bridge.html">15 Bridge</a>
+    <a href="16-flyweight.html">16 Flyweight</a>
+  </nav>
+  <span class="eyebrow">11 · Estrutural · GoF</span>
+  <h1>Adapter</h1>
+  <p class="lede">Uma classe que faz uma interface existente parecer outra. O domínio fala a sua própria língua
+    (centavos, resultado tipado, chave de idempotência) e o adaptador traduz para a língua de cada SDK de terceiro,
+    que não podemos alterar. O exemplo é a cobrança no checkout, com dois gateways de pagamento incompatíveis entre si.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Uma cobrança atravessando a fronteira</h2>
+  <p class="hint">A aritmética é a mesma do Java: <code>double</code> em JavaScript é o mesmo IEEE 754. Experimente R$ 0,29 no modo "antes" com o PagFácil.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-mode="before" aria-pressed="false">antes: SDK direto</button>
+          <button type="button" data-mode="after" aria-pressed="true">depois: adaptador</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Gateway</span>
+        <div class="seg" role="group" aria-label="Gateway">
+          <button type="button" data-gw="pagfacil" aria-pressed="true">PagFácil SDK</button>
+          <button type="button" data-gw="legacy" aria-pressed="false">Banco legado</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Cartão</span>
+        <div class="seg" role="group" aria-label="Cartão">
+          <button type="button" data-card="tok_4242" aria-pressed="true">bom (tok_4242)</button>
+          <button type="button" data-card="tok_0000" aria-pressed="false">sem saldo (tok_0000)</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="cents">Valor em centavos <output id="centso"></output></label><input id="cents" type="number" min="1" max="1000000" step="1" value="29"></div>
+      <div class="control"><label for="centsr">ou arraste <output id="centsro">&nbsp;</output></label><input id="centsr" type="range" min="1" max="10000" step="1" value="29"></div>
+      <div class="control" style="display:flex;align-items:flex-end">
+        <div class="checks"><label><input type="checkbox" id="down"> PagFácil fora do ar</label></div>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Rastro da chamada <span id="modename"></span></h3>
+        <ol class="lane" id="lane" aria-live="polite"></ol>
+      </div>
+      <div class="card">
+        <h3>Resultado <span>o que o cliente vê</span></h3>
+        <div class="kpis">
+          <div class="kpi" id="k1"><span>pedido</span><strong id="asked"></strong></div>
+          <div class="kpi" id="k2"><span>valor que o gateway recebeu</span><strong id="charged"></strong></div>
+          <div class="kpi" id="k3"><span>resposta</span><strong id="shown"></strong></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+        <h3>Varrer todos os valores <span>R$ 0,01 a R$ 100,00</span></h3>
+        <div><button type="button" class="solid" id="sweep">varrer 1..10.000</button></div>
+        <div class="sweep" id="sweepout"><span>Conta quantos valores saem com 1 centavo a menos em cada modo (PagFácil).</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o checkout fala a língua de cada SDK</h2>
+  <p>O <code>CheckoutService</code> chama os dois SDKs direto. Cada um tem a sua unidade de valor, os seus códigos de retorno
+    e o seu jeito de falhar, e tudo isso vaza para dentro do domínio.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">adapter/before/CheckoutService.java</span>
+<pre><span class="k">if</span> (provider.equals("pagfacil")) {
+  <span class="k">try</span> {
+<span class="bad">    String resp = pagFacil.autorizar(card, cents / 100.0, orderId);</span>
+    String code = resp.split("\\|")[0];
+    <span class="k">if</span> (code.equals("00")) <span class="k">return</span> "PAGO";
+<span class="bad">    <span class="k">if</span> (code.equals("51")) <span class="k">return</span> "RECUSADO: 51";</span>  <span class="c">// o que é 51?</span>
+    <span class="k">return</span> "ERRO: " + code;
+  } <span class="k">catch</span> (java.io.IOException e) {
+<span class="bad">    <span class="k">throw new</span> RuntimeException(e);</span>  <span class="c">// embrulhada às pressas</span>
+  }
+} <span class="k">else</span> {
+  Map&lt;String, String&gt; r = legacy.executeSale(Map.of(
+      "AMOUNT_CENTS", String.valueOf(cents), "CARD", card, "REF", orderId));
+  <span class="k">return</span> r.get("STATUS").equals("OK") ? "PAGO" : "RECUSADO: " + r.get("MSG");
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">adapter/ThirdParty.java — o SDK que não podemos mudar</span>
+<pre><span class="k">public</span> String autorizar(String token, <span class="k">double</span> valorEmReais,
+                        String pedido) <span class="k">throws</span> IOException {
+  <span class="k">if</span> (down) <span class="k">throw new</span> IOException("connect timed out");
+  ...
+<span class="hl">  lastChargedCents = (<span class="k">long</span>) (valorEmReais * 100);  <span class="c">// trunca</span></span>
+  String code = token.endsWith("0000") ? "51" : "00";
+  <span class="k">return</span> code + "|PF-" + ...;
+}</pre>
+      <span class="file-tag">saída da demo, cenário 1</span>
+<pre>573 de 10.000 saíram com 1 centavo a menos
+  R$ 0,29 → cobrou R$ 0,28
+  R$ 0,57 → cobrou R$ 0,56
+Resposta com saldo insuficiente: "RECUSADO: 51"
+PagFácil fora do ar: IOException escapa como erro 500</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Unidade errada, cobrança errada</h3><p><code>0.29 * 100</code> em <code>double</code> é <code>28.999999999999996</code>, e o SDK trunca para 28. Em 573 de cada 10.000 valores o cliente paga 1 centavo a menos, e a conciliação nunca fecha.</p></div>
+    <div class="note bad"><h3>Vocabulário do terceiro no domínio</h3><p>"51" é saldo insuficiente no ISO 8583 do PagFácil; "REJ" + <code>INSUFFICIENT_FUNDS</code> no banco legado. A tela, o e-mail e o antifraude passam a conhecer os dois dialetos.</p></div>
+    <div class="note bad"><h3>Falha de infraestrutura vira 500</h3><p>A <code>IOException</code> checked do SDK é embrulhada às pressas e sobe como erro genérico. O domínio não tem como dizer "tente mais tarde".</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Cliente, alvo, adaptador e adaptado</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: CheckoutService depende de PaymentGateway, implementada por PagFacilAdapter e LegacyBankAdapter, que guardam PagFacilSdk e LegacyBankClient</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1 5 L7 1 L13 5 L7 9 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="40" width="210" height="96" rx="8" class="box"/>
+        <text x="125" y="62" text-anchor="middle" class="t-stereo">cliente</text>
+        <text x="125" y="80" text-anchor="middle" class="t-title">CheckoutService</text>
+        <line x1="20" y1="90" x2="230" y2="90" class="divider"/>
+        <text x="32" y="112" class="t-mono">+ pay(orderId, cents, card)</text>
+        <rect x="320" y="24" width="290" height="128" rx="8" class="box-accent"/>
+        <text x="465" y="46" text-anchor="middle" class="t-stereo">«interface» alvo</text>
+        <text x="465" y="64" text-anchor="middle" class="t-title">PaymentGateway</text>
+        <line x1="320" y1="74" x2="610" y2="74" class="divider"/>
+        <text x="332" y="94" class="t-mono">+ name(): String</text>
+        <text x="332" y="112" class="t-mono">+ charge(cents, cardToken,</text>
+        <text x="332" y="128" class="t-mono">         idempotencyKey): Result</text>
+        <text x="332" y="144" class="t-small">Result = Approved | Declined | Unavailable</text>
+        <path d="M230 88 H318" class="edge" marker-end="url(#arr)"/>
+        <text x="274" y="80" text-anchor="middle" class="t-small">usa</text>
+        <rect x="200" y="216" width="230" height="64" rx="8" class="box"/>
+        <text x="315" y="236" text-anchor="middle" class="t-stereo">adaptador</text>
+        <text x="315" y="254" text-anchor="middle" class="t-title">PagFacilAdapter</text>
+        <text x="315" y="272" text-anchor="middle" class="t-small">centavos → reais, "51" → Declined</text>
+        <rect x="500" y="216" width="230" height="64" rx="8" class="box"/>
+        <text x="615" y="236" text-anchor="middle" class="t-stereo">adaptador</text>
+        <text x="615" y="254" text-anchor="middle" class="t-title">LegacyBankAdapter</text>
+        <text x="615" y="272" text-anchor="middle" class="t-small">Map → Result, "REJ" → Declined</text>
+        <path d="M315 216 V190 H465" class="edge"/>
+        <path d="M615 216 V190 H465" class="edge"/>
+        <path d="M465 190 V154" class="edge" marker-end="url(#tri)"/>
+        <rect x="200" y="318" width="230" height="44" rx="8" class="box-soft"/>
+        <text x="315" y="336" text-anchor="middle" class="t-stereo">adaptado (terceiro)</text>
+        <text x="315" y="353" text-anchor="middle" class="t-title">PagFacilSdk</text>
+        <rect x="500" y="318" width="230" height="44" rx="8" class="box-soft"/>
+        <text x="615" y="336" text-anchor="middle" class="t-stereo">adaptado (terceiro)</text>
+        <text x="615" y="353" text-anchor="middle" class="t-title">LegacyBankClient</text>
+        <path d="M315 282 V316" class="edge" marker-start="url(#dia)" marker-end="url(#arr)"/>
+        <path d="M615 282 V316" class="edge" marker-start="url(#dia)" marker-end="url(#arr)"/>
+        <text x="330" y="304" class="t-small">guarda (composição)</text>
+        <line x1="20" y1="300" x2="180" y2="300" class="divider"/>
+        <text x="20" y="320" class="t-accent">FRONTEIRA</text>
+        <text x="20" y="338" class="t-small">abaixo: código de terceiros,</text>
+        <text x="20" y="354" class="t-small">que não podemos alterar</text>
+        <text x="760" y="60" class="t-small">O cliente só</text>
+        <text x="760" y="76" class="t-small">conhece o alvo.</text>
+        <text x="760" y="92" class="t-small">Nenhum tipo de</text>
+        <text x="760" y="108" class="t-small">SDK aparece</text>
+        <text x="760" y="124" class="t-small">acima da linha.</text>
+      </svg>
+    </div>
+    <figcaption>O <b>alvo</b> é a interface que o domínio quer. O <b>adaptado</b> é o que existe (o SDK). O <b>adaptador</b> implementa o alvo e guarda o adaptado. Este é o <em>adaptador de objeto</em>, por composição; a variante por herança está em "Quando não usar".</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">As três traduções de uma cobrança</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: CheckoutService chama charge no adaptador, que converte o valor, chama autorizar no SDK e traduz a resposta ou a exceção num Result</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="30" y="16" width="170" height="34" rx="6" class="box"/><text x="115" y="38" text-anchor="middle" class="t-title">CheckoutService</text>
+        <rect x="350" y="16" width="190" height="34" rx="6" class="box-accent"/><text x="445" y="38" text-anchor="middle" class="t-title">PagFacilAdapter</text>
+        <rect x="690" y="16" width="170" height="34" rx="6" class="box-soft"/><text x="775" y="38" text-anchor="middle" class="t-title">PagFacilSdk</text>
+        <line x1="115" y1="50" x2="115" y2="325" class="life"/><line x1="445" y1="50" x2="445" y2="325" class="life"/><line x1="775" y1="50" x2="775" y2="325" class="life"/>
+        <rect x="439" y="70" width="12" height="230" class="act"/>
+        <path d="M115 76 H437" class="edge" marker-end="url(#a2)"/><text x="276" y="70" text-anchor="middle" class="t-mono">charge(1999, "tok_4242", "P-1")</text>
+        <text x="460" y="104" class="t-accent">1 · UNIDADE</text>
+        <text x="460" y="120" class="t-mono">BigDecimal.valueOf(1999, 2).doubleValue() + 0.0001</text>
+        <path d="M451 146 H767" class="edge" marker-end="url(#a2)"/><text x="610" y="140" text-anchor="middle" class="t-mono">autorizar(token, 19.9901, "P-1")</text>
+        <path d="M767 176 H453" class="edge-dash" marker-end="url(#a2)"/><text x="610" y="170" text-anchor="middle" class="t-mono">"00|PF-78324"  ou  "51|…"  ou  IOException</text>
+        <text x="460" y="204" class="t-accent">2 · VOCABULÁRIO</text>
+        <text x="460" y="220" class="t-mono">"00" → Approved   "51" → Declined("saldo insuficiente")</text>
+        <text x="460" y="244" class="t-accent">3 · FALHA</text>
+        <text x="460" y="260" class="t-mono">IOException → Unavailable("PagFácil: connect timed out")</text>
+        <path d="M437 296 H123" class="edge-dash" marker-end="url(#a2)"/><text x="276" y="290" text-anchor="middle" class="t-mono">Result (tipo do domínio)</text>
+        <text x="40" y="320" class="t-small">O switch do cliente é exaustivo sobre Result: não existe "ERRO: 51".</text>
+      </svg>
+    </div>
+    <figcaption>Todo adaptador honesto traduz três coisas: a <b>unidade</b> dos dados, o <b>vocabulário</b> das respostas e o <b>jeito de falhar</b>. Juntar as três num lugar só é o que torna possível testá-las.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Um adaptador por SDK, o checkout só conhece o alvo</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">adapter/after/PagFacilAdapter.java</span>
+<pre><span class="k">public final class</span> PagFacilAdapter <span class="k">implements</span> PaymentGateway {
+  <span class="k">private final</span> ThirdParty.PagFacilSdk sdk;
+
+  <span class="k">public</span> Result charge(<span class="k">long</span> cents, String card, String key) {
+    <span class="c">// O SDK faz (long) (reais * 100), e 0.29 * 100 = 28.999…</span>
+    <span class="c">// O adaptador conhece o defeito e compensa com 0,01 centavo.</span>
+<span class="hl">    <span class="k">double</span> reais = BigDecimal.valueOf(cents, 2).doubleValue() + 0.000_1;</span>
+    <span class="k">try</span> {
+      String[] resp = sdk.autorizar(card, reais, key).split("\\|");
+      <span class="k">return switch</span> (resp[0]) {
+        <span class="k">case</span> "00" -> <span class="k">new</span> Result.Approved(resp[1]);
+        <span class="k">default</span> -> <span class="k">new</span> Result.Declined(REASONS.getOrDefault(
+            resp[0], "recusada (código " + resp[0] + ")"));
+      };
+    } <span class="k">catch</span> (IOException e) {
+<span class="hl">      <span class="k">return new</span> Result.Unavailable("PagFácil: " + e.getMessage());</span>
+    }
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">adapter/after/CheckoutService.java</span>
+<pre><span class="k">public</span> String pay(String orderId, <span class="k">long</span> cents, String card) {
+  <span class="k">return switch</span> (gateway.charge(cents, card, orderId)) {
+    <span class="k">case</span> Result.Approved a    -> "PAGO (" + a.transactionId() + ")";
+    <span class="k">case</span> Result.Declined d    -> "RECUSADO: " + d.reason();
+    <span class="k">case</span> Result.Unavailable u -> "TENTE MAIS TARDE: " + u.detail();
+  };
+}</pre>
+      <span class="file-tag">saída da demo, cenários 2 e 3</span>
+<pre>PagFácil
+  R$ 19,99, cartão bom:  PAGO (PF-78324)
+  R$ 50,00, sem saldo:   RECUSADO: saldo insuficiente
+Banco legado
+  R$ 19,99, cartão bom:  PAGO (LB377)
+  R$ 50,00, sem saldo:   RECUSADO: saldo insuficiente
+PagFácil fora do ar:     TENTE MAIS TARDE: PagFácil: connect timed out
+Os mesmos 10.000 valores pelo adaptador: 0 com centavo perdido</pre>
+    </div>
+  </div>
+  <p>O teste de contrato do cenário 3 roda o mesmo roteiro contra cada implementação de <code>PaymentGateway</code>:
+    aprova cartão bom, recusa sem saldo com o motivo traduzido. Gateway novo é um adaptador novo que passa nesse teste; o checkout não muda.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Adaptador de um método é uma lambda</h2>
+  <p>Quando o alvo é uma interface funcional, a tradução cabe numa lambda. Ela continua existindo; só não precisa de uma classe com nome.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">adapter/modern/Adapters.java</span>
+<pre>@FunctionalInterface
+<span class="k">public interface</span> FreightQuote {
+  <span class="k">long</span> cents(String cep, <span class="k">double</span> kg);
+}
+
+<span class="c">// a API responde "47,50" e recebe (peso, cep)</span>
+<span class="k">public static</span> FreightQuote adapt(TransportadoraApi api) {
+<span class="hl">  <span class="k">return</span> (cep, kg) -> <span class="k">new</span> BigDecimal(api.cotacao(kg, cep)</span>
+<span class="hl">      .replace(",", ".")).movePointRight(2).longValueExact();</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">adaptadores que o JDK já traz</span>
+<pre>Supplier → Iterator:               [PED-1, PED-2, PED-3]
+Enumeration → List (+ Comparator): [pac, sedex, retirada]
+
+Collections.list(enumeration)       <span class="c">// API de 1996 → List</span>
+Comparator.comparing(String::length) <span class="c">// Function → Comparator</span>
+Arrays.asList(array)                <span class="c">// array → List</span>
+<span class="k">new</span> InputStreamReader(in, UTF_8)     <span class="c">// bytes → chars</span>
+Executors.callable(runnable)        <span class="c">// Runnable → Callable</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>Quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Classe adaptadora (after)</td><td>Tradução com regras (tabela de motivos, compensação de arredondamento, mapeamento de exceções) que merece nome e teste de contrato.</td><td>Um arquivo por adaptado.</td></tr>
+        <tr><td>Lambda / referência a método</td><td>Alvo de um método e tradução de uma ou duas linhas.</td><td>Sem nome no stack trace; difícil de reusar o teste de contrato.</td></tr>
+        <tr><td>Camada anticorrupção</td><td>O terceiro é um sistema inteiro (ERP, core bancário), com modelo próprio de cliente, pedido e produto.</td><td>Vários adaptadores e tradutores de modelo, num módulo próprio.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os erros comuns</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Adaptador de classe quase nunca cabe</h3><p>O GoF descreve também o adaptador por herança (<code>extends PagFacilSdk implements PaymentGateway</code>). Em Java ele esbarra em herança única, em SDKs <code>final</code> e expõe os métodos do SDK para o cliente. Prefira composição.</p></div>
+    <div class="note warn"><h3>Adaptador que vaza o adaptado</h3><p>Se o <code>Result</code> carrega o <code>Map</code> cru do banco legado "por via das dúvidas", a fronteira acabou. Tudo que atravessa precisa ser tipo do domínio.</p></div>
+    <div class="note warn"><h3>Tradução com perda silenciosa</h3><p>Mapear todo código desconhecido para "recusada" esconde incidentes. O <code>PagFacilAdapter</code> devolve "recusada (código 05)" e o legado devolve <code>Unavailable("status inesperado")</code>: o desconhecido continua visível.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um tipo de terceiro (classe do SDK, código de status, exceção) aparece em mais de um arquivo do domínio, ou o mesmo <code>if (provider.equals(...))</code> se repete.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Mesma forma, intenções diferentes</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Intenção</th><th>Interface que o cliente vê</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Adapter</td><td>Fazer algo existente caber numa interface que ele não implementa.</td><td>Diferente da do objeto embrulhado.</td></tr>
+        <tr><td><a href="14-facade.html">Facade</a></td><td>Simplificar um conjunto de subsistemas com uma operação de alto nível.</td><td>Nova e menor que a soma das partes.</td></tr>
+        <tr><td><a href="03-decorator.html">Decorator</a></td><td>Acrescentar comportamento sem mudar o contrato.</td><td>A mesma do objeto embrulhado.</td></tr>
+        <tr><td><a href="12-proxy.html">Proxy</a></td><td>Controlar o acesso (criação adiada, permissão, rede).</td><td>A mesma do objeto embrulhado.</td></tr>
+        <tr><td><a href="15-bridge.html">Bridge</a></td><td>Separar duas dimensões que variam, planejado desde o início.</td><td>A da abstração; o implementador fica atrás.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Regra prática: Adapter é remédio para algo que já existe e não combina. Bridge é projeto, decidido antes de as duas partes existirem.</p>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Adaptadores que você já usa</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Adaptador</th><th>De → para</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Arrays.asList</code></td><td>array → <code>List</code> (a visão escreve no array)</td></tr>
+        <tr><td>JDK</td><td><code>InputStreamReader</code>, <code>OutputStreamWriter</code></td><td>bytes → caracteres, com charset</td></tr>
+        <tr><td>JDK</td><td><code>Collections.list</code>, <code>Enumeration.asIterator</code></td><td><code>Enumeration</code> (1996) → coleções modernas</td></tr>
+        <tr><td>JDK</td><td><code>Executors.callable</code></td><td><code>Runnable</code> → <code>Callable</code></td></tr>
+        <tr><td>JAXB</td><td><code>XmlAdapter&lt;ValueType, BoundType&gt;</code></td><td>tipo do domínio ↔ representação XML</td></tr>
+        <tr><td>Spring MVC</td><td><code>HandlerAdapter</code></td><td>qualquer tipo de handler → a chamada que o <code>DispatcherServlet</code> sabe fazer</td></tr>
+        <tr><td>JDBC</td><td>Cada driver</td><td>protocolo do banco → <code>Connection</code>, <code>ResultSet</code></td></tr>
+        <tr><td>Logging</td><td><code>jcl-over-slf4j</code>, <code>log4j-to-slf4j</code></td><td>API de log antiga → SLF4J</td></tr>
+        <tr><td>Arquitetura</td><td>Hexagonal (ports &amp; adapters)</td><td>o port é o alvo; cada integração é um adaptador</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Adaptador de objeto ou de classe?</summary><p>De objeto: implementa o alvo e guarda o adaptado por composição. Funciona com qualquer subclasse do adaptado, com classes <code>final</code> e não expõe a API do terceiro. O de classe herda do adaptado; em Java só serve quando o alvo é interface, o adaptado não é <code>final</code> e você aceita que os métodos dele vazem para o cliente.</p></details>
+    <details><summary>Qual a diferença entre Adapter e Facade?</summary><p>Adapter converte uma interface em <em>outra já definida</em> (o alvo existe antes). Facade cria uma interface <em>nova e mais simples</em> sobre vários objetos. Um adapter costuma embrulhar um objeto; uma facade, um subsistema.</p></details>
+    <details><summary>E Adapter × Decorator × Proxy?</summary><p>Os três embrulham um objeto. O decorator e o proxy mantêm a mesma interface (acrescentam comportamento ou controlam acesso). O adapter muda a interface. Se o cliente pudesse usar o objeto embrulhado direto, não é adapter.</p></details>
+    <details><summary>O que é uma camada anticorrupção?</summary><p>É o Adapter em escala de sistema, do DDD: um módulo que traduz o modelo de um sistema externo (ou legado) para o modelo do seu domínio, para que os conceitos do outro lado não "corrompam" os seus. Inclui adaptadores, tradutores de modelo e, às vezes, uma facade na frente.</p></details>
+    <details><summary>Como testar adaptadores?</summary><p>Um teste de contrato único, parametrizado por implementação do alvo, mais testes específicos da tradução de cada adaptador (unidade, códigos, exceções) contra um duble do SDK. No exemplo, os 10.000 valores de centavos são um desses testes específicos.</p></details>
+    <details><summary>O que é um adaptador bidirecional?</summary><p>Um objeto que implementa as duas interfaces e traduz nos dois sentidos, para que código novo e código antigo enxerguem o mesmo objeto cada um na sua língua. Útil em migrações graduais; perigoso se virar permanente, porque mantém os dois modelos vivos.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=adapter</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o checkout chama os SDKs direto; 573 de 10.000 valores saem com 1 centavo a menos, "51" chega ao cliente e a <code>IOException</code> vira erro 500.</li>
+    <li><b>Cenário 2</b>: um adaptador por SDK; os dois gateways respondem na língua do domínio, a queda vira "tente mais tarde" e a varredura dá 0 centavos perdidos.</li>
+    <li><b>Cenário 3</b>: o mesmo teste de contrato contra os dois adaptadores.</li>
+    <li><b>Cenário 4</b>: o adaptador como lambda para a transportadora, e os adaptadores do JDK (Supplier → Iterator, Enumeration → List).</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/structural/adapter</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  let mode = "after", gw = "pagfacil", card = "tok_4242";
+  const $ = id => document.getElementById(id);
+  const brl = c => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const REASONS = { "51": "saldo insuficiente", "05": "não autorizada pelo emissor", "54": "cartão vencido" };
+
+  function hash5(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+    return Math.abs(h % 100000);
+  }
+
+  // O SDK PagFácil, com a mesma aritmética do Java: (long) (valorEmReais * 100)
+  function sdkAutorizar(token, reais, pedido, down) {
+    if (down) return { error: "connect timed out", charged: null };
+    const charged = Math.trunc(reais * 100);
+    const code = token.endsWith("0000") ? "51" : "00";
+    return { resp: code + "|PF-" + hash5(pedido), charged };
+  }
+
+  function legacySale(cents, cardTok, ref) {
+    if (cardTok.endsWith("0000")) return { map: { STATUS: "REJ", MSG: "INSUFFICIENT_FUNDS" }, charged: cents };
+    return { map: { STATUS: "OK", NSU: "LB" + ref.length + "77" }, charged: cents };
+  }
+
+  function bind(attr, set) {
+    document.querySelectorAll("[data-" + attr + "]").forEach(b => b.addEventListener("click", () => {
+      set(b.dataset[attr]);
+      document.querySelectorAll("[data-" + attr + "]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      render();
+    }));
+  }
+  bind("mode", v => mode = v);
+  bind("gw", v => gw = v);
+  bind("card", v => card = v);
+  $("cents").addEventListener("input", () => { const v = Math.max(1, Math.min(1000000, Math.round(+$("cents").value || 1))); if (v <= 10000) $("centsr").value = v; render(); });
+  $("centsr").addEventListener("input", () => { $("cents").value = $("centsr").value; render(); });
+  $("down").addEventListener("change", render);
+
+  function step(cls, who, what, why) {
+    const li = document.createElement("li");
+    li.className = cls;
+    const a = document.createElement("span"); a.className = "who"; a.textContent = who;
+    const b = document.createElement("span"); b.className = "what"; b.textContent = what;
+    li.append(a, b);
+    if (why) { const c = document.createElement("span"); c.className = "why"; c.textContent = why; li.append(c); }
+    return li;
+  }
+  function boundary(text) {
+    const li = document.createElement("li");
+    li.className = "boundary"; li.style.display = "block"; li.style.border = "none"; li.style.background = "none";
+    li.textContent = text;
+    return li;
+  }
+
+  function render() {
+    const cents = Math.max(1, Math.min(1000000, Math.round(+$("cents").value || 1)));
+    const down = $("down").checked;
+    const order = "P-" + cents;
+    $("centso").textContent = brl(cents);
+    $("modename").textContent = mode === "after" ? "com PagFacilAdapter / LegacyBankAdapter" : "CheckoutService direto";
+    const lane = $("lane");
+    lane.replaceChildren();
+    let charged = null, shown = "", verdict = "", vcls = "verdict";
+
+    if (gw === "pagfacil") {
+      if (mode === "before") {
+        const reais = cents / 100;
+        lane.append(step("domain", "checkout", "pay(\"" + order + "\", " + cents + ", \"" + card + "\")"));
+        lane.append(step("domain bad", "checkout", "pagFacil.autorizar(card, " + cents + " / 100.0, orderId)", "valorEmReais = " + reais + " (double)"));
+        lane.append(boundary("fronteira: código do terceiro"));
+        const r = sdkAutorizar(card, reais, order, down);
+        if (r.error) {
+          lane.append(step("sdk bad", "PagFácil", "throw new IOException(\"" + r.error + "\")"));
+          lane.append(boundary("de volta ao domínio"));
+          lane.append(step("domain bad", "checkout", "throw new RuntimeException(e)", "escapa do checkout como erro 500"));
+          shown = "erro 500"; verdict = "A falha de infraestrutura virou erro genérico: o cliente não sabe se foi cobrado nem se deve tentar de novo."; vcls = "verdict bad";
+        } else {
+          charged = r.charged;
+          lane.append(step("sdk", "PagFácil", "(long) (" + reais + " * 100) = " + charged, "valorEmReais * 100 = " + (reais * 100)));
+          lane.append(step("sdk", "PagFácil", "return \"" + r.resp + "\""));
+          lane.append(boundary("de volta ao domínio"));
+          const code = r.resp.split("|")[0];
+          shown = code === "00" ? "PAGO" : "RECUSADO: " + code;
+          lane.append(step(code === "00" ? "domain" : "domain bad", "checkout", "code = \"" + code + "\" → \"" + shown + "\"", code === "00" ? null : "o código do terceiro chega ao cliente"));
+          if (charged !== cents) { verdict = "O gateway recebeu " + brl(charged) + " em vez de " + brl(cents) + ": o double truncado pelo SDK perdeu 1 centavo."; vcls = "verdict bad"; }
+          else if (code !== "00") { verdict = "\"51\" é saldo insuficiente no ISO 8583. A tela, o e-mail e o suporte agora precisam saber disso."; vcls = "verdict bad"; }
+          else { verdict = "Este valor passou intacto. Tente R$ 0,29, R$ 0,57 ou R$ 1,13, ou varra todos."; }
+        }
+      } else {
+        const reais = cents / 100 + 0.0001;
+        lane.append(step("domain", "checkout", "gateway.charge(" + cents + ", \"" + card + "\", \"" + order + "\")"));
+        lane.append(step("adapter", "adaptador", "BigDecimal.valueOf(" + cents + ", 2).doubleValue() + 0.000_1", "1 · unidade: " + reais + " reais (compensa o truncamento do SDK)"));
+        lane.append(step("adapter", "adaptador", "idempotencyKey \"" + order + "\" → pedido \"" + order + "\""));
+        lane.append(boundary("fronteira: código do terceiro"));
+        const r = sdkAutorizar(card, reais, order, down);
+        if (r.error) {
+          lane.append(step("sdk bad", "PagFácil", "throw new IOException(\"" + r.error + "\")"));
+          lane.append(boundary("de volta ao adaptador"));
+          lane.append(step("adapter", "adaptador", "catch IOException → Result.Unavailable(\"PagFácil: " + r.error + "\")", "3 · falha traduzida"));
+          shown = "TENTE MAIS TARDE: PagFácil: " + r.error;
+          verdict = "A queda virou um resultado que o domínio sabe tratar. Nenhuma exceção de terceiro passou da fronteira."; vcls = "verdict ok";
+        } else {
+          charged = r.charged;
+          lane.append(step("sdk", "PagFácil", "(long) (" + reais + " * 100) = " + charged));
+          lane.append(step("sdk", "PagFácil", "return \"" + r.resp + "\""));
+          lane.append(boundary("de volta ao adaptador"));
+          const [code, tx] = r.resp.split("|");
+          if (code === "00") { lane.append(step("adapter ok", "adaptador", "\"00\" → Result.Approved(\"" + tx + "\")", "2 · vocabulário")); shown = "PAGO (" + tx + ")"; }
+          else { const why = REASONS[code] || "recusada (código " + code + ")"; lane.append(step("adapter ok", "adaptador", "\"" + code + "\" → Result.Declined(\"" + why + "\")", "2 · vocabulário")); shown = "RECUSADO: " + why; }
+          lane.append(step("domain", "checkout", "switch exaustivo sobre Result → \"" + shown + "\""));
+          verdict = charged !== cents ? "O gateway recebeu " + brl(charged) + "."
+            : code === "00" ? "O gateway recebeu exatamente " + brl(cents) + ". Unidade, vocabulário e falha traduzidos num lugar só."
+            : "\"" + code + "\" virou um motivo em português. O cliente nunca vê o código do terceiro.";
+          vcls = charged === cents ? "verdict ok" : "verdict bad";
+        }
+      }
+    } else {
+      const r = legacySale(cents, card, order);
+      charged = r.charged;
+      if (mode === "before") {
+        lane.append(step("domain", "checkout", "pay(\"" + order + "\", " + cents + ", \"" + card + "\")"));
+        lane.append(step("domain bad", "checkout", "legacy.executeSale(Map.of(\"AMOUNT_CENTS\", \"" + cents + "\", \"CARD\", …, \"REF\", \"" + order + "\"))", "o checkout monta o mapa do WSDL"));
+        lane.append(boundary("fronteira: código do terceiro"));
+        lane.append(step("sdk", "Banco", "return " + JSON.stringify(r.map)));
+        lane.append(boundary("de volta ao domínio"));
+        shown = r.map.STATUS === "OK" ? "PAGO" : "RECUSADO: " + r.map.MSG;
+        lane.append(step(r.map.STATUS === "OK" ? "domain" : "domain bad", "checkout", "STATUS \"" + r.map.STATUS + "\" → \"" + shown + "\""));
+        verdict = r.map.STATUS === "OK" ? "Aqui a unidade já é centavos, mas o vocabulário (\"STATUS\", \"MSG\") é outro: o checkout conhece os dois dialetos." : "\"INSUFFICIENT_FUNDS\" chega cru ao cliente, num dialeto diferente do \"51\" do PagFácil.";
+        vcls = r.map.STATUS === "OK" ? "verdict" : "verdict bad";
+      } else {
+        lane.append(step("domain", "checkout", "gateway.charge(" + cents + ", \"" + card + "\", \"" + order + "\")"));
+        lane.append(step("adapter", "adaptador", "Map.of(\"AMOUNT_CENTS\", Long.toString(" + cents + "), \"CARD\", …, \"REF\", \"" + order + "\")", "1 · unidade e formato do WSDL"));
+        lane.append(boundary("fronteira: código do terceiro"));
+        lane.append(step("sdk", "Banco", "return " + JSON.stringify(r.map)));
+        lane.append(boundary("de volta ao adaptador"));
+        if (r.map.STATUS === "OK") { lane.append(step("adapter ok", "adaptador", "\"OK\" → Result.Approved(\"" + r.map.NSU + "\")", "2 · vocabulário")); shown = "PAGO (" + r.map.NSU + ")"; }
+        else { lane.append(step("adapter ok", "adaptador", "\"REJ\" + INSUFFICIENT_FUNDS → Result.Declined(\"saldo insuficiente\")", "2 · vocabulário")); shown = "RECUSADO: saldo insuficiente"; }
+        lane.append(step("domain", "checkout", "switch exaustivo sobre Result → \"" + shown + "\""));
+        verdict = "Mesma resposta que o PagFácil daria: o domínio não sabe qual gateway está atrás do alvo."; vcls = "verdict ok";
+        if (down) verdict += " (a queda simulada só afeta o PagFácil)";
+      }
+    }
+    $("asked").textContent = brl(cents);
+    $("charged").textContent = charged === null ? "—" : brl(charged);
+    $("shown").textContent = shown;
+    $("k2").className = "kpi" + (charged === null ? "" : charged === cents ? " ok" : " bad");
+    $("k3").className = "kpi" + (/^PAGO|^RECUSADO: saldo|^TENTE/.test(shown) ? " ok" : " bad");
+    $("verdict").className = vcls;
+    $("verdict").textContent = verdict;
+  }
+
+  $("sweep").addEventListener("click", () => {
+    let before = 0, after = 0;
+    const examples = [];
+    for (let c = 1; c <= 10000; c++) {
+      if (Math.trunc((c / 100) * 100) !== c) { before++; if (examples.length < 4) examples.push(brl(c) + " → " + brl(Math.trunc((c / 100) * 100))); }
+      if (Math.trunc((c / 100 + 0.0001) * 100) !== c) after++;
+    }
+    const out = $("sweepout");
+    out.replaceChildren();
+    const l1 = document.createElement("span");
+    const b1 = document.createElement("b"); b1.textContent = before.toLocaleString("pt-BR") + " de 10.000";
+    l1.append("antes (cents / 100.0): ", b1, " com 1 centavo a menos");
+    const l2 = document.createElement("span"); l2.textContent = "  ex.: " + examples.join(", ");
+    const l3 = document.createElement("span");
+    const b3 = document.createElement("b"); b3.textContent = String(after);
+    l3.append("depois (PagFacilAdapter): ", b3, " com centavo perdido");
+    out.append(l1, l2, l3);
+  });
+
+  render();
+})();
+</script>
+</html>
