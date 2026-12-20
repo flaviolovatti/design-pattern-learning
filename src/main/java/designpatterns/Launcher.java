@@ -1,9 +1,19 @@
 package designpatterns;
 
+import designpatterns.architecture.ports.PortsAndAdaptersDemo;
+import designpatterns.architecture.repository.RepositoryDemo;
+import designpatterns.architecture.specification.SpecificationDemo;
+import designpatterns.behavioral.chainofresponsibility.ChainOfResponsibilityDemo;
+import designpatterns.behavioral.interpreter.InterpreterDemo;
 import designpatterns.behavioral.command.CommandDemo;
+import designpatterns.behavioral.iterator.IteratorDemo;
+import designpatterns.behavioral.mediator.MediatorDemo;
+import designpatterns.behavioral.memento.MementoDemo;
 import designpatterns.behavioral.observer.ObserverDemo;
 import designpatterns.behavioral.state.StateDemo;
 import designpatterns.behavioral.strategy.StrategyDemo;
+import designpatterns.behavioral.templatemethod.TemplateMethodDemo;
+import designpatterns.behavioral.visitor.VisitorDemo;
 import designpatterns.creational.abstractfactory.AbstractFactoryDemo;
 import designpatterns.creational.builder.BuilderDemo;
 import designpatterns.creational.factorymethod.FactoryMethodDemo;
@@ -61,7 +71,17 @@ public final class Launcher {
             new Example("13", "composite", "Composite", "structural/13-composite.html", CompositeDemo::main),
             new Example("14", "facade", "Facade", "structural/14-facade.html", FacadeDemo::main),
             new Example("15", "bridge", "Bridge", "structural/15-bridge.html", BridgeDemo::main),
-            new Example("16", "flyweight", "Flyweight", "structural/16-flyweight.html", FlyweightDemo::main)
+            new Example("16", "flyweight", "Flyweight", "structural/16-flyweight.html", FlyweightDemo::main),
+            new Example("17", "template-method", "Template Method", "behavioral/17-template-method.html", TemplateMethodDemo::main),
+            new Example("18", "chain-of-responsibility", "Chain of Responsibility", "behavioral/18-chain-of-responsibility.html", ChainOfResponsibilityDemo::main),
+            new Example("19", "memento", "Memento", "behavioral/19-memento.html", MementoDemo::main),
+            new Example("20", "iterator", "Iterator", "behavioral/20-iterator.html", IteratorDemo::main),
+            new Example("21", "mediator", "Mediator", "behavioral/21-mediator.html", MediatorDemo::main),
+            new Example("22", "visitor", "Visitor", "behavioral/22-visitor.html", VisitorDemo::main),
+            new Example("23", "interpreter", "Interpreter", "behavioral/23-interpreter.html", InterpreterDemo::main),
+            new Example("24", "repository", "Repository", "architecture/24-repository.html", RepositoryDemo::main),
+            new Example("25", "specification", "Specification", "architecture/25-specification.html", SpecificationDemo::main),
+            new Example("26", "ports", "Ports & Adapters", "architecture/26-ports-and-adapters.html", PortsAndAdaptersDemo::main)
     );
 
     private Launcher() {
@@ -93,7 +113,7 @@ public final class Launcher {
     private static void printList() {
         System.out.println("Uso: Launcher <número|id>\n");
         for (Example e : EXAMPLES) {
-            System.out.printf("  %s  %-17s %s%n", e.number(), e.id(), e.title());
+            System.out.printf("  %s  %-24s %s%n", e.number(), e.id(), e.title());
         }
     }
 }

@@ -4,7 +4,7 @@ Design patterns implementados em Java puro, sem dependências. Cada exemplo tem:
 
 - três versões do mesmo cenário, em subpacotes:
   - `before/`: o código sem o pattern, com o problema acontecendo;
-  - `after/`: o pattern clássico;
+  - `after/`: o pattern clássico (GoF; nos de arquitetura, Fowler e Evans);
   - `modern/`: a mesma ideia com Java atual (records, sealed, pattern matching, lambdas);
 - uma **demo executável** (`XxxDemo.java`) que roda os cenários lado a lado e imprime o que acontece;
 - uma **página em `docs/`** com simulador, diagramas de classe e de sequência, trade-offs, patterns vizinhos e perguntas de entrevista.
@@ -50,6 +50,16 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 14 | Facade           | Estrutural | Checkout com cinco subsistemas | `structural/facade`        | [docs](docs/structural/14-facade.html) |
 | 15 | Bridge           | Estrutural | Relatórios × formatos        | `structural/bridge`          | [docs](docs/structural/15-bridge.html) |
 | 16 | Flyweight        | Estrutural | Marcadores de entrega no mapa | `structural/flyweight`      | [docs](docs/structural/16-flyweight.html) |
+| 17 | Template Method  | Comportamental | Importação de catálogo de fornecedores | `behavioral/templatemethod` | [docs](docs/behavioral/17-template-method.html) |
+| 18 | Chain of Responsibility | Comportamental | Aprovação de reembolsos por alçada | `behavioral/chainofresponsibility` | [docs](docs/behavioral/18-chain-of-responsibility.html) |
+| 19 | Memento          | Comportamental | Versões de uma cotação B2B | `behavioral/memento` | [docs](docs/behavioral/19-memento.html) |
+| 20 | Iterator         | Comportamental | API de pedidos paginada | `behavioral/iterator` | [docs](docs/behavioral/20-iterator.html) |
+| 21 | Mediator         | Comportamental | Tela de checkout com campos interdependentes | `behavioral/mediator` | [docs](docs/behavioral/21-mediator.html) |
+| 22 | Visitor          | Comportamental | Imposto, caixa e e-mail sobre os itens de um pedido | `behavioral/visitor` | [docs](docs/behavioral/22-visitor.html) |
+| 23 | Interpreter      | Comportamental | Regras de promoção escritas pelo marketing | `behavioral/interpreter` | [docs](docs/behavioral/23-interpreter.html) |
+| 24 | Repository       | Arquitetura    | Histórico de pedidos de uma loja | `architecture/repository` | [docs](docs/architecture/24-repository.html) |
+| 25 | Specification    | Arquitetura    | Política de devolução da loja | `architecture/specification` | [docs](docs/architecture/25-specification.html) |
+| 26 | Ports & Adapters | Arquitetura    | Checkout da loja e troca de gateway | `architecture/ports` | [docs](docs/architecture/26-ports-and-adapters.html) |
 
 ## Estrutura
 
@@ -59,12 +69,14 @@ src/main/java/designpatterns/
 ├── common/Console.java           helpers de saída compartilhados
 ├── behavioral/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── structural/<pattern>/{before,after,modern}/ + XxxDemo.java
-└── creational/<pattern>/{before,after,modern}/ + XxxDemo.java
+├── creational/<pattern>/{before,after,modern}/ + XxxDemo.java
+└── architecture/<pattern>/{before,after,modern}/ + XxxDemo.java
 docs/
 ├── index.html
 ├── behavioral/NN-<pattern>.html
 ├── structural/NN-<pattern>.html
-└── creational/NN-<pattern>.html
+├── creational/NN-<pattern>.html
+└── architecture/NN-<pattern>.html
 ```
 
 Para adicionar um exemplo: crie o pacote com os três subpacotes e a `XxxDemo`, registre uma linha em `Launcher.EXAMPLES`, crie a página em `docs/` e adicione a entrada em `docs/index.html` e nesta tabela.
