@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Template Method</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: o arquivo editável, a esteira de passos do template e o resultado linha a linha. */
+textarea {
+  width: 100%; min-height: 9.5em; resize: vertical; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55;
+  background: var(--code-bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre; overflow-x: auto;
+}
+textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+.steps li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; background: var(--surface); }
+.steps b { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.steps span { font-size: 0.72rem; color: var(--muted); }
+.steps li.base { border-color: var(--accent); background: var(--accent-soft); }
+.steps li.sub { border-style: dashed; }
+.steps li.hook { border-style: dotted; }
+.steps li.hook.on { border: 1px solid var(--ok); background: var(--ok-soft); }
+.steps li.missing { border-color: var(--bad); background: var(--bad-soft); }
+.steps li.missing b { text-decoration: line-through; color: var(--bad); }
+.steps li.missing span { color: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
+.legend i.base { background: var(--accent-soft); border-color: var(--accent); }
+.legend i.sub { border-style: dashed; border-color: var(--fg); }
+.legend i.hook { border-style: dotted; border-color: var(--fg); }
+.legend i.missing { background: var(--bad-soft); border-color: var(--bad); }
+.quotes td.raw { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quotes tr.ok td.res { color: var(--ok); }
+.quotes tr.no td.res { color: var(--bad); }
+.quotes tr.skip td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.sum { font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.outbox { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ok); }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="17-template-method.html" aria-current="page">17 Template Method</a>
+    <a href="18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="19-memento.html">19 Memento</a>
+    <a href="20-iterator.html">20 Iterator</a>
+    <a href="21-mediator.html">21 Mediator</a>
+    <a href="22-visitor.html">22 Visitor</a>
+    <a href="23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">17 · Comportamental · GoF</span>
+  <h1>Template Method</h1>
+  <p class="lede">O esqueleto de um algoritmo fica num método da classe base, e as subclasses preenchem só os passos que variam.
+    A ordem dos passos e as regras comuns ficam num lugar só. O exemplo é a importação de catálogo: cada fornecedor manda um formato
+    (CSV, JSON Lines, arquivo posicional), mas pular, interpretar, normalizar, validar, deduplicar e gravar é o mesmo algoritmo.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Importe o arquivo de um fornecedor</h2>
+  <p class="hint">O arquivo é editável: troque um preço por <code>0</code>, repita uma linha ou apague um nome e veja o que cada implementação faz.
+    No modo "antes", importe o JSON para reproduzir o cenário 1 da demo.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: um importador copiado por formato</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: Template Method</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Fornecedor e formato</span>
+        <div class="seg" role="group" aria-label="Formato">
+          <button type="button" data-fmt="csv" aria-pressed="true">A · CSV</button>
+          <button type="button" data-fmt="json" aria-pressed="false">B · JSON Lines</button>
+          <button type="button" data-fmt="fixed" aria-pressed="false">C · posicional</button>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="review"> gancho: revisão manual acima de R$ 5.000,00</label>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="feed" class="group-label" style="margin:0">Arquivo recebido <span id="feedname"></span></label>
+      <textarea id="feed" spellcheck="false" aria-describedby="feedhint"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <button type="button" class="solid" id="restore">restaurar o arquivo original</button>
+        <span class="hint" id="feedhint" style="font-size:0.82rem"></span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="group-label" style="margin:0">Passos executados para cada linha, na ordem</span>
+      <ol class="steps" id="steps"></ol>
+      <div class="legend"><span><i class="base"></i>base, final ou private</span><span><i class="sub"></i>abstrato, escrito pela subclasse</span><span><i class="hook"></i>gancho com padrão vazio</span><span><i class="missing"></i>ausente nesta cópia</span></div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Linha a linha <span id="implname">FeedImporter.importFeed</span></h3>
+        <div style="overflow-x:auto">
+          <table class="quotes" id="rows"><thead><tr><th>#</th><th>linha</th><th>resultado</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Catálogo depois da importação <span id="sumtag"></span></h3>
+        <div style="overflow-x:auto">
+          <table class="quotes" id="cat"><thead><tr><th>sku</th><th>nome</th><th class="n">preço</th></tr></thead><tbody></tbody></table>
+        </div>
+        <p class="sum" id="sum"></p>
+        <p class="outbox" id="outbox"></p>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o algoritmo inteiro copiado em cada importador</h2>
+  <p>O <code>CsvImporter</code> nasceu primeiro e foi recebendo correções a cada incidente: preço negativo em março, espaços duplos em abril, SKU repetido em maio.
+    O <code>JsonLinesImporter</code> foi copiado dele em fevereiro, antes de todas elas. São duas classes sem relação nenhuma, que só se parecem.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">templatemethod/before/CsvImporter.java</span>
+<pre><span class="k">for</span> (String line : feed.content().lines().toList()) {
+  <span class="k">if</span> (header) { header = <span class="k">false</span>; <span class="k">continue</span>; }
+  <span class="k">if</span> (line.isBlank() || line.startsWith("#")) <span class="k">continue</span>;
+  String[] f = line.split(";", -1);
+  <span class="c">// Correção de abril (espaços duplos).</span>
+  String sku = f[0].trim().toUpperCase();
+  String name = f[1].trim().replaceAll("\\s+", " ");
+  <span class="k">long</span> price = Prices.decimalToCents(f[2]);
+<span class="hl">  <span class="c">// Correção de março (preço negativo).</span></span>
+<span class="hl">  <span class="k">if</span> (price &lt;= 0) { rejected.add(...); <span class="k">continue</span>; }</span>
+<span class="hl">  <span class="c">// Correção de maio (duplicados).</span></span>
+<span class="hl">  <span class="k">if</span> (!seen.add(sku)) { rejected.add(...); <span class="k">continue</span>; }</span>
+  catalog.save(<span class="k">new</span> Product(sku, name, price));
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">templatemethod/before/JsonLinesImporter.java</span>
+<pre><span class="k">for</span> (String line : feed.content().lines().toList()) {
+  <span class="k">if</span> (line.isBlank()) <span class="k">continue</span>;
+  Matcher m = LINE.matcher(line.trim());
+  <span class="k">if</span> (!m.matches()) { rejected.add(...); <span class="k">continue</span>; }
+<span class="bad">  <span class="c">// Nenhuma normalização, validação ou deduplicação:</span></span>
+<span class="bad">  <span class="c">// a cópia é anterior a todas elas.</span></span>
+  catalog.save(<span class="k">new</span> Product(m.group(1), m.group(2),
+      Prices.decimalToCents(m.group(3))));
+}</pre>
+      <p class="hint">Saída do cenário 1: <code>5 lidas, 5 importadas, 0 recusadas</code>. O teclado vai para a loja por R$ 0,00, o mouse aparece duas vezes e <code>b-202</code> entra como <code>"  Webcam   Full HD "</code>.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>A correção vai para uma cópia só</h3><p>Quem atendeu o incidente do preço negativo corrigiu o importador onde o bug apareceu. Nada no código dizia que havia outro igual.</p></div>
+    <div class="note bad"><h3>A ordem dos passos é convenção</h3><p>Normalizar antes de deduplicar importa: <code>b-202</code> e <code>B-202</code> são o mesmo produto. Em cada cópia, a ordem é a que o autor lembrou.</p></div>
+    <div class="note bad"><h3>Formato novo = mais uma cópia</h3><p>Para o arquivo posicional do Fornecedor C, o caminho natural é copiar o CSV de novo e decidir, de memória, quais correções levar junto.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Um método final na base, um passo abstrato e ganchos opcionais</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 430" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: FeedImporter abstrata com importFeed final, parse abstrato e três ganchos; CsvImporter, FixedWidthImporter e JsonLinesImporter estendem a base; ReviewedJsonImporter estende JsonLinesImporter</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="70" width="190" height="64" rx="8" class="box-soft"/>
+        <text x="115" y="96" text-anchor="middle" class="t-title">Agendador</text>
+        <text x="115" y="116" text-anchor="middle" class="t-small">roda a importação noturna</text>
+        <path d="M210 102 H288" class="edge" marker-end="url(#arr)"/>
+        <text x="249" y="94" text-anchor="middle" class="t-mono">importFeed</text>
+
+        <rect x="290" y="20" width="360" height="206" rx="8" class="box-accent"/>
+        <text x="470" y="42" text-anchor="middle" class="t-stereo">«abstract»</text>
+        <text x="470" y="60" text-anchor="middle" class="t-title" font-style="italic">FeedImporter</text>
+        <line x1="290" y1="70" x2="650" y2="70" class="divider"/>
+        <text x="302" y="92" class="t-mono" font-weight="600">+ final importFeed(feed, catalog)</text>
+        <text x="302" y="112" class="t-mono" font-style="italic"># abstract parse(line): Product</text>
+        <text x="302" y="132" class="t-mono"># skip(line): boolean</text><text x="638" y="132" text-anchor="end" class="t-stereo">gancho</text>
+        <text x="302" y="150" class="t-mono"># extraCheck(p): Optional</text><text x="638" y="150" text-anchor="end" class="t-stereo">gancho</text>
+        <text x="302" y="168" class="t-mono"># afterImport(report)</text><text x="638" y="168" text-anchor="end" class="t-stereo">gancho</text>
+        <line x1="290" y1="180" x2="650" y2="180" class="divider"/>
+        <text x="302" y="200" class="t-mono">- normalize(p)  - validate(p)</text>
+        <text x="302" y="217" class="t-small">private: regra da empresa, não do formato</text>
+
+        <rect x="720" y="72" width="160" height="60" rx="8" class="box"/>
+        <text x="800" y="98" text-anchor="middle" class="t-title">Catalog</text>
+        <text x="800" y="117" text-anchor="middle" class="t-mono">save(p)</text>
+        <path d="M650 102 H718" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="20" y="300" width="200" height="84" rx="8" class="box"/>
+        <text x="120" y="324" text-anchor="middle" class="t-title">CsvImporter</text>
+        <text x="120" y="346" text-anchor="middle" class="t-mono">parse: split(";")</text>
+        <text x="120" y="366" text-anchor="middle" class="t-mono">skip: cabeçalho, #</text>
+
+        <rect x="235" y="300" width="200" height="84" rx="8" class="box-ok"/>
+        <text x="335" y="324" text-anchor="middle" class="t-title">FixedWidthImporter</text>
+        <text x="335" y="346" text-anchor="middle" class="t-mono">parse: substring ×3</text>
+        <text x="335" y="366" text-anchor="middle" class="t-ok">requisito novo</text>
+
+        <rect x="450" y="300" width="200" height="84" rx="8" class="box"/>
+        <text x="550" y="324" text-anchor="middle" class="t-title">JsonLinesImporter</text>
+        <text x="550" y="346" text-anchor="middle" class="t-mono">parse: regex</text>
+        <text x="550" y="366" text-anchor="middle" class="t-small">sem ganchos</text>
+
+        <rect x="690" y="300" width="190" height="84" rx="8" class="box"/>
+        <text x="785" y="324" text-anchor="middle" class="t-title">ReviewedJsonImporter</text>
+        <text x="785" y="346" text-anchor="middle" class="t-mono">extraCheck: &gt; R$ 5 mil</text>
+        <text x="785" y="366" text-anchor="middle" class="t-mono">afterImport: e-mail</text>
+        <path d="M690 342 H652" class="edge" marker-end="url(#tri)"/>
+
+        <path d="M120 300 V262 H550 V300" class="edge"/>
+        <path d="M335 300 V262" class="edge"/>
+        <path d="M470 262 V228" class="edge" marker-end="url(#tri)"/>
+        <text x="450" y="414" text-anchor="middle" class="t-small">Cada subclasse escreve só o que varia. Nenhuma consegue sobrescrever importFeed (final) nem ver normalize e validate (private).</text>
+      </svg>
+    </div>
+    <figcaption>As peças do pattern: a <b>classe abstrata</b> com o <b>método-template</b> (<code>importFeed</code>, <code>final</code>), os <b>passos abstratos</b> que toda subclasse precisa escrever (<code>parse</code>) e os <b>ganchos</b> (hooks), com implementação padrão vazia, que a subclasse sobrescreve se quiser. A herança em dois níveis (<code>ReviewedJsonImporter</code>) funciona, e é também onde começa o custo do pattern.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Quem chama quem: a base no controle</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 450" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o agendador chama importFeed; para cada linha a base chama skip e parse na subclasse, normaliza e valida, chama extraCheck, deduplica e grava no catálogo; no fim chama afterImport e devolve o relatório</title>
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="16" width="140" height="40" rx="6" class="box-soft"/><text x="90" y="41" text-anchor="middle" class="t-title">Agendador</text>
+        <rect x="245" y="16" width="190" height="40" rx="6" class="box-accent"/><text x="340" y="34" text-anchor="middle" class="t-title">FeedImporter</text><text x="340" y="49" text-anchor="middle" class="t-stereo">código da base</text>
+        <rect x="500" y="16" width="190" height="40" rx="6" class="box"/><text x="595" y="34" text-anchor="middle" class="t-title">CsvImporter</text><text x="595" y="49" text-anchor="middle" class="t-stereo">código da subclasse</text>
+        <rect x="740" y="16" width="140" height="40" rx="6" class="box"/><text x="810" y="41" text-anchor="middle" class="t-title">Catalog</text>
+        <line x1="90" y1="56" x2="90" y2="440" class="life"/>
+        <line x1="340" y1="56" x2="340" y2="440" class="life"/>
+        <line x1="595" y1="56" x2="595" y2="440" class="life"/>
+        <line x1="810" y1="56" x2="810" y2="440" class="life"/>
+        <rect x="333" y="84" width="14" height="336" class="act"/>
+
+        <path d="M90 86 H331" class="edge" marker-end="url(#a2)"/><text x="210" y="79" text-anchor="middle" class="t-mono">importFeed(feed, catalog)</text>
+
+        <rect x="230" y="104" width="640" height="262" rx="6" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
+        <text x="240" y="120" class="t-accent">loop · para cada linha</text>
+
+        <path d="M347 140 H593" class="edge" marker-end="url(#a2)"/><text x="470" y="134" text-anchor="middle" class="t-mono">skip(line)</text><text x="603" y="144" class="t-small">gancho</text>
+        <path d="M593 158 H349" class="edge-dash" marker-end="url(#a2)"/><text x="470" y="153" text-anchor="middle" class="t-small">false</text>
+        <path d="M347 186 H593" class="edge" marker-end="url(#a2)"/><text x="470" y="180" text-anchor="middle" class="t-mono">parse(line)</text><text x="603" y="190" class="t-small">abstrato</text>
+        <path d="M593 204 H349" class="edge-dash" marker-end="url(#a2)"/><text x="470" y="199" text-anchor="middle" class="t-small">Product cru</text>
+        <path d="M347 226 H380 V246 H349" class="edge" marker-end="url(#a2)"/><text x="390" y="240" class="t-mono">normalize → validate</text><text x="540" y="240" class="t-small">private, sempre</text>
+        <path d="M347 272 H593" class="edge" marker-end="url(#a2)"/><text x="470" y="266" text-anchor="middle" class="t-mono">extraCheck(p)</text><text x="603" y="276" class="t-small">gancho: padrão vazio</text>
+        <path d="M347 298 H380 V318 H349" class="edge" marker-end="url(#a2)"/><text x="390" y="312" class="t-mono">deduplica por SKU</text>
+        <path d="M347 344 H808" class="edge" marker-end="url(#a2)"/><text x="640" y="338" text-anchor="middle" class="t-mono">save(p)</text>
+
+        <path d="M347 390 H593" class="edge" marker-end="url(#a2)"/><text x="470" y="384" text-anchor="middle" class="t-mono">afterImport(report)</text><text x="603" y="394" class="t-small">gancho</text>
+        <path d="M331 416 H92" class="edge-dash" marker-end="url(#a2)"/><text x="210" y="410" text-anchor="middle" class="t-mono">ImportReport</text>
+      </svg>
+    </div>
+    <figcaption>Em tempo de execução é um objeto só (um <code>CsvImporter</code>); as duas colunas separam o código herdado da base do código escrito na subclasse. Repare na direção das setas: a subclasse nunca chama a base. É o <b>princípio de Hollywood</b>, "não nos chame, nós chamamos você", e é o que faz a ordem dos passos ser garantida.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O algoritmo escrito uma vez, o formato na subclasse</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">templatemethod/after/FeedImporter.java</span>
+<pre><span class="k">public abstract class</span> FeedImporter {
+
+<span class="hl">  <span class="k">public final</span> ImportReport importFeed(Feed feed, Catalog catalog) {</span>
+    ...
+    <span class="k">for</span> (String line : feed.content().lines().toList()) {
+      <span class="k">if</span> (line.isBlank() || skip(line)) <span class="k">continue</span>;      <span class="c">// gancho</span>
+      Product p = normalize(parse(line));              <span class="c">// abstrato → fixo</span>
+      Optional&lt;String&gt; problem =
+          validate(p).or(() -> extraCheck(p));         <span class="c">// fixo → gancho</span>
+      <span class="k">if</span> (problem.isPresent()) { rejected.add(...); <span class="k">continue</span>; }
+      <span class="k">if</span> (!seen.add(p.sku())) { rejected.add(...); <span class="k">continue</span>; }
+      catalog.save(p);
+    }
+    afterImport(report);                               <span class="c">// gancho</span>
+    <span class="k">return</span> report;
+  }
+
+  <span class="k">protected abstract</span> Product parse(String line);
+  <span class="k">protected boolean</span> skip(String line) { <span class="k">return false</span>; }
+  <span class="k">protected</span> Optional&lt;String&gt; extraCheck(Product p) { <span class="k">return</span> Optional.empty(); }
+  <span class="k">protected void</span> afterImport(ImportReport r) { }
+
+  <span class="k">private static</span> Product normalize(Product p) { ... }
+  <span class="k">private static</span> Optional&lt;String&gt; validate(Product p) { ... }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">templatemethod/after/FixedWidthImporter.java · o requisito novo</span>
+<pre><span class="k">public final class</span> FixedWidthImporter <span class="k">extends</span> FeedImporter {
+  <span class="k">protected boolean</span> skip(String line) {
+    <span class="k">return</span> line.startsWith("HEADER") || line.startsWith("TRAILER");
+  }
+<span class="hl">  <span class="k">protected</span> Product parse(String line) {</span>
+    <span class="k">if</span> (line.length() != 48) <span class="k">throw new</span> IllegalArgumentException(...);
+    <span class="k">return new</span> Product(line.substring(0, 8),
+        line.substring(8, 38), Long.parseLong(line.substring(38, 48)));
+  }
+}</pre>
+      <p class="hint">Saída do cenário 2: <code>3 lidas, 2 importadas, 1 recusadas</code>, com <code>C-302: nome vazio</code>. A validação não está no arquivo novo, e por isso não há como esquecê-la.</p>
+      <span class="file-tag">templatemethod/after/ReviewedJsonImporter.java · ganchos</span>
+<pre><span class="k">public final class</span> ReviewedJsonImporter <span class="k">extends</span> JsonLinesImporter {
+  <span class="k">protected</span> Optional&lt;String&gt; extraCheck(Product p) {
+    <span class="k">return</span> p.priceCents() &gt; 500_000
+        ? Optional.of("acima de R$ 5.000,00, vai para revisão manual")
+        : Optional.empty();
+  }
+  <span class="k">protected void</span> afterImport(ImportReport r) {
+    outbox.add("para compras@loja: ...");
+  }
+}</pre>
+    </div>
+  </div>
+  <p>O mesmo arquivo do Fornecedor B, que no "antes" importava 5 de 5, agora importa 3: <code>B-201: preço deve ser maior que zero</code> e
+    <code>B-200: duplicado no arquivo</code>, e a webcam entra como <code>B-202 "Webcam Full HD"</code>. As regras não mudaram; passaram a existir em um lugar só.
+    O <code>final</code> no método-template é a parte que transforma "todo importador deveria validar" em "todo importador valida".</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">O template recebe funções em vez de chamar subclasses</h2>
+  <p>A herança tem um custo que o cenário 3 mostra: se o Fornecedor A também pedir revisão manual, nasce uma <code>ReviewedCsvImporter</code> repetindo os mesmos ganchos.
+    Formatos × regras extras viram uma subclasse por combinação. Com lambdas, o método-template continua existindo, mas recebe as partes variáveis como argumento:
+    é o desenho do <code>JdbcTemplate.query(sql, rowMapper)</code> do Spring.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">templatemethod/modern/FeedFormat.java</span>
+<pre><span class="k">public record</span> FeedFormat(String name,
+                         Predicate&lt;String&gt; skip,
+                         Function&lt;String, Product&gt; parser,
+                         List&lt;Check&gt; checks) {
+
+  <span class="k">public record</span> Check(Predicate&lt;Product&gt; rejects, String reason) { }
+
+<span class="hl">  <span class="k">public</span> FeedFormat rejecting(Predicate&lt;Product&gt; when, String reason) {</span>
+    <span class="c">// devolve um formato novo com uma regra a mais</span>
+  }
+
+  <span class="k">public static final</span> FeedFormat CSV = of("CSV",
+      line -> line.startsWith("sku;") || line.startsWith("#"),
+      line -> { String[] f = line.split(";", -1); ... });
+}</pre>
+      <span class="file-tag">templatemethod/modern/Imports.java</span>
+<pre><span class="k">public final class</span> Imports {
+  <span class="k">private</span> Imports() { }
+  <span class="k">public static</span> ImportReport run(Feed feed, Catalog catalog,
+                                 FeedFormat format) { ... }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">a mesma regra em qualquer formato</span>
+<pre>Predicate&lt;Product&gt; expensive = p -> p.priceCents() &gt; 500_000;
+String reason = "acima de R$ 5.000,00, vai para revisão manual";
+
+Imports.run(feedB, catalog, FeedFormat.JSON_LINES.rejecting(expensive, reason));
+Imports.run(feedA, catalog, FeedFormat.CSV.rejecting(expensive, reason));</pre>
+      <span class="file-tag">Fornecedor D manda TSV: um formato no lugar</span>
+<pre>FeedFormat tsv = FeedFormat.of("TSV",
+    line -> line.startsWith("sku\t"),
+    line -> {
+      String[] f = line.split("\t", -1);
+      <span class="k">return new</span> Product(f[0], f[1], Prices.decimalToCents(f[2]));
+    });</pre>
+      <p class="hint">Na demo, o monitor de R$ 7.499,00 do CSV e o notebook de R$ 12.999,00 do JSON ficam retidos pela mesma regra, sem classe nova.
+        O gancho <code>afterImport</code> some: quem chama recebe o <code>ImportReport</code> e faz o que quiser com ele.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Como o passo variável chega</th><th>Bom quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Template Method clássico (after)</td><td>Subclasse sobrescreve métodos abstratos e ganchos.</td><td>Poucos pontos de variação, que andam juntos, e cada variante é uma família com nome (um formato, um driver).</td><td>Herança: uma subclasse por combinação, acoplamento com a base, só uma superclasse por classe.</td></tr>
+        <tr><td>Template com funções (modern)</td><td>Lambdas ou interfaces funcionais passadas por argumento.</td><td>Variações pequenas que se combinam (formato × regra extra), montadas por configuração.</td><td>Lambda não tem nome no stack trace; muitas funções soltas viram um "objeto" disfarçado.</td></tr>
+        <tr><td>Strategy</td><td>Um objeto com a interface do passo, injetado no contexto.</td><td>O passo variável é grande, tem estado ou dependências (cliente SFTP, API paginada).</td><td>Mais uma interface e mais uma classe; o algoritmo continua no contexto.</td></tr>
+        <tr><td>Pipeline de etapas</td><td>Uma lista de etapas configurável.</td><td>A ordem e a quantidade de passos também variam por fornecedor.</td><td>Perde a garantia que o <code>final</code> dava: alguém pode montar o pipeline sem a validação.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Classe base frágil</h3><p>Mudar a ordem dos passos na base muda o comportamento de todas as subclasses de uma vez. Isso é a vantagem, até a primeira subclasse depender da ordem antiga. Teste cada subclasse pelo método-template, não só o <code>parse</code>.</p></div>
+    <div class="note warn"><h3>Ganchos demais</h3><p>Com oito ganchos, entender um importador exige ler a base e a subclasse juntas, pulando entre os dois arquivos. Se cada subclasse sobrescreve metade dos ganchos, o algoritmo não é tão comum assim.</p></div>
+    <div class="note warn"><h3>Esqueça o <code>final</code> e ele não vale nada</h3><p>Sem <code>final</code>, uma subclasse pode sobrescrever <code>importFeed</code> "só para este fornecedor" e pular a validação, e o bug do "antes" volta por outra porta.</p></div>
+    <div class="note warn"><h3>Chamar método sobrescrevível no construtor</h3><p>Se a base chamar um gancho no construtor, ele roda na subclasse antes de os campos dela existirem. Chame os passos só a partir do método-template.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Duas ou mais classes com o mesmo loop e os mesmos passos, diferindo em uma ou duas linhas, e correções que precisam ser feitas "em todos os lugares".</p></div>
+    <div class="note ok"><h3>Sinal de que não vale</h3><p>Uma variante só, ou variações que se combinam livremente. Uma função que recebe o passo variável é mais simples e não prende ninguém numa hierarquia.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Template Method e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Template Method</th></tr></thead>
+      <tbody>
+        <tr><td><a href="01-strategy.html">Strategy</a></td><td>O par clássico: Template Method varia uma parte do algoritmo por <b>herança</b> (decidido em tempo de compilação), Strategy varia o algoritmo inteiro por <b>composição</b> (trocável em tempo de execução). O pacote <code>modern</code> é o caminho de um para o outro.</td></tr>
+        <tr><td><a href="../creational/06-factory-method.html">Factory Method</a></td><td>Um caso particular de Template Method: o passo abstrato que a subclasse preenche é "qual objeto criar". No 06, o criador tem o algoritmo de envio e a subclasse escolhe o canal.</td></tr>
+        <tr><td><a href="../structural/03-decorator.html">Decorator</a></td><td><code>rejecting()</code> no <code>FeedFormat</code> é um decorador de formato: devolve um formato que faz tudo o que o original faz, mais uma regra.</td></tr>
+        <tr><td><a href="../structural/15-bridge.html">Bridge</a></td><td>Quando a hierarquia de importadores cresce em duas dimensões (formato × política), separar as duas em hierarquias independentes é Bridge.</td></tr>
+        <tr><td>Hooks de framework</td><td><code>@BeforeEach</code>, <code>onCreate()</code>, <code>componentDidMount()</code>: o framework é o método-template e você preenche os ganchos (inversão de controle).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">O pattern mais usado sem que se perceba</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Classe</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>AbstractList</code></td><td>Implemente <code>get(i)</code> e <code>size()</code>; <code>iterator</code>, <code>indexOf</code>, <code>contains</code>, <code>equals</code> e <code>hashCode</code> vêm prontos, construídos sobre esses dois.</td></tr>
+        <tr><td>JDK</td><td><code>InputStream</code></td><td><code>read(byte[], int, int)</code> é o template, escrito em cima do <code>read()</code> abstrato. Subclasses rápidas sobrescrevem o template também.</td></tr>
+        <tr><td>JDK</td><td><code>AbstractQueuedSynchronizer</code></td><td>A fila de espera e o park/unpark estão na base; <code>ReentrantLock</code> e <code>Semaphore</code> implementam só <code>tryAcquire</code> e <code>tryRelease</code>.</td></tr>
+        <tr><td>Jakarta EE</td><td><code>HttpServlet.service</code></td><td>Decide o método HTTP e chama <code>doGet</code>, <code>doPost</code>... O padrão de <code>doGet</code> responde 405.</td></tr>
+        <tr><td>Spring</td><td><code>JdbcTemplate</code>, <code>RestTemplate</code>, <code>TransactionTemplate</code></td><td>A versão com callbacks: conexão, loop e tradução de exceções no template; o <code>RowMapper</code> é a lambda que varia.</td></tr>
+        <tr><td>Testes</td><td>JUnit, ciclo de vida</td><td>O runner chama <code>@BeforeAll</code>, <code>@BeforeEach</code>, o teste, <code>@AfterEach</code>, na ordem dele. Você só preenche os ganchos.</td></tr>
+        <tr><td>Build</td><td>Ciclo de vida do Maven</td><td><code>validate → compile → test → package → install</code> é fixo; os plugins se prendem às fases.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Template Method e Strategy?</summary><p>Template Method fixa o algoritmo numa classe base e deixa a subclasse preencher passos: varia por herança, e a escolha é feita ao escolher a classe. Strategy recebe o algoritmo (ou parte dele) como objeto: varia por composição e pode trocar em tempo de execução. Uma frase: Template Method usa herança para variar parte de um algoritmo; Strategy usa delegação para variar o algoritmo inteiro.</p></details>
+    <details><summary>Qual a diferença entre um método abstrato e um gancho?</summary><p>O abstrato é obrigatório: a subclasse não compila sem ele (<code>parse</code>). O gancho tem implementação padrão, geralmente vazia, e a subclasse sobrescreve só se precisar (<code>skip</code>, <code>extraCheck</code>, <code>afterImport</code>). Poucos abstratos e ganchos com bons padrões deixam a subclasse pequena.</p></details>
+    <details><summary>Por que o método-template deve ser final?</summary><p>Porque o valor do pattern é a garantia de que todos os passos rodam, na ordem certa. Sem <code>final</code>, uma subclasse pode sobrescrever o algoritmo inteiro e pular a validação, e a base volta a ser só uma sugestão.</p></details>
+    <details><summary>O que é o princípio de Hollywood?</summary><p>"Não nos chame, nós chamamos você." A subclasse não decide quando os seus métodos rodam; a base chama nos pontos que definiu. É a forma mais simples de inversão de controle, e é como frameworks funcionam: o JUnit chama o seu <code>@BeforeEach</code>, o servlet container chama o seu <code>doGet</code>.</p></details>
+    <details><summary>Por que muita gente prefere composição a Template Method hoje?</summary><p>Herança acopla a subclasse à base (classe base frágil), só permite uma superclasse e não combina variações: formato × regra extra vira uma subclasse por combinação. Com lambdas, o mesmo template recebe o passo como argumento, como o <code>JdbcTemplate</code>. O clássico continua bom quando a variante é uma família coesa com nome, como um formato de arquivo ou um driver.</p></details>
+    <details><summary>Como você testaria esses importadores?</summary><p>A base, uma vez, com uma subclasse de teste mínima (um <code>parse</code> trivial): validação, normalização, deduplicação e a ordem dos ganchos. Cada subclasse, só pelo que ela escreve: <code>parse</code> e <code>skip</code> com linhas reais do fornecedor, de preferência passando pelo <code>importFeed</code> para pegar interações com a base.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=template-method</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: importadores copiados; o CSV corrigido recusa preço negativo e duplicado, a cópia de JSON importa 5 de 5, com o teclado por R$ 0,00 e o mouse duas vezes.</li>
+    <li><b>Cenário 2</b>: o algoritmo na base (<code>final</code>); o mesmo JSON importa 3 e recusa 2, e o arquivo posicional do Fornecedor C entra com uma classe que só tem <code>parse</code> e <code>skip</code>.</li>
+    <li><b>Cenário 3</b>: ganchos; revisão manual acima de R$ 5.000,00 com aviso por e-mail, o que a subclasse não consegue mudar e o custo de combinar ganchos por herança.</li>
+    <li><b>Cenário 4</b>: o template recebe funções; a mesma regra de revisão em CSV e JSON sem classe nova, e um formato TSV declarado no lugar.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/templatemethod</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fixed = (sku, name, cents) => sku.padEnd(8) + name.padEnd(30) + String(cents).padStart(10, "0");
+  // Os mesmos arquivos de Feeds.java.
+  const FEEDS = {
+    csv: { name: "Fornecedor A (CSV)", text: [
+      "sku;nome;preco", "# atualização de dezembro", "A-100;Cabo USB-C 2 m;29,90", "A-101;Carregador 20W;-89,90",
+      "A-102;Fone Bluetooth;149,00", "A-103;Monitor ultrawide 49 pol;7499,00", "A-100;Cabo USB-C 2 m;29,90"].join("\n") },
+    json: { name: "Fornecedor B (JSON Lines)", text: [
+      '{"sku":"B-200","nome":"Mouse sem fio","preco":59.90}', '{"sku":"B-201","nome":"Teclado mecânico","preco":0}',
+      '{"sku":"B-200","nome":"Mouse sem fio","preco":59.90}', '{"sku":"b-202","nome":"  Webcam   Full HD ","preco":219.00}',
+      '{"sku":"B-203","nome":"Notebook Pro 16","preco":12999.00}'].join("\n") },
+    fixed: { name: "Fornecedor C (posicional)", text: [
+      "HEADER FORNECEDOR C 20261219", fixed("C-300", "Hub USB 7 portas", 12990), fixed("C-301", "SSD 1TB NVMe", 39900),
+      fixed("C-302", "", 1500), "TRAILER 000003"].join("\n") },
+  };
+  const brl = c => (c < 0 ? "-" : "") + "R$ " + (Math.abs(c) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cents = s => {
+    const t = s.trim().replace(",", ".");
+    if (!/^-?\d+(\.\d+)?$/.test(t)) throw new Error("preço inválido: " + s.trim());
+    return Math.round(parseFloat(t) * 100);
+  };
+  const JSON_LINE = /^\{"sku":"([^"]*)","nome":"([^"]*)","preco":(-?[0-9.]+)\}$/;
+
+  // ---------- depois: os passos que variam (espelham after/*.java) ----------
+  const PARSERS = {
+    csv: { skip: l => l.startsWith("sku;") || l.startsWith("#"),
+           parse: l => { const f = l.split(";"); if (f.length !== 3) throw new Error("esperava 3 colunas, veio " + f.length); return { sku: f[0], name: f[1], price: cents(f[2]) }; } },
+    json: { skip: () => false,
+            parse: l => { const m = JSON_LINE.exec(l.trim()); if (!m) throw new Error("JSON fora do formato esperado"); return { sku: m[1], name: m[2], price: cents(m[3]) }; } },
+    fixed: { skip: l => l.startsWith("HEADER") || l.startsWith("TRAILER"),
+             parse: l => { if (l.length !== 48) throw new Error("esperava 48 colunas, veio " + l.length); if (!/^\d{10}$/.test(l.slice(38))) throw new Error("preço inválido"); return { sku: l.slice(0, 8), name: l.slice(8, 38), price: parseInt(l.slice(38), 10) }; } },
+  };
+  const normalize = p => ({ sku: p.sku.trim().toUpperCase(), name: p.name.trim().replace(/\s+/g, " "), price: p.price });
+  const validate = p => !p.sku ? "SKU vazio" : !p.name ? "nome vazio" : p.price <= 0 ? "preço deve ser maior que zero" : null;
+  const REVIEW = 500000;
+
+  // FeedImporter.importFeed
+  function templateImport(fmt, text, review) {
+    const { skip, parse } = PARSERS[fmt];
+    const rows = [], cat = [], seen = new Set();
+    let read = 0;
+    text.split("\n").forEach(line => {
+      if (!line.trim() || skip(line)) { rows.push({ k: "skip", line, res: line.trim() ? "pulada (skip)" : "em branco" }); return; }
+      read++;
+      let p;
+      try { p = normalize(parse(line)); } catch (e) { rows.push({ k: "no", line, res: "linha " + read + ": " + e.message }); return; }
+      const problem = validate(p) || (review && p.price > REVIEW ? "acima de R$ 5.000,00, vai para revisão manual" : null);
+      if (problem) { rows.push({ k: "no", line, res: p.sku + ": " + problem }); return; }
+      if (seen.has(p.sku)) { rows.push({ k: "no", line, res: p.sku + ": duplicado no arquivo" }); return; }
+      seen.add(p.sku); cat.push(p); rows.push({ k: "ok", line, res: "importado como " + p.sku });
+    });
+    const held = rows.filter(r => r.res.includes("revisão manual")).length;
+    return { rows, cat, read, outbox: review && held ? "✉ para compras@loja: " + held + " item(ns) de " + FEEDS[fmt].name + " aguardando revisão" : "" };
+  }
+
+  // ---------- antes: before/CsvImporter.java e before/JsonLinesImporter.java ----------
+  function beforeCsv(text) {
+    const rows = [], cat = [], seen = new Set();
+    let read = 0, header = true;
+    text.split("\n").forEach(line => {
+      if (header) { header = false; rows.push({ k: "skip", line, res: "cabeçalho (primeira linha)" }); return; }
+      if (!line.trim() || line.startsWith("#")) { rows.push({ k: "skip", line, res: "pulada" }); return; }
+      read++;
+      const f = line.split(";");
+      if (f.length !== 3) { rows.push({ k: "no", line, res: "linha " + read + ": esperava 3 colunas, veio " + f.length }); return; }
+      const sku = f[0].trim().toUpperCase(), name = f[1].trim().replace(/\s+/g, " ");
+      let price;
+      try { price = cents(f[2]); } catch (e) { rows.push({ k: "no", line, res: "linha " + read + ": " + e.message }); return; }
+      if (!name) { rows.push({ k: "no", line, res: sku + ": nome vazio" }); return; }
+      if (price <= 0) { rows.push({ k: "no", line, res: sku + ": preço deve ser maior que zero" }); return; }
+      if (seen.has(sku)) { rows.push({ k: "no", line, res: sku + ": duplicado no arquivo" }); return; }
+      seen.add(sku); cat.push({ sku, name, price }); rows.push({ k: "ok", line, res: "importado como " + sku });
+    });
+    return { rows, cat, read, outbox: "" };
+  }
+  function beforeJson(text) {
+    const rows = [], cat = [];
+    let read = 0;
+    text.split("\n").forEach(line => {
+      if (!line.trim()) { rows.push({ k: "skip", line, res: "em branco" }); return; }
+      read++;
+      const m = JSON_LINE.exec(line.trim());
+      let price;
+      try { if (!m) throw new Error("JSON fora do formato esperado"); price = cents(m[3]); } catch (e) { rows.push({ k: "no", line, res: "linha " + read + ": " + e.message }); return; }
+      const p = { sku: m[1], name: m[2], price };
+      const bad = p.price <= 0 || cat.some(c => c.sku === p.sku) || p.name !== p.name.trim().replace(/\s+/g, " ") || p.sku !== p.sku.toUpperCase();
+      cat.push(p); rows.push({ k: bad ? "ok boom" : "ok", line, res: "importado como " + p.sku });
+    });
+    return { rows, cat, read, outbox: "" };
+  }
+
+  let impl = "after", fmt = "csv";
+  const STEPS = [
+    { id: "skip", label: "skip(line)", kind: "hook" },
+    { id: "parse", label: "parse(line)", kind: "sub" },
+    { id: "normalize", label: "normalize", kind: "base" },
+    { id: "validate", label: "validate", kind: "base" },
+    { id: "extra", label: "extraCheck(p)", kind: "hook" },
+    { id: "dedupe", label: "deduplica", kind: "base" },
+    { id: "save", label: "catalog.save", kind: "base" },
+    { id: "after", label: "afterImport", kind: "hook" },
+  ];
+
+  function renderSteps(review) {
+    const ol = $("steps");
+    ol.replaceChildren();
+    STEPS.forEach(s => {
+      const li = document.createElement("li");
+      const b = document.createElement("b"); b.textContent = s.label;
+      const sp = document.createElement("span");
+      let cls = s.kind;
+      if (impl === "after") {
+        if (s.kind === "base") sp.textContent = "FeedImporter (private)";
+        if (s.kind === "sub") sp.textContent = { csv: "CsvImporter", json: "JsonLinesImporter", fixed: "FixedWidthImporter" }[fmt];
+        if (s.kind === "hook") {
+          const overridden = (s.id === "skip" && fmt !== "json") || ((s.id === "extra" || s.id === "after") && review);
+          sp.textContent = overridden ? "sobrescrito" : "padrão: não faz nada";
+          if (overridden) cls += " on";
+        }
+        if (s.id === "save") sp.textContent = "FeedImporter";
+      } else {
+        const missing = fmt === "json" && ["normalize", "validate", "dedupe"].includes(s.id);
+        const absent = ["extra", "after"].includes(s.id);
+        if (missing) { cls = "missing"; sp.textContent = "ausente nesta cópia"; }
+        else if (absent) { cls = "hook"; sp.textContent = "não existe: sem ponto de extensão"; }
+        else { cls = "sub"; sp.textContent = "escrito à mão em " + (fmt === "json" ? "JsonLinesImporter" : "CsvImporter"); }
+        if (s.id === "skip" && fmt === "json") sp.textContent = "só linhas em branco";
+      }
+      li.className = cls;
+      li.append(b, sp);
+      ol.append(li);
+    });
+  }
+
+  function run() {
+    const review = $("review").checked;
+    const text = $("feed").value;
+    $("feedname").textContent = "· " + FEEDS[fmt].name;
+    renderSteps(review);
+    const v = $("verdict");
+    let r;
+    if (impl === "before" && fmt === "fixed") {
+      $("rows").tBodies[0].replaceChildren(); $("cat").tBodies[0].replaceChildren();
+      $("sum").textContent = ""; $("outbox").textContent = ""; $("sumtag").textContent = "";
+      v.className = "verdict bad";
+      v.textContent = "No \"antes\" não existe importador posicional. O caminho seria copiar o CsvImporter de novo e decidir, de memória, quais das três correções levar junto.";
+      $("implname").textContent = "—";
+      return;
+    }
+    if (impl === "before") r = fmt === "csv" ? beforeCsv(text) : beforeJson(text);
+    else r = templateImport(fmt, text, review);
+    $("implname").textContent = impl === "after" ? "FeedImporter.importFeed" : (fmt === "csv" ? "before/CsvImporter" : "before/JsonLinesImporter");
+
+    const tb = $("rows").tBodies[0];
+    tb.replaceChildren();
+    r.rows.forEach((row, i) => {
+      const tr = document.createElement("tr"); tr.className = row.k;
+      const n = document.createElement("td"); n.textContent = i + 1;
+      const raw = document.createElement("td"); raw.className = "raw"; raw.textContent = row.line.replace(/ /g, "·"); raw.title = row.line;
+      const res = document.createElement("td"); res.className = "res"; res.textContent = (row.k.startsWith("ok") ? "✓ " : row.k === "no" ? "✗ " : "— ") + row.res;
+      tr.append(n, raw, res); tb.append(tr);
+    });
+    const cb = $("cat").tBodies[0];
+    cb.replaceChildren();
+    const counts = {};
+    r.cat.forEach(p => counts[p.sku] = (counts[p.sku] || 0) + 1);
+    r.cat.forEach(p => {
+      const tr = document.createElement("tr");
+      const bad = p.price <= 0 || counts[p.sku] > 1 || p.name !== p.name.trim().replace(/\s+/g, " ") || p.sku !== p.sku.toUpperCase();
+      if (bad) tr.className = "boom";
+      [p.sku, '"' + p.name + '"', brl(p.price)].forEach((t, j) => { const td = document.createElement("td"); td.textContent = t; if (j === 2) td.className = "n"; tr.append(td); });
+      cb.append(tr);
+    });
+    const rejected = r.rows.filter(x => x.k === "no").length;
+    $("sum").textContent = r.read + " lidas, " + r.cat.length + " importadas, " + rejected + " recusadas";
+    $("sumtag").textContent = r.cat.length + " produto(s)";
+    $("outbox").textContent = r.outbox;
+    const broken = [...cb.querySelectorAll("tr.boom")].length;
+    if (impl === "before" && broken) { v.className = "verdict bad"; v.textContent = "💥 " + broken + " linha(s) do catálogo com problema: preço ≤ 0, SKU repetido ou texto sem normalizar. As correções foram feitas no CsvImporter, não nesta cópia."; }
+    else if (impl === "before") { v.className = "verdict"; v.textContent = fmt === "csv" ? "O CSV recebeu todas as correções. Troque para JSON Lines e importe de novo." : "Nada de errado neste arquivo. Tente um preço 0 ou uma linha repetida."; }
+    else if (review && $("review").checked && r.outbox) { v.className = "verdict ok"; v.textContent = "Os ganchos extraCheck e afterImport foram sobrescritos; o resto do algoritmo é o mesmo de sempre."; }
+    else { v.className = "verdict ok"; v.textContent = "Mesmas regras para todo formato: a subclasse só escreveu o parse" + (fmt === "json" ? "" : " e o skip") + ". O algoritmo é final."; }
+  }
+
+  function load() {
+    $("feed").value = FEEDS[fmt].text;
+    $("feedhint").textContent = fmt === "fixed" ? "Layout: SKU nas colunas 1–8, nome nas 9–38, preço em centavos nas 39–48. Espaços aparecem como · na tabela." : "Espaços aparecem como · na tabela, para mostrar o que precisa ser normalizado.";
+    run();
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl;
+    document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("review").disabled = impl === "before";
+    $("review").parentElement.title = impl === "before" ? "no \"antes\" não há gancho: seria editar a cópia" : "";
+    run();
+  }));
+  document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => {
+    fmt = b.dataset.fmt;
+    document.querySelectorAll("[data-fmt]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    load();
+  }));
+  $("review").addEventListener("change", run);
+  $("feed").addEventListener("input", run);
+  $("restore").addEventListener("click", load);
+  load();
+})();
+</script>
+</html>

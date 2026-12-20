@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interpreter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: editor de regra, tabela de clientes e a árvore explicada. */
+.editor { display: flex; flex-direction: column; gap: 8px; }
+.editor input[type="text"] { width: 100%; box-sizing: border-box; font: 500 0.88rem var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.editor input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { font-size: 0.74rem; padding: 3px 9px; }
+.read { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 0.82rem; }
+.read dt { color: var(--muted); }
+.read dd { margin: 0; font-family: var(--font-mono); font-size: 0.78rem; overflow-wrap: anywhere; }
+.read dd.bad { color: var(--bad); font-weight: 600; }
+.read dd.ok { color: var(--ok); }
+pre.caret { margin: 0; padding: 6px 8px; font-size: 0.78rem; color: var(--bad); background: var(--bad-soft); border-radius: 6px; overflow-x: auto; }
+.cust td, .cust th { font-size: 0.78rem; }
+.cust tbody tr { cursor: pointer; }
+.cust tbody tr.sel td { background: var(--accent-soft); }
+.cust td.bad { color: var(--bad); font-weight: 600; }
+.cust td.yes { color: var(--ok); font-weight: 600; }
+.cust td.mono { font-family: var(--font-mono); font-size: 0.72rem; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); }
+.tree li { font: 0.78rem var(--font-mono); padding: 2px 0; }
+.tree .t { font-weight: 600; } .tree .f { color: var(--muted); }
+.tree .t::before { content: "✓ "; color: var(--ok); } .tree .f::before { content: "✗ "; color: var(--bad); }
+.tree .val { color: var(--muted); font-size: 0.72rem; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+      <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="17-template-method.html">17 Template Method</a>
+    <a href="18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="19-memento.html">19 Memento</a>
+    <a href="20-iterator.html">20 Iterator</a>
+    <a href="21-mediator.html">21 Mediator</a>
+    <a href="22-visitor.html">22 Visitor</a>
+    <a href="23-interpreter.html" aria-current="page">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">23 · Comportamental · GoF</span>
+  <h1>Interpreter</h1>
+  <p class="lede">Uma linguagem pequena vira uma árvore de objetos: cada regra da gramática é uma classe que sabe se interpretar dentro de um contexto.
+    O exemplo são as regras de promoção que o marketing escreve no painel, como <code>vip ou primeira_compra e subtotal &gt;= 200</code>.
+    Avaliar esse texto direto, com <code>split</code>, parece funcionar até a primeira regra com <code>não</code>, parênteses ou um erro de digitação.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Escreva uma regra e veja como cada avaliador a entende</h2>
+  <p class="hint">Comece por "Boas-vindas e VIP" e compare as duas leituras. Depois "Games" (o antes estoura) e "Leve 3+" (a letra O no lugar do zero).
+    Clique num cliente para ver a árvore avaliada para ele.</p>
+  <div class="sim">
+    <div class="board">
+      <div class="card editor">
+        <h3>Regra da promoção</h3>
+        <input type="text" id="rule" aria-label="Regra da promoção" spellcheck="false" autocomplete="off">
+        <div class="presets" id="presets" aria-label="Regras prontas"></div>
+        <dl class="read" id="read" aria-live="polite"></dl>
+        <div id="caretbox"></div>
+        <h3>Árvore avaliada para <span id="selname"></span></h3>
+        <ul class="tree" id="tree"></ul>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h3>Checkout dos quatro clientes</h3>
+        <div class="table-wrap">
+          <table class="t cust">
+            <thead><tr><th>cliente</th><th>carrinho</th><th>antes: split</th><th>Interpreter</th></tr></thead>
+            <tbody id="cust"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="fields" style="font-size:0.82rem"></p>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o texto avaliado direto, a cada checkout</h2>
+  <p>O <code>RuleEvaluator</code> quebra a regra nos espaços e vai acumulando o resultado da esquerda para a direita. As regras simples funcionam, e o resto falha de três jeitos diferentes.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">interpreter/before/RuleEvaluator.java</span>
+<pre><span class="k">public boolean</span> matches(String rule, Cart cart) {
+  String[] t = rule.split(" ");
+  ...
+  <span class="k">while</span> (i &lt; t.length) {
+    <span class="k">if</span> (t[i].equals("e") || t[i].equals("ou")) { pending = t[i]; i++; <span class="k">continue</span>; }
+    ...
+    <span class="k">else</span> { value = condition(t[i], t[i + 1], t[i + 2], cart); i += 3; }
+<span class="bad">    acc = acc == <span class="k">null</span> ? value : pending.equals("e") ? acc &amp;&amp; value : acc || value;</span>
+  }
+  <span class="k">return</span> acc;
+}
+
+<span class="k">private boolean</span> condition(String field, String op, String raw, Cart cart) {
+  <span class="k">return switch</span> (field) {
+<span class="bad">    <span class="k">case</span> "subtotal" -> compare(..., Double.parseDouble(text.replace(",", ".")));</span>
+    ...
+<span class="bad">    <span class="k">default</span> -> <span class="k">throw new</span> IllegalArgumentException("campo desconhecido: " + field);</span>
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>promoção               Ana        Bruno      Carla      Diego
+Frete grátis SP        não        não        não        sim
+Boas-vindas e VIP      <span class="bad">não 💥</span>     sim        não        não
+Games fora do Norte    não        <span class="bad">não 💥</span>     não        não
+Leve 3+                não        não        <span class="bad">não 💥</span>     <span class="bad">não 💥</span>
+
+O log, que ninguém lê, tem 8 entradas:
+  Games fora do Norte / Ana: IllegalArgumentException
+    campo desconhecido: não
+  ...</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Sem precedência</h3><p><code>vip ou primeira_compra e subtotal &gt;= 200</code> vira <code>(vip ou primeira_compra) e subtotal &gt;= 200</code>. A Ana é VIP, tem R$ 150 no carrinho e fica sem a promoção que o marketing escreveu para ela.</p></div>
+    <div class="note bad"><h3>Gramática que ninguém escreveu</h3><p>O que o avaliador aceita é definido pelo <code>split</code> e pelos índices <code>i + 1</code> e <code>i + 2</code>. <code>não</code>, parênteses e um espaço a mais estouram, e a promoção some para todo mundo.</p></div>
+    <div class="note bad"><h3>Erro no checkout, não no painel</h3><p><code>subtotal &gt;= 3OO</code> (letra O) é salvo sem reclamar. Ele estoura uma vez por cliente, no meio da compra, e o <code>catch</code> transforma o erro em "não se aplica".</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Uma classe por regra da gramática</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: a interface Condition declara interpret(Cart); os não terminais Or, And e Not contêm outras condições; os terminais Flag, Compare, Contains e In leem o carrinho; RuleParser transforma o texto na árvore; Cart é o contexto</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1 5 L7 1 L13 5 L7 9 Z" class="mk"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="320" y="20" width="260" height="62" rx="8" class="box-accent"/>
+        <text x="450" y="42" text-anchor="middle" class="t-stereo">«interface» expressão abstrata</text>
+        <text x="450" y="60" text-anchor="middle" class="t-title">Condition</text>
+        <text x="450" y="76" text-anchor="middle" class="t-mono">boolean interpret(Cart cart)</text>
+
+        <text x="20" y="140" class="t-accent">NÃO TERMINAIS · combinam</text>
+        <rect x="20" y="152" width="250" height="36" rx="6" class="box"/><text x="32" y="175" class="t-mono">Or(left, right)   ||</text>
+        <rect x="20" y="194" width="250" height="36" rx="6" class="box"/><text x="32" y="217" class="t-mono">And(left, right)  &amp;&amp;</text>
+        <rect x="20" y="236" width="250" height="36" rx="6" class="box"/><text x="32" y="259" class="t-mono">Not(inner)        !</text>
+
+        <text x="630" y="140" class="t-accent">TERMINAIS · leem o carrinho</text>
+        <rect x="630" y="152" width="250" height="36" rx="6" class="box"/><text x="642" y="175" class="t-mono">Flag(vip)</text>
+        <rect x="630" y="194" width="250" height="36" rx="6" class="box"/><text x="642" y="217" class="t-mono">Compare(subtotal, &gt;=, 200)</text>
+        <rect x="630" y="236" width="250" height="36" rx="6" class="box"/><text x="642" y="259" class="t-mono">Contains(categorias, "games")</text>
+        <rect x="630" y="278" width="250" height="36" rx="6" class="box-ok"/><text x="642" y="301" class="t-mono">In(uf, ["AM","RR"]) · novo</text>
+
+        <path d="M270 212 H330 V84" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M630 212 H570 V84" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M282 170 C 380 170 400 120 400 86" class="edge" marker-start="url(#dia)"/>
+        <text x="300" y="132" class="t-small">contém 1 ou 2 Condition</text>
+
+        <rect x="330" y="300" width="240" height="56" rx="8" class="box-soft"/>
+        <text x="450" y="322" text-anchor="middle" class="t-title">RuleParser</text>
+        <text x="450" y="340" text-anchor="middle" class="t-small">texto → árvore, valida campos e tipos</text>
+        <path d="M450 300 V90" class="edge" marker-end="url(#arr)"/>
+        <text x="458" y="200" class="t-small">constrói</text>
+        <rect x="630" y="330" width="250" height="36" rx="6" class="box-soft"/><text x="755" y="353" text-anchor="middle" class="t-mono">Cart · o contexto</text>
+        <path d="M755 330 V316" class="edge-dash"/>
+      </svg>
+    </div>
+    <figcaption>As peças do pattern: a <b>expressão abstrata</b> (<code>Condition</code>), as <b>expressões terminais</b>, que leem o <b>contexto</b> (<code>Cart</code>), e as <b>não terminais</b>, que combinam outras expressões e são o <a href="../structural/13-composite.html">Composite</a> do 13 aplicado a uma gramática.
+      O GoF não diz de onde a árvore vem. Aqui ela sai de um parser descendente recursivo, com um método por nível de precedência (<code>ou</code>, <code>e</code>, <code>não</code>, primário).</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">"Boas-vindas e VIP" interpretada para a Ana</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Árvore da regra vip ou primeira_compra e subtotal maior ou igual a 200: a raiz Or tem à esquerda Flag vip, verdadeiro para a Ana, e à direita And com primeira_compra falso e subtotal maior ou igual a 200 falso; o Or devolve verdadeiro sem avaliar o And</title>
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="380" y="20" width="140" height="44" rx="8" class="box-ok"/><text x="450" y="40" text-anchor="middle" class="t-title">Or</text><text x="450" y="56" text-anchor="middle" class="t-small">✓ true</text>
+        <rect x="160" y="120" width="160" height="44" rx="8" class="box-ok"/><text x="240" y="140" text-anchor="middle" class="t-mono">Flag(vip)</text><text x="240" y="156" text-anchor="middle" class="t-small">✓ Ana é VIP</text>
+        <rect x="580" y="120" width="160" height="44" rx="8" class="box"/><text x="660" y="140" text-anchor="middle" class="t-title">And</text><text x="660" y="156" text-anchor="middle" class="t-small">não avaliado</text>
+        <rect x="460" y="220" width="190" height="44" rx="8" class="box"/><text x="555" y="240" text-anchor="middle" class="t-mono">Flag(primeira_compra)</text><text x="555" y="256" text-anchor="middle" class="t-small">não avaliado</text>
+        <rect x="680" y="220" width="200" height="44" rx="8" class="box"/><text x="780" y="240" text-anchor="middle" class="t-mono">Compare(subtotal&gt;=200)</text><text x="780" y="256" text-anchor="middle" class="t-small">não avaliado</text>
+        <path d="M420 64 L260 118" class="edge" marker-end="url(#a3)"/><text x="300" y="86" class="t-mono">1. left.interpret(ana)</text>
+        <path d="M480 64 L640 118" class="edge-dash"/><text x="560" y="86" class="t-small">2. || curto-circuito: right nem é chamado</text>
+        <path d="M630 164 L565 218" class="edge-dash"/><path d="M690 164 L770 218" class="edge-dash"/>
+        <text x="20" y="290" class="t-small">O antes leu (vip ou primeira_compra) e subtotal &gt;= 200: a raiz seria um And, e a Ana ficaria sem.</text>
+      </svg>
+    </div>
+    <figcaption>Interpretar é percorrer a árvore. Cada nó chama <code>interpret</code> nos filhos e combina os resultados, e o <code>||</code> de Java dá o curto-circuito de graça. A precedência não aparece em nenhum <code>if</code>: ela está no formato da árvore, que o parser montou com o <code>e</code> mais fundo que o <code>ou</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Os nós e o parser</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">interpreter/after/Conditions.java</span>
+<pre><span class="k">public record</span> Or(Condition left, Condition right) <span class="k">implements</span> Condition {
+  <span class="k">public boolean</span> interpret(Cart cart) {
+    <span class="k">return</span> left.interpret(cart) || right.interpret(cart);
+  }
+}
+
+<span class="k">public record</span> Compare(Field field, Op op, Object literal) <span class="k">implements</span> Condition {
+  <span class="k">public boolean</span> interpret(Cart cart) {
+    Object value = field.read(cart);
+    <span class="k">return</span> literal <span class="k">instanceof</span> Double d ? op.test((Double) value, d)
+                                     : op.test((String) value, (String) literal);
+  }
+}
+
+<span class="hl"><span class="k">public record</span> In(Field field, List&lt;String&gt; options) <span class="k">implements</span> Condition {
+  <span class="k">public boolean</span> interpret(Cart cart) {
+    <span class="k">return</span> options.contains((String) field.read(cart));
+  }
+}</span>   <span class="c">// regra nova da gramática: uma classe e um ramo no parser</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">interpreter/after/RuleParser.java</span>
+<pre><span class="c">// ou := e ("ou" e)*      e := nao ("e" nao)*</span>
+<span class="k">private</span> Condition or() {
+  Condition left = and();
+  <span class="k">while</span> (peek().isWord("ou")) { next(); left = <span class="k">new</span> Or(left, and()); }
+  <span class="k">return</span> left;
+}
+<span class="k">private</span> Condition and() {
+  Condition left = not();
+  <span class="k">while</span> (peek().isWord("e")) { next(); left = <span class="k">new</span> And(left, not()); }
+  <span class="k">return</span> left;
+}</pre>
+      <span class="file-tag">saída do cenário 2: salvar = analisar</span>
+<pre>✓ Boas-vindas e VIP    (vip ou (primeira_compra e subtotal >= 200))
+✓ Games fora do Norte  (categorias contém "games" e não (uf = "AM" ou uf = "RR"))
+<span class="bad">✗ Leve 3+              não salva: coluna 26: número inválido '3OO'
+      itens >= 3 e subtotal >= 3OO
+                               ^</span>
+✗ uf >= "SP"           coluna 4: uf é texto: só aceita = e !=</pre>
+    </div>
+  </div>
+  <p>A promoção guarda a árvore, não o texto. O parser roda uma vez, quando o marketing salva, e recusa campo desconhecido, tipo errado, número inválido e parêntese aberto,
+    sempre com a coluna do erro. Uma promoção salva nunca lança exceção no checkout.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">A árvore como dado: várias operações, nenhum método nos nós</h2>
+  <p>No Interpreter clássico, a operação mora no nó: <code>interpret</code>. Mas uma linguagem de regras quer mais de uma operação: avaliar, mostrar,
+    explicar ao atendimento por que o cliente não ganhou, listar os campos lidos, compilar. Com records selados, cada uma vira uma função com <code>switch</code> exaustivo,
+    exatamente o <a href="22-visitor.html">Visitor moderno do 22</a>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">interpreter/modern/Rules.java</span>
+<pre><span class="k">public sealed interface</span> Expr { }
+<span class="k">public record</span> Or(Expr left, Expr right) <span class="k">implements</span> Expr { }
+<span class="k">public record</span> NumCmp(Field field, Op op, <span class="k">double</span> value) <span class="k">implements</span> Expr { }
+...
+
+<span class="k">public static boolean</span> eval(Expr e, Cart cart) {
+  <span class="k">return switch</span> (e) {
+    <span class="k">case</span> Or(<span class="k">var</span> l, <span class="k">var</span> r) -> eval(l, cart) || eval(r, cart);
+    <span class="k">case</span> And(<span class="k">var</span> l, <span class="k">var</span> r) -> eval(l, cart) &amp;&amp; eval(r, cart);
+    <span class="k">case</span> Not(<span class="k">var</span> inner) -> !eval(inner, cart);
+    <span class="k">case</span> NumCmp(<span class="k">var</span> f, <span class="k">var</span> op, <span class="k">var</span> v) -> op.test((Double) f.read(cart), v);
+    ...
+  };
+}
+
+<span class="hl"><span class="k">public static</span> Predicate&lt;Cart&gt; compile(Expr e) {
+  <span class="k">return switch</span> (e) {
+    <span class="k">case</span> Or(<span class="k">var</span> l, <span class="k">var</span> r) -> compile(l).or(compile(r));
+    <span class="k">case</span> Not(<span class="k">var</span> inner) -> compile(inner).negate();
+    ...</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4: explain(games, carla)</span>
+<pre>✗ e
+  ✓ categorias contém "games"   ([eletronicos, games])
+  ✗ não
+    ✓ ou
+      ✓ uf = "AM"   (uf = "AM")
+      ✗ uf = "RR"   (uf = "AM")</pre>
+      <span class="file-tag">fields(games) e compile(games)</span>
+<pre>games lê [uf, categorias]
+Customers.ALL.stream().filter(compiled) → [Bruno]</pre>
+      <p class="hint">Cinco operações sobre os mesmos 8 records: <code>eval</code>, <code>show</code>, <code>explain</code>, <code>fields</code> e <code>compile</code>. No clássico, cada uma seria um método novo nas 7 classes de nó.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Regra nova na gramática</th><th>Operação nova sobre a árvore</th><th>Bom quando</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Interpreter clássico (after)</td><td>1 classe + 1 ramo no parser</td><td>1 método em cada nó</td><td>A linguagem cresce e a única operação é interpretar.</td></tr>
+        <tr class="us"><td>Records selados + funções (modern)</td><td>1 record + 1 case em cada função</td><td>1 função</td><td>Várias operações: avaliar, explicar, validar, compilar, otimizar.</td></tr>
+        <tr><td>Avaliar o texto direto (before)</td><td>mexer no laço e nos índices</td><td>outro laço sobre o texto</td><td>Nunca, a partir do segundo operador.</td></tr>
+        <tr><td>Gerador de parser / linguagem pronta</td><td>editar a gramática (ANTLR) ou nada (CEL, SpEL)</td><td>visitante gerado ou API da linguagem</td><td>Gramática grande, ou quando a linguagem não é o seu produto.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Gramáticas grandes</h3><p>Uma classe por regra funciona com uma dúzia de regras. Com aritmética, datas, funções e muitos níveis de precedência, o número de classes e o parser escrito à mão ficam caros. Use ANTLR ou uma linguagem existente.</p></div>
+    <div class="note warn"><h3>Você não precisa de uma linguagem</h3><p>Se o painel pode oferecer campos, operadores e listas em formulários, a regra vira dado estruturado (JSON), e não há parser. O Interpreter só se paga quando o texto livre é um requisito.</p></div>
+    <div class="note warn"><h3>Desempenho</h3><p>Percorrer a árvore a cada avaliação é lento para milhões de chamadas. Compile para lambdas (como <code>compile</code>), para bytecode, ou guarde a árvore já analisada em cache, como o <code>Pattern.compile</code>.</p></div>
+    <div class="note warn"><h3>Segurança</h3><p>Uma linguagem embutida é uma superfície de ataque. Linguagens poderosas demais (SpEL, OGNL) já viraram execução remota de código. Uma gramática pequena e fechada, como esta, é uma vantagem.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Usuários de negócio escrevendo regras, filtros ou fórmulas em texto, com uma gramática pequena e estável, e a necessidade de validar antes de executar.</p></div>
+    <div class="note ok"><h3>O que fica mesmo sem o pattern</h3><p>Separar parsing de execução, analisar na hora de salvar e guardar a árvore valem para qualquer linguagem embutida, até para uma pronta.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Interpreter e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Interpreter</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/13-composite.html">Composite</a></td><td>A árvore do Interpreter é um Composite: <code>Or</code> e <code>And</code> são nós compostos, as comparações são folhas.</td></tr>
+        <tr><td><a href="22-visitor.html">Visitor</a></td><td>Quando a árvore precisa de várias operações, elas saem dos nós e viram visitantes, ou funções com switch sobre records selados, como no pacote <code>modern</code>.</td></tr>
+        <tr><td><a href="../structural/16-flyweight.html">Flyweight</a></td><td>Terminais repetidos (o mesmo campo, o mesmo literal) podem ser compartilhados entre regras.</td></tr>
+        <tr><td><a href="20-iterator.html">Iterator</a></td><td>O lexer é um iterador de tokens, e o parser o consome com <code>peek</code> e <code>next</code>.</td></tr>
+        <tr><td>Specification (DDD)</td><td>As mesmas combinações <code>and</code>, <code>or</code> e <code>not</code> sobre predicados de domínio, montadas em código em vez de texto. É o que <code>compile</code> devolve.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Linguagens pequenas em toda parte</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>java.util.regex.Pattern</code></td><td><code>compile</code> monta uma árvore de nós (<code>Pattern.Node</code>) que <code>matcher</code> interpreta. Por isso compilar uma vez e reusar importa.</td></tr>
+        <tr><td>JDK</td><td><code>java.text.MessageFormat</code>, <code>DateTimeFormatter.ofPattern</code></td><td>Mini-linguagens de formatação analisadas uma vez e aplicadas muitas.</td></tr>
+        <tr><td>Spring</td><td>SpEL (<code>@Value("#{...}")</code>, <code>@PreAuthorize</code>)</td><td><code>SpelExpressionParser</code> gera uma AST de <code>SpelNode</code>, e cada nó tem <code>getValue(context)</code>: Interpreter clássico.</td></tr>
+        <tr><td>Persistência</td><td>JPQL, HQL, Criteria API, QueryDSL</td><td>A consulta vira árvore antes de virar SQL. A Criteria API é a árvore montada em código, sem texto.</td></tr>
+        <tr><td>Regras</td><td>Drools, Easy Rules, CEL (Google), JSON Logic</td><td>Linguagens de regra prontas, para quando a gramática deixou de ser pequena.</td></tr>
+        <tr><td>Infra</td><td>expressões de feature flag, filtros de log, PromQL</td><td>"<code>pais = "BR" e versao &gt;= 5</code>": o mesmo problema deste exemplo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual problema o Interpreter resolve?</summary><p>Avaliar sentenças de uma linguagem pequena. Cada regra da gramática vira uma classe, a sentença vira uma árvore dessas classes, e avaliar é percorrer a árvore com um contexto.</p></details>
+    <details><summary>Qual a diferença entre expressão terminal e não terminal?</summary><p>A terminal é uma folha que resolve sozinha lendo o contexto (<code>subtotal &gt;= 200</code>). A não terminal combina outras expressões (<code>e</code>, <code>ou</code>, <code>não</code>) e delega aos filhos, como no Composite.</p></details>
+    <details><summary>O pattern inclui o parser?</summary><p>Não: o GoF assume que a árvore já existe. Na prática, um parser descendente recursivo com um método por nível de precedência resolve gramáticas pequenas, e um gerador (ANTLR) resolve as grandes.</p></details>
+    <details><summary>Onde fica a precedência dos operadores?</summary><p>No formato da árvore. O parser chama <code>e</code> de dentro de <code>ou</code>, então o <code>e</code> fica mais fundo e é avaliado primeiro. Nenhum nó precisa saber de precedência.</p></details>
+    <details><summary>Quando o Interpreter é uma má escolha?</summary><p>Quando a gramática é grande ou muda muito, quando o desempenho é crítico sem compilação, ou quando não é preciso texto livre (formulários e regras em JSON resolvem). E quando já existe uma linguagem pronta que serve.</p></details>
+    <details><summary>Como você adicionaria "explicar por que a regra falhou"?</summary><p>No clássico, um método <code>explain</code> em cada nó. Com mais de uma operação assim, é melhor separar as operações da árvore, com visitantes ou com records selados e um switch por operação.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=interpreter</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o avaliador com <code>split</code>, que erra a precedência, estoura com <code>não</code> e parênteses e aceita <code>3OO</code> até o checkout.</li>
+    <li><b>Cenário 2</b>: salvar é analisar; a árvore mostra como cada regra foi entendida, o erro sai com a coluna, e o checkout acerta tudo.</li>
+    <li><b>Cenário 3</b>: o operador <code>em</code> como regra nova da gramática, os erros que o parser pega e o limite do pattern.</li>
+    <li><b>Cenário 4</b>: records selados com cinco operações: avaliar, mostrar, explicar, listar campos e compilar para <code>Predicate</code>.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/interpreter</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const CUSTOMERS = [
+    { name: "Ana", subtotal: 15000, items: 2, uf: "SP", categories: ["livros"], vip: true, first: false },
+    { name: "Bruno", subtotal: 25000, items: 1, uf: "RJ", categories: ["games"], vip: false, first: true },
+    { name: "Carla", subtotal: 42000, items: 3, uf: "AM", categories: ["eletronicos", "games"], vip: false, first: false },
+    { name: "Diego", subtotal: 32000, items: 4, uf: "SP", categories: ["eletronicos"], vip: false, first: false },
+  ];
+  const PRESETS = [
+    ["Frete grátis SP", 'subtotal >= 300 e uf = "SP"'],
+    ["Boas-vindas e VIP", "vip ou primeira_compra e subtotal >= 200"],
+    ["Games fora do Norte", 'categorias contém "games" e não (uf = "AM" ou uf = "RR")'],
+    ["Leve 3+ (com 3OO)", "itens >= 3 e subtotal >= 3OO"],
+    ["Games com em", 'categorias contém "games" e não uf em ("AM", "RR", "AC")'],
+    ["uf >= \"SP\"", 'uf >= "SP"'],
+    ["preço com vírgula", "subtotal >= 299,90 ou vip"],
+  ];
+  // ---------- Field.java ----------
+  const FIELDS = { subtotal: "NUMBER", itens: "NUMBER", uf: "TEXT", categorias: "SET", vip: "BOOL", primeira_compra: "BOOL" };
+  const read = (f, c) => ({ subtotal: c.subtotal / 100, itens: c.items, uf: c.uf, categorias: c.categories, vip: c.vip, primeira_compra: c.first })[f];
+  const fmt = d => d === Math.round(d) ? String(d) : d.toFixed(2).replace(".", ",");
+  const test = (op, a, b) => ({ ">=": a >= b, "<=": a <= b, "!=": a !== b, "=": a === b, ">": a > b, "<": a < b })[op];
+  class SyntaxErr extends Error { constructor(m, col) { super("coluna " + col + ": " + m); this.col = col; } }
+
+  // ---------- Lexer.java ----------
+  const isLD = ch => /[\p{L}\p{N}]/u.test(ch);
+  const isDigit = ch => /[0-9]/.test(ch || "");
+  function tokenize(src) {
+    const out = []; let i = 0;
+    while (i < src.length) {
+      const c = src[i], col = i + 1;
+      if (/\s/.test(c)) i++;
+      else if (c === "(") { out.push({ k: "LP", t: "(", col }); i++; }
+      else if (c === ")") { out.push({ k: "RP", t: ")", col }); i++; }
+      else if (c === ",") { out.push({ k: "COMMA", t: ",", col }); i++; }
+      else if (c === '"') { const end = src.indexOf('"', i + 1); if (end < 0) throw new SyntaxErr("texto sem aspas de fechamento", col); out.push({ k: "STR", t: src.slice(i + 1, end), col }); i = end + 1; }
+      else if ("<>=!".includes(c)) {
+        const two = src.slice(i, i + 2); const op = [">=", "<=", "!="].includes(two) ? two : c;
+        if (op === "!") throw new SyntaxErr("'!' sozinho não é operador; use != ou não", col);
+        out.push({ k: "OP", t: op, col }); i += op.length;
+      } else if (isLD(c) || c === "_") {
+        const start = i;
+        while (i < src.length) {
+          const ch = src[i];
+          if (isLD(ch) || ch === "_" || ch === ".") { i++; continue; }
+          if (ch === "," && isDigit(src[start]) && i + 1 < src.length && isDigit(src[i + 1])) { i++; continue; }
+          break;
+        }
+        out.push({ k: "WORD", t: src.slice(start, i), col });
+      } else throw new SyntaxErr("caractere inesperado '" + c + "'", col);
+    }
+    out.push({ k: "END", t: "fim da regra", col: src.length + 1 });
+    return out;
+  }
+  function number(tok) {
+    if (!/^(\d{1,3}(\.\d{3})+(,\d+)?|\d+(,\d+)?)$/.test(tok.t)) throw new SyntaxErr("número inválido '" + tok.t + "'", tok.col);
+    return parseFloat(tok.t.replace(/\./g, "").replace(",", "."));
+  }
+  // ---------- RuleParser.java ----------
+  function parse(src) {
+    const tk = tokenize(src); let pos = 0;
+    const peek = () => tk[pos], next = () => { const t = tk[pos]; if (t.k !== "END") pos++; return t; };
+    const isW = (t, w) => t.k === "WORD" && t.t === w;
+    const expect = (k, what) => { const t = next(); if (t.k !== k) throw new SyntaxErr("esperava " + what + ", encontrei '" + t.t + "'", t.col); return t; };
+    function or() { let l = and(); while (isW(peek(), "ou")) { next(); l = { n: "Or", l, r: and() }; } return l; }
+    function and() { let l = not(); while (isW(peek(), "e")) { next(); l = { n: "And", l, r: not() }; } return l; }
+    function not() { if (isW(peek(), "não")) { next(); return { n: "Not", e: not() }; } return primary(); }
+    function primary() {
+      const t = next();
+      if (t.k === "LP") { const e = or(); expect("RP", "')'"); return e; }
+      if (t.k !== "WORD") throw new SyntaxErr("esperava um campo ou '(', encontrei '" + t.t + "'", t.col);
+      const type = FIELDS[t.t];
+      if (!type) throw new SyntaxErr("campo desconhecido '" + t.t + "' (campos: " + Object.keys(FIELDS).join(", ") + ")", t.col);
+      const f = t.t;
+      if (type === "BOOL") return { n: "Flag", f };
+      const op = next();
+      if (isW(op, "contém")) { if (type !== "SET") throw new SyntaxErr("'contém' não se aplica a " + f, op.col); return { n: "Contains", f, v: expect("STR", "um texto entre aspas").t }; }
+      if (isW(op, "em")) {
+        if (type !== "TEXT") throw new SyntaxErr("'em' não se aplica a " + f, op.col);
+        expect("LP", "'('"); const opts = [expect("STR", "um texto entre aspas").t];
+        while (peek().k === "COMMA") { next(); opts.push(expect("STR", "um texto entre aspas").t); }
+        expect("RP", "')'"); return { n: "In", f, opts };
+      }
+      if (op.k !== "OP") throw new SyntaxErr("esperava um operador depois de '" + f + "', encontrei '" + op.t + "'", op.col);
+      const lit = next();
+      if (type === "NUMBER") {
+        if (!(lit.k === "WORD" && isDigit(lit.t[0]))) throw new SyntaxErr(f + " é número: esperava um número, encontrei '" + lit.t + "'", lit.col);
+        return { n: "Compare", f, op: op.t, v: number(lit) };
+      }
+      if (type === "TEXT") {
+        if (op.t !== "=" && op.t !== "!=") throw new SyntaxErr(f + " é texto: só aceita = e !=", op.col);
+        if (lit.k !== "STR") throw new SyntaxErr(f + " é texto: esperava um texto entre aspas", lit.col);
+        return { n: "Compare", f, op: op.t, v: lit.t };
+      }
+      throw new SyntaxErr(f + " é uma lista: use contém", op.col);
+    }
+    const e = or(); expect("END", "fim da regra"); return e;
+  }
+  function evalE(e, c) {
+    switch (e.n) {
+      case "Or": return evalE(e.l, c) || evalE(e.r, c);
+      case "And": return evalE(e.l, c) && evalE(e.r, c);
+      case "Not": return !evalE(e.e, c);
+      case "Flag": return read(e.f, c);
+      case "Compare": return test(e.op, read(e.f, c), e.v);
+      case "Contains": return read(e.f, c).includes(e.v);
+      case "In": return e.opts.includes(read(e.f, c));
+    }
+  }
+  function show(e) {
+    switch (e.n) {
+      case "Or": return "(" + show(e.l) + " ou " + show(e.r) + ")";
+      case "And": return "(" + show(e.l) + " e " + show(e.r) + ")";
+      case "Not": return "não " + show(e.e);
+      case "Flag": return e.f;
+      case "Compare": return e.f + " " + e.op + " " + (typeof e.v === "number" ? fmt(e.v) : '"' + e.v + '"');
+      case "Contains": return e.f + ' contém "' + e.v + '"';
+      case "In": return e.f + " em (" + e.opts.map(o => '"' + o + '"').join(", ") + ")";
+    }
+  }
+  function fields(e, s = new Set()) {
+    if (e.l) { fields(e.l, s); fields(e.r, s); } else if (e.e) fields(e.e, s); else s.add(e.f);
+    return s;
+  }
+
+  // ---------- before/RuleEvaluator.java (e as exceções que o Java lançaria) ----------
+  class JavaErr extends Error { constructor(type, msg) { super(type + (msg ? ": " + msg : "")); } }
+  const parseDouble = s => { if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s.trim())) throw new JavaErr("NumberFormatException", 'For input string: "' + s + '"'); return parseFloat(s); };
+  const cmp = (a, op, b) => op === ">=" ? a >= b : op === "<=" ? a <= b : op === ">" ? a > b : op === "<" ? a < b : op === "=" ? a === b : a !== b;
+  function naive(rule, c) {
+    const t = rule.split(" "); while (t.length > 1 && t[t.length - 1] === "") t.pop();
+    const at = j => { if (j >= t.length) throw new JavaErr("ArrayIndexOutOfBoundsException", "Index " + j + " out of bounds for length " + t.length); return t[j]; };
+    let acc = null, pending = null, reading = null, i = 0;
+    while (i < t.length) {
+      if (t[i] === "e" || t[i] === "ou") { pending = t[i]; i++; continue; }
+      let v, term;
+      if (t[i] === "vip") { v = c.vip; term = "vip"; i++; }
+      else if (t[i] === "primeira_compra") { v = c.first; term = "primeira_compra"; i++; }
+      else {
+        const field = t[i], op = at(i + 1), raw = at(i + 2), text = raw.replace(/"/g, "");
+        term = field + " " + op + " " + raw;
+        if (field === "subtotal") v = cmp(c.subtotal / 100, op, parseDouble(text.replace(/,/g, ".")));
+        else if (field === "itens") v = cmp(c.items, op, parseDouble(text));
+        else if (field === "uf") v = (op === "=") === (c.uf === text);
+        else if (field === "categorias") v = c.categories.includes(text);
+        else throw new JavaErr("IllegalArgumentException", "campo desconhecido: " + field);
+        i += 3;
+      }
+      if (acc !== null && pending === null) throw new JavaErr("NullPointerException", "pending é null");
+      reading = reading === null ? term : "(" + reading + " " + pending + " " + term + ")";
+      acc = acc === null ? v : pending === "e" ? acc && v : acc || v;
+    }
+    if (acc === null) throw new JavaErr("NullPointerException", "acc é null");
+    return { v: acc, reading };
+  }
+
+  // ---------- tela ----------
+  let sel = 0;
+  function explainTree(e, c) {
+    const li = document.createElement("li"); const v = evalE(e, c);
+    const span = document.createElement("span"); span.className = v ? "t" : "f";
+    span.textContent = { Or: "ou", And: "e", Not: "não" }[e.n] || show(e); li.append(span);
+    if (!e.l && !e.e) {
+      const r = read(e.f, c); const val = document.createElement("span"); val.className = "val";
+      val.textContent = "   (" + e.f + " = " + (Array.isArray(r) ? "[" + r.join(", ") + "]" : typeof r === "string" ? '"' + r + '"' : typeof r === "boolean" ? (r ? "sim" : "não") : fmt(r)) + ")";
+      li.append(val);
+    } else {
+      const ul = document.createElement("ul");
+      (e.l ? [e.l, e.r] : [e.e]).forEach(k => ul.append(explainTree(k, c)));
+      li.append(ul);
+    }
+    return li;
+  }
+
+  function render() {
+    const src = $("rule").value;
+    let tree = null, err = null;
+    try { tree = parse(src); } catch (x) { if (x instanceof SyntaxErr) err = x; else throw x; }
+    const naiveRes = CUSTOMERS.map(c => { try { return naive(src, c); } catch (x) { return { err: x.message }; } });
+
+    const rd = $("read"); rd.replaceChildren();
+    const row = (k, v, cls) => { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; if (cls) dd.className = cls; rd.append(dt, dd); };
+    const nr = naiveRes.find(r => r.reading), nerr = naiveRes.find(r => r.err);
+    const differs = nr && tree && nr.reading.replace(/"/g, "") !== show(tree).replace(/"/g, "");
+    row("antes: salvar", "✓ salva (o texto nem é olhado)");
+    row("antes leu", nr ? nr.reading : "estoura: " + nerr.err, !nr || differs ? "bad" : "");
+    row("Interpreter: salvar", err ? "✗ recusada" : "✓ salva", err ? "bad" : "ok");
+    row("Interpreter leu", tree ? show(tree) : err.message, err ? "bad" : "");
+    const cb = $("caretbox"); cb.replaceChildren();
+    if (err) { const pre = document.createElement("pre"); pre.className = "caret"; pre.textContent = src + "\n" + " ".repeat(err.col - 1) + "^ " + err.message; cb.append(pre); }
+
+    const tb = $("cust"); tb.replaceChildren();
+    const diffs = []; let booms = 0;
+    CUSTOMERS.forEach((c, i) => {
+      const tr = document.createElement("tr"); if (i === sel) tr.className = "sel";
+      tr.addEventListener("click", () => { sel = i; render(); });
+      const td = (txt, cls) => { const d = document.createElement("td"); d.textContent = txt; if (cls) d.className = cls; tr.append(d); };
+      td(c.name);
+      td(brl(c.subtotal) + " · " + c.items + " itens · " + c.uf + " · " + c.categories.join(", ") + (c.vip ? " · VIP" : "") + (c.first ? " · 1ª compra" : ""), "mono");
+      const nv = naiveRes[i], want = tree ? evalE(tree, c) : null;
+      if (nv.err) { booms++; if (want) diffs.push(c.name); td("estourou → não" + (want ? " 💥" : ""), "bad"); }
+      else { const bad = want !== null && nv.v !== want; if (bad) diffs.push(c.name); td((nv.v ? "sim" : "não") + (bad ? " 💥" : ""), bad ? "bad" : nv.v ? "yes" : ""); }
+      if (err) td("—"); else td(want ? "sim" : "não", want ? "yes" : "");
+      tb.append(tr);
+    });
+
+    $("selname").textContent = CUSTOMERS[sel].name;
+    const t = $("tree"); t.replaceChildren();
+    if (tree) t.append(explainTree(tree, CUSTOMERS[sel]));
+    else { const li = document.createElement("li"); li.textContent = "sem árvore: a regra não foi salva"; t.append(li); }
+    $("fields").textContent = tree ? "A regra lê: " + [...fields(tree)].join(", ") + ". Se o checkout parar de mandar um desses campos, o painel sabe quais promoções quebram." : "";
+
+    const v = $("verdict");
+    if (err && booms) { v.className = "verdict bad"; v.textContent = "💥 O antes salva a regra e estoura em " + booms + " de 4 checkouts, com o erro engolido pelo catch. O Interpreter recusa na hora de salvar e aponta a coluna " + err.col + "."; }
+    else if (err) { v.className = "verdict bad"; v.textContent = "💥 O Interpreter recusa a regra (coluna " + err.col + "). O antes não estoura, mas avalia algo que ninguém quis dizer."; }
+    else if (diffs.length) { v.className = "verdict bad"; v.textContent = "💥 As leituras divergem para " + diffs.join(", ") + (booms ? ": o antes estourou e virou \"não\"." : ": o antes avalia da esquerda para a direita, sem precedência."); }
+    else if (booms) { v.className = "verdict bad"; v.textContent = "💥 O resultado coincide, mas o antes estourou em " + booms + " checkout(s) e o catch transformou o erro em \"não\"."; }
+    else if (differs) { v.className = "verdict"; v.textContent = "Os resultados coincidem para estes quatro clientes, mas as leituras são diferentes: outro cliente pode cair na diferença."; }
+    else { v.className = "verdict ok"; v.textContent = "As duas leituras concordam. Agora tente uma regra com \"ou\" antes de \"e\", com não ou com parênteses."; }
+  }
+
+  const pr = $("presets");
+  PRESETS.forEach(([label, rule]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", () => { $("rule").value = rule; render(); }); pr.append(b); });
+  $("rule").addEventListener("input", render);
+  $("rule").value = PRESETS[1][1];
+  render();
+})();
+</script>
+</html>

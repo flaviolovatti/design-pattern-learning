@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mediator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: a tela de checkout do simulador, o grafo de avisos e o log. */
+.shop { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span { font-size: 0.8rem; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.shop input[type="text"], .shop select { font: 500 0.9rem var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); min-width: 0; }
+.shop input[type="text"] { width: 11ch; }
+.shop input:focus-visible, .shop select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.radios { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.88rem; }
+.radios label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.radios input { accent-color: var(--accent); }
+.radios .none { color: var(--muted); font-size: 0.85rem; }
+button.small { padding: 4px 10px; font-size: 0.78rem; }
+.sumbox { border-top: 1px solid var(--line); padding-top: 10px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; font-family: var(--font-mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.sumbox dt { color: var(--muted); } .sumbox dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.sumbox dd.total { font-weight: 600; font-size: 0.95rem; }
+.sumbox dd.bad, .bad-text { color: var(--bad); font-weight: 600; }
+#place { width: 100%; padding: 10px; font-weight: 600; }
+#place:disabled { opacity: 0.45; cursor: not-allowed; }
+#place.wrong { box-shadow: 0 0 0 2px var(--bad); }
+.gwrap svg { display: block; width: 100%; height: auto; color: var(--fg); }
+#graph .n rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; transition: fill .2s, stroke .2s; }
+#graph .n.src rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+#graph .n.hit rect { stroke: var(--fg); stroke-width: 2; }
+#graph .n.stale rect { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+#graph .n.med rect { fill: var(--accent-soft); stroke: var(--accent); }
+#graph text { font-family: var(--font-body); font-size: 12px; fill: currentColor; }
+#graph .e { stroke: var(--line); stroke-width: 1.2; fill: none; }
+#graph .e.on { stroke: var(--accent); stroke-width: 2.5; }
+.log { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.74rem; display: flex; flex-direction: column; gap: 3px; color: var(--muted); min-height: 4em; }
+.log li b { color: var(--fg); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="17-template-method.html">17 Template Method</a>
+    <a href="18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="19-memento.html">19 Memento</a>
+    <a href="20-iterator.html">20 Iterator</a>
+    <a href="21-mediator.html" aria-current="page">21 Mediator</a>
+    <a href="22-visitor.html">22 Visitor</a>
+    <a href="23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">21 · Comportamental · GoF</span>
+  <h1>Mediator</h1>
+  <p class="lede">Quando vários objetos precisam reagir uns aos outros, em vez de cada um conhecer todos, todos conhecem um só: o mediador.
+    Ele recebe os avisos e decide quem atualizar. O exemplo é a tela de checkout, com CEP, frete, cupom, pagamento, resumo, parcelas e o botão
+    "finalizar", em que mexer em qualquer campo muda o que os outros mostram.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Use a tela de checkout e veja quem avisa quem</h2>
+  <p class="hint">Roteiro do cenário 1: CEP de SP, SEDEX, cartão. Aplique FRETEGRATIS e confira as parcelas. Depois troque para o CEP do Acre e olhe o botão.
+    Valores em vermelho são os que a tela mostra e que não batem com o estado atual.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: componentes ligados entre si</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: Mediator</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card shop">
+        <h3>Checkout · produtos R$ 489,00 <span id="implname"></span></h3>
+        <div class="field"><span>CEP</span>
+          <div class="row"><input type="text" id="cep" inputmode="numeric" placeholder="00000-000" aria-label="CEP">
+            <button type="button" class="small" data-cep="01310-100">SP · 01310-100</button>
+            <button type="button" class="small" data-cep="69900-000">AC · 69900-000</button></div>
+        </div>
+        <div class="field"><span>Frete</span><div class="radios" id="ship" role="radiogroup" aria-label="Frete"></div></div>
+        <div class="field"><span>Cupom</span>
+          <div class="row"><select id="coupon" aria-label="Cupom"><option value="">sem cupom</option><option value="DEZ">DEZ · 10% nos produtos</option><option value="FRETEGRATIS">FRETEGRATIS · frete grátis acima de R$ 300</option></select></div>
+        </div>
+        <div class="field"><span>Vale-presente</span>
+          <div class="checks"><label><input type="checkbox" id="gift"> usar vale de R$ 600,00</label><span class="hint" id="gifthint" style="font-size:0.8rem"></span></div>
+        </div>
+        <div class="field"><span>Pagamento</span>
+          <div class="radios" role="radiogroup" aria-label="Pagamento">
+            <label><input type="radio" name="pay" value="PIX"> Pix (5% de desconto)</label>
+            <label><input type="radio" name="pay" value="CARTAO"> cartão</label>
+          </div>
+        </div>
+        <dl class="sumbox" id="sum"></dl>
+        <button type="button" id="place" class="solid">finalizar pedido</button>
+        <p class="hint" id="placehint" style="font-size:0.82rem;min-height:1.3em"></p>
+      </div>
+      <div class="card">
+        <h3>Quem avisou quem na última ação <span id="edgecount"></span></h3>
+        <div class="gwrap">
+          <svg id="graph" viewBox="0 0 560 300" role="img" aria-labelledby="graph-t"><title id="graph-t">Grafo dos componentes da tela e dos avisos da última ação</title>
+            <defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker></defs>
+            <g id="edges"></g><g id="nodes"></g>
+          </svg>
+        </div>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada componente avisa quem lembrou de avisar</h2>
+  <p>Cada componente guarda referências para os outros que ele acha que precisa atualizar. Com 7 componentes, são 16 referências.
+    O que acontece quando o CEP muda está espalhado por quatro classes, e cada uma esqueceu alguém.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">mediator/before/Widgets.java</span>
+<pre><span class="k">public static final class</span> CouponField {
+  Summary summary;
+  <span class="k">public void</span> apply(String code) {
+    <span class="k">this</span>.code = code;
+<span class="bad">    summary.refresh();   <span class="c">// e as parcelas?</span></span>
+  }
+}
+
+<span class="k">public static final class</span> CepField {
+  ShippingOptions shipping;
+  <span class="k">public void</span> type(String cep) {
+    <span class="k">this</span>.cep = cep;
+    shipping.load(cep);  <span class="c">// zera o frete escolhido...</span>
+  }
+}
+
+<span class="k">void</span> load(String cep) {        <span class="c">// em ShippingOptions</span>
+  options = Pricing.quote(cep);
+  selected = <span class="k">null</span>;
+<span class="bad">  summary.refresh();     <span class="c">// ...e só avisa o resumo: o botão segue habilitado</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">a fiação, em Widgets.wire</span>
+<pre>cep.shipping = shipping;
+shipping.summary = summary; shipping.installments = installments;
+shipping.button = button;
+coupon.summary = summary;
+payment.summary = summary; payment.installments = installments;
+payment.button = button;
+summary.shipping = shipping; summary.coupon = coupon;
+summary.payment = payment;
+installments.summary = summary; installments.payment = payment;
+button.cep = cep; button.shipping = shipping; button.payment = payment;</pre>
+      <span class="file-tag">saída do cenário 1</span>
+<pre>depois do cupom:
+  total: R$ 489,00   parcelas: <span class="bad">10x de R$ 52,39</span>
+depois do CEP novo:
+  frete: (não escolhido)   botão: <span class="bad">habilitado</span>
+  clique em finalizar → <span class="bad">pedido criado: frete NENHUM</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Teia de dependências</h3><p>Com <i>n</i> componentes, até <i>n</i>(<i>n</i>−1) referências. Nenhum componente pode ser reaproveitado em outra tela sem levar os outros junto.</p></div>
+    <div class="note bad"><h3>Cada um decide quem avisar</h3><p>Avisar o resumo e esquecer as parcelas não é erro de compilação. A tela fica inconsistente em silêncio, e o cliente vê 10 × R$ 52,39 com total de R$ 489,00.</p></div>
+    <div class="note bad"><h3>Componente novo mexe em vários</h3><p>O vale-presente precisaria de 5 referências novas: dele para resumo, parcelas e botão, e do resumo e do botão para ele.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Os componentes conhecem só o mediador</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: CheckoutScreen implementa CheckoutMediator e cria os componentes; os componentes de entrada chamam mediator.changed(this); os de exibição são escritos pelo mediador; o cálculo fica em Pricing</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="330" y="20" width="240" height="62" rx="8" class="box-soft"/>
+        <text x="450" y="42" text-anchor="middle" class="t-stereo">«interface funcional»</text>
+        <text x="450" y="60" text-anchor="middle" class="t-title">CheckoutMediator</text>
+        <text x="450" y="76" text-anchor="middle" class="t-mono">changed(source)</text>
+
+        <rect x="310" y="140" width="280" height="120" rx="8" class="box-accent"/>
+        <text x="450" y="162" text-anchor="middle" class="t-stereo">mediador concreto</text>
+        <text x="450" y="180" text-anchor="middle" class="t-title">CheckoutScreen</text>
+        <line x1="310" y1="190" x2="590" y2="190" class="divider"/>
+        <text x="322" y="210" class="t-mono">+ changed(src): se CEP, carrega frete</text>
+        <text x="322" y="228" class="t-mono">- refresh(): resumo, parcelas, botão</text>
+        <text x="322" y="248" class="t-small">cria e guarda os 8 componentes</text>
+        <path d="M450 140 V84" class="edge-dash" marker-end="url(#tri)"/>
+
+        <text x="20" y="128" class="t-accent">ENTRADA · avisam</text>
+        <rect x="20" y="140" width="190" height="34" rx="6" class="box"/><text x="115" y="162" text-anchor="middle" class="t-mono">CepField</text>
+        <rect x="20" y="182" width="190" height="34" rx="6" class="box"/><text x="115" y="204" text-anchor="middle" class="t-mono">ShippingOptions</text>
+        <rect x="20" y="224" width="190" height="34" rx="6" class="box"/><text x="115" y="246" text-anchor="middle" class="t-mono">CouponField</text>
+        <rect x="20" y="266" width="190" height="34" rx="6" class="box-ok"/><text x="115" y="288" text-anchor="middle" class="t-mono">GiftCardField · novo</text>
+        <rect x="20" y="308" width="190" height="34" rx="6" class="box"/><text x="115" y="330" text-anchor="middle" class="t-mono">PaymentSelector</text>
+        <path d="M210 157 H260 V200 H308" class="edge"/><path d="M210 199 H260" class="edge"/><path d="M210 241 H260" class="edge"/>
+        <path d="M210 283 H260" class="edge"/><path d="M210 325 H260 V200" class="edge"/>
+        <path d="M260 200 H308" class="edge" marker-end="url(#arr)"/>
+        <text x="236" y="370" text-anchor="middle" class="t-mono">mediator.changed(this)</text>
+
+        <text x="690" y="128" class="t-accent">EXIBIÇÃO · são escritos</text>
+        <rect x="690" y="140" width="190" height="34" rx="6" class="box"/><text x="785" y="162" text-anchor="middle" class="t-mono">Summary.show(totals)</text>
+        <rect x="690" y="182" width="190" height="34" rx="6" class="box"/><text x="785" y="204" text-anchor="middle" class="t-mono">Installments.show(txt)</text>
+        <rect x="690" y="224" width="190" height="34" rx="6" class="box"/><text x="785" y="246" text-anchor="middle" class="t-mono">PlaceOrderButton.set</text>
+        <path d="M590 200 H640" class="edge"/><path d="M640 157 V241" class="edge"/>
+        <path d="M640 157 H688" class="edge" marker-end="url(#arr)"/><path d="M640 199 H688" class="edge" marker-end="url(#arr)"/><path d="M640 241 H688" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="370" y="310" width="160" height="50" rx="8" class="box-soft"/>
+        <text x="450" y="332" text-anchor="middle" class="t-title">Pricing</text>
+        <text x="450" y="350" text-anchor="middle" class="t-small">frete, cupom, parcelas</text>
+        <path d="M450 260 V308" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="458" y="290" class="t-small">usa</text>
+        <text x="450" y="392" text-anchor="middle" class="t-small">Nenhuma seta liga dois componentes. As regras de preço ficam fora do mediador: ele coordena, não calcula.</text>
+      </svg>
+    </div>
+    <figcaption>As peças do pattern: a <b>interface do mediador</b>, o <b>mediador concreto</b> (<code>CheckoutScreen</code>), que conhece todos os componentes e as regras de coordenação, e os <b>colegas</b> (colleagues), que conhecem só o mediador. Na tela, isso troca 16 referências entre componentes por 8 referências para um lugar só.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O cupom aplicado: um aviso, uma atualização completa</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: CouponField chama changed no CheckoutScreen; o mediador chama refresh, que calcula os totais em Pricing e escreve no resumo, nas parcelas e no botão</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="130" height="40" rx="6" class="box"/><text x="85" y="41" text-anchor="middle" class="t-title">CouponField</text>
+        <rect x="190" y="16" width="150" height="40" rx="6" class="box-accent"/><text x="265" y="41" text-anchor="middle" class="t-title">CheckoutScreen</text>
+        <rect x="380" y="16" width="110" height="40" rx="6" class="box-soft"/><text x="435" y="41" text-anchor="middle" class="t-title">Pricing</text>
+        <rect x="530" y="16" width="110" height="40" rx="6" class="box"/><text x="585" y="41" text-anchor="middle" class="t-title">Summary</text>
+        <rect x="660" y="16" width="110" height="40" rx="6" class="box"/><text x="715" y="41" text-anchor="middle" class="t-title">Installments</text>
+        <rect x="790" y="16" width="100" height="40" rx="6" class="box"/><text x="840" y="41" text-anchor="middle" class="t-title">Button</text>
+        <line x1="85" y1="56" x2="85" y2="330" class="life"/><line x1="265" y1="56" x2="265" y2="330" class="life"/>
+        <line x1="435" y1="56" x2="435" y2="330" class="life"/><line x1="585" y1="56" x2="585" y2="330" class="life"/>
+        <line x1="715" y1="56" x2="715" y2="330" class="life"/><line x1="840" y1="56" x2="840" y2="330" class="life"/>
+        <text x="20" y="84" class="t-small">usuário: apply("FRETEGRATIS")</text>
+        <path d="M85 104 H263" class="edge" marker-end="url(#a2)"/><text x="174" y="98" text-anchor="middle" class="t-mono">changed(this)</text>
+        <text x="275" y="128" class="t-small">não é o CEP: nada específico</text>
+        <path d="M265 146 H300 V164 H267" class="edge" marker-end="url(#a2)"/><text x="306" y="160" class="t-mono">refresh()</text>
+        <path d="M265 190 H433" class="edge" marker-end="url(#a2)"/><text x="349" y="184" text-anchor="middle" class="t-mono">totals(...)</text>
+        <path d="M433 210 H267" class="edge-dash" marker-end="url(#a2)"/><text x="349" y="226" text-anchor="middle" class="t-small">total R$ 489,00</text>
+        <path d="M265 248 H583" class="edge" marker-end="url(#a2)"/><text x="470" y="242" text-anchor="middle" class="t-mono">show(totals)</text>
+        <path d="M265 274 H713" class="edge" marker-end="url(#a2)"/><text x="600" y="268" text-anchor="middle" class="t-mono">show("10x de R$ 48,90")</text>
+        <path d="M265 300 H838" class="edge" marker-end="url(#a2)"/><text x="700" y="294" text-anchor="middle" class="t-mono">set(true, "")</text>
+        <text x="20" y="326" class="t-small">O cupom não sabe que existem parcelas.</text>
+      </svg>
+    </div>
+    <figcaption>O componente avisa "mudei" e não sabe o que vem depois. O mediador sempre termina em <code>refresh()</code>, que reescreve os três componentes de exibição a partir do estado atual. Não há como atualizar o resumo e esquecer as parcelas, porque nenhum componente escolhe quem atualizar.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A coordenação num lugar só</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">mediator/after/CheckoutScreen.java</span>
+<pre><span class="k">public final class</span> CheckoutScreen <span class="k">implements</span> CheckoutMediator {
+  <span class="k">public final</span> CepField cep = <span class="k">new</span> CepField(<span class="k">this</span>);
+  <span class="k">public final</span> ShippingOptions shipping = <span class="k">new</span> ShippingOptions(<span class="k">this</span>);
+  <span class="k">public final</span> CouponField coupon = <span class="k">new</span> CouponField(<span class="k">this</span>);
+  ...
+
+<span class="hl">  <span class="k">public void</span> changed(Object source) {</span>
+    <span class="k">if</span> (source == cep) shipping.load(Pricing.quote(cep.cep()));
+    refresh();
+  }
+
+  <span class="k">private void</span> refresh() {
+    Totals t = Pricing.totals(subtotal, coupon.code(),
+        shipping.selected(), payment.payment(), giftCard.cents());
+    summary.show(t);
+    installments.show(Pricing.installments(payment.payment(), t.total()));
+    <span class="k">if</span> (!Pricing.validCep(cep.cep())) button.set(<span class="k">false</span>, "informe o CEP");
+    <span class="k">else if</span> (shipping.selected() == <span class="k">null</span>) button.set(<span class="k">false</span>, "escolha o frete");
+    <span class="k">else if</span> (t.total() &gt; 0 &amp;&amp; payment.payment() == <span class="k">null</span>) button.set(<span class="k">false</span>, ...);
+    <span class="k">else</span> button.set(<span class="k">true</span>, ...);
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">mediator/after/Components.java</span>
+<pre><span class="k">public static final class</span> CouponField {
+<span class="hl">  <span class="k">private final</span> CheckoutMediator mediator;   <span class="c">// a única referência</span></span>
+  <span class="k">public void</span> apply(String code) {
+    <span class="k">this</span>.code = code;
+    mediator.changed(<span class="k">this</span>);
+  }
+}</pre>
+      <span class="file-tag">teste de um componente, sem a tela</span>
+<pre>List&lt;Object&gt; calls = <span class="k">new</span> ArrayList&lt;&gt;();
+CouponField coupon = <span class="k">new</span> CouponField(calls::add);
+coupon.apply("DEZ");
+<span class="c">// calls = [CouponField]: o mediador foi avisado uma vez</span></pre>
+      <span class="file-tag">saída do cenário 2</span>
+<pre>depois do cupom FRETEGRATIS:
+  total: R$ 489,00   parcelas: 10x de R$ 48,90
+depois do CEP do Acre:
+  frete: (não escolhido)   botão: desabilitado (escolha o frete)</pre>
+    </div>
+  </div>
+  <p>O vale-presente do cenário 3 custou um componente novo, que só conhece o mediador, e três pontos no <code>CheckoutScreen</code>: o campo, o valor no cálculo e a regra
+    "vale cobre tudo → pagamento dispensado". Nenhum outro componente foi aberto.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Eventos selados, um reducer e a tela derivada do estado</h2>
+  <p>O mediador clássico ainda guarda o resumo, as parcelas e o botão nos componentes, só que sempre atualizados juntos. Dá para ir além: não guardar nada derivado.
+    Os componentes emitem eventos, um <code>reduce(estado, evento)</code> produz o estado novo, e <code>view(estado)</code> calcula tudo o que a tela mostra.
+    É o fluxo unidirecional de Redux e Elm, e o reducer é o mediador.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">mediator/modern/Checkout.java</span>
+<pre><span class="k">public sealed interface</span> Event {
+  <span class="k">record</span> CepTyped(String cep) <span class="k">implements</span> Event { }
+  <span class="k">record</span> ShippingChosen(String id) <span class="k">implements</span> Event { }
+  <span class="k">record</span> CouponApplied(String code) <span class="k">implements</span> Event { }
+  <span class="k">record</span> GiftCardApplied(<span class="k">long</span> cents) <span class="k">implements</span> Event { }
+  <span class="k">record</span> PaymentChosen(Payment payment) <span class="k">implements</span> Event { }
+}
+
+<span class="k">public static</span> State reduce(State s, Event e) {
+  <span class="k">return switch</span> (e) {   <span class="c">// exaustivo</span>
+<span class="hl">    <span class="k">case</span> CepTyped(String cep) -> <span class="k">new</span> State(cep, Pricing.quote(cep), <span class="k">null</span>, ...);</span>
+    <span class="k">case</span> ShippingChosen(String id) -> ...;
+    <span class="k">case</span> CouponApplied(String code) -> ...;
+    ...
+  };
+}
+
+<span class="k">public static</span> View view(State s, <span class="k">long</span> subtotal) { <span class="c">/* tudo calculado */</span> }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>CepTyped[cep=01310-100]          R$ 489,00 · ✗ escolha o frete
+ShippingChosen[id=SEDEX]         R$ 523,90 · ✗ escolha a forma de pagamento
+PaymentChosen[payment=CARTAO]    R$ 523,90 · 10x de R$ 52,39
+CouponApplied[code=FRETEGRATIS]  R$ 489,00 · 10x de R$ 48,90
+CepTyped[cep=69900-000]          R$ 489,00 · ✗ escolha o frete
+ShippingChosen[id=PAC]           R$ 489,00 · pode finalizar
+PaymentChosen[payment=PIX]       R$ 464,55 · à vista no Pix</pre>
+      <p class="hint">A lista de eventos é também um log: reaplicá-la reconstrói a tela, como o <a href="04-command.html">Command</a>. E o reducer é uma função pura, testável com uma tabela de eventos e estados esperados.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Onde fica a coordenação</th><th>Bom quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Mediator clássico (after)</td><td>Num objeto que conhece todos os componentes.</td><td>Componentes com estado próprio (widgets, objetos de domínio) e regras de coordenação que não cabem em nenhum deles.</td><td>O mediador tende a crescer; mantenha as regras de negócio fora dele.</td></tr>
+        <tr><td>Reducer + view (modern)</td><td>Numa função pura sobre um estado imutável.</td><td>Telas com muito estado derivado, histórico, desfazer, testes por tabela.</td><td>Todo evento recria o estado; componentes perdem autonomia.</td></tr>
+        <tr><td><a href="02-observer.html">Observer</a> / barramento de eventos</td><td>Em ninguém: cada um assina o que lhe interessa.</td><td>Reações independentes, que não precisam acontecer em ordem.</td><td>A ordem e o "quem reage a quê" ficam implícitos; difícil garantir consistência.</td></tr>
+        <tr><td>Referências diretas (before)</td><td>Espalhada por todos os componentes.</td><td>Dois ou três componentes, uma tela só.</td><td>Teia de <i>n</i>² dependências e esquecimentos silenciosos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>O objeto-deus</h3><p>O mediador concentra a coordenação, e é tentador concentrar também as regras. Se ele cresce a cada regra de frete ou de desconto (e não a cada componente), as regras estão no lugar errado: mova para algo como <code>Pricing</code>.</p></div>
+    <div class="note warn"><h3>A complexidade não some</h3><p>As 16 referências viram 8, mas a lógica de "quem afeta quem" continua existindo, agora num arquivo só. É mais fácil de ler e de testar, não necessariamente menor.</p></div>
+    <div class="note warn"><h3>Ciclos de aviso</h3><p>Se o mediador atualiza um componente que, ao ser atualizado, avisa o mediador de novo, a tela entra em laço. Separe os métodos que o usuário chama (que avisam) dos que o mediador chama (que não avisam), como <code>load</code> aqui.</p></div>
+    <div class="note warn"><h3>Reuso do mediador</h3><p>Os componentes ficam reaproveitáveis; o mediador, não. Ele é a parte específica desta tela, e tudo bem: é para isso que ele existe.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Vários objetos que se alteram mutuamente, com regras como "se este mudar, aqueles três precisam recalcular", e bugs de tela inconsistente.</p></div>
+    <div class="note ok"><h3>Sinal de que não vale</h3><p>Dois objetos que conversam numa direção só. Uma referência direta é mais simples do que um mediador no meio.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Mediator e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Mediator</th></tr></thead>
+      <tbody>
+        <tr><td><a href="02-observer.html">Observer</a></td><td>Observer distribui a comunicação (cada um assina o que quiser); Mediator a centraliza (um objeto decide). Muitas vezes os colegas avisam o mediador via Observer.</td></tr>
+        <tr><td><a href="../structural/14-facade.html">Facade</a></td><td>Os dois ficam na frente de vários objetos. A fachada simplifica o acesso <b>de fora</b> e os subsistemas não a conhecem; o mediador coordena os objetos <b>entre si</b> e eles o conhecem.</td></tr>
+        <tr><td><a href="04-command.html">Command</a></td><td>Os eventos do pacote <code>modern</code> são comandos como dado, e o reducer é quem os executa.</td></tr>
+        <tr><td><a href="05-state.html">State</a></td><td>O reducer do pacote <code>modern</code> tem a mesma forma da função <code>next(estado, evento)</code> do 05.</td></tr>
+        <tr><td>Orquestração × coreografia</td><td>Em sistemas distribuídos, o orquestrador de uma saga é um mediador; a coreografia por eventos é o Observer (o 15 do caderno de system design).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Mediadores em toda parte</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Interfaces gráficas</td><td>o diálogo e o controller da tela</td><td>O exemplo original do GoF: a caixa de diálogo coordena campos, listas e botões.</td></tr>
+        <tr><td>Front-end</td><td>Redux, NgRx, o reducer do React</td><td>O mediador como função pura sobre estado imutável, como o pacote <code>modern</code>.</td></tr>
+        <tr><td>JDK</td><td><code>java.util.Timer</code>, <code>ExecutorService</code></td><td>As tarefas não se conhecem; o executor decide quem roda quando.</td></tr>
+        <tr><td>Spring</td><td><code>DispatcherServlet</code></td><td>Coordena handler mapping, controller, view resolver e exception resolvers, que não se conhecem entre si.</td></tr>
+        <tr><td>Bibliotecas</td><td>MediatR (.NET), Axon, barramentos de comando</td><td>O cliente manda o comando ao mediador, que acha o handler; remetente e handler não se conhecem.</td></tr>
+        <tr><td>Mundo real</td><td>torre de controle</td><td>Os aviões falam com a torre, não uns com os outros. A analogia clássica do pattern.</td></tr>
+        <tr><td>Distribuído</td><td>orquestradores de saga, Temporal, Step Functions</td><td>Os serviços não se chamam; o orquestrador decide o próximo passo e a compensação.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual problema o Mediator resolve?</summary><p>Acoplamento muitos-para-muitos. Quando vários objetos precisam reagir uns aos outros, as referências diretas crescem em <i>n</i>², e as regras de coordenação ficam espalhadas. O mediador troca isso por <i>n</i> referências para um lugar que concentra as regras.</p></details>
+    <details><summary>Qual a diferença entre Mediator e Observer?</summary><p>No Observer, o publicador não sabe quem reage, e cada assinante decide por si: a coordenação é distribuída. No Mediator, um objeto conhece todos e decide quem atualizar e em que ordem: a coordenação é centralizada. Se a ordem e a consistência importam (como numa tela), o mediador ajuda.</p></details>
+    <details><summary>Qual a diferença entre Mediator e Facade?</summary><p>A fachada é uma porta de entrada simplificada para quem está de fora; os subsistemas não sabem que ela existe. O mediador fica entre colegas que o conhecem e o avisam, e a comunicação vai nos dois sentidos.</p></details>
+    <details><summary>Como evitar que o mediador vire um objeto-deus?</summary><p>Deixe nele só a coordenação ("CEP mudou → recarregar frete → atualizar tudo") e mova as regras de negócio (frete, desconto, parcelas) para objetos próprios. Se a tela tem áreas independentes, use um mediador por área.</p></details>
+    <details><summary>Como você testaria isso?</summary><p>Os componentes, isolados, com uma lambda no lugar do mediador, verificando que avisam. O mediador, com a tela real e sequências de ações, verificando a consistência final (as parcelas batem com o total, o botão segue as regras). No desenho com reducer, uma tabela de (estado, evento) → estado.</p></details>
+    <details><summary>Por que o <code>load</code> do frete não avisa o mediador?</summary><p>Porque é o mediador que o chama. Se avisasse, o mediador receberia "frete mudou" no meio do tratamento de "CEP mudou", e poderia entrar em laço. A regra prática: métodos chamados pelo usuário avisam; métodos chamados pelo mediador, não.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=mediator</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: 16 referências entre componentes; as parcelas ficam em 10 × R$ 52,39 depois do FRETEGRATIS, e o botão finaliza um pedido sem frete depois da troca de CEP.</li>
+    <li><b>Cenário 2</b>: os componentes só falam com o <code>CheckoutScreen</code>; a mesma sequência deixa a tela sempre consistente.</li>
+    <li><b>Cenário 3</b>: o vale-presente como componente novo, o teste de um componente com uma lambda como mediador e o risco do objeto-deus.</li>
+    <li><b>Cenário 4</b>: eventos selados, um reducer e a tela derivada do estado, evento a evento.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/mediator</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const SUBTOTAL = 48900;
+  // ---------- Pricing.java ----------
+  const validCep = c => /^\d{5}-\d{3}$/.test(c || "");
+  const quote = c => !validCep(c) ? [] : c.startsWith("0")
+    ? [{ id: "PAC", cents: 1990, days: 5 }, { id: "SEDEX", cents: 3490, days: 2 }]
+    : [{ id: "PAC", cents: 4990, days: 9 }, { id: "SEDEX", cents: 8990, days: 4 }];
+  function totals(coupon, ship, payment, gift) {
+    const pd = coupon === "DEZ" ? Math.floor(SUBTOTAL / 10) : 0;
+    const shipping = !ship ? 0 : coupon === "FRETEGRATIS" && SUBTOTAL >= 30000 ? 0 : ship.cents;
+    const base = SUBTOTAL - pd + shipping, g = Math.min(gift, base), rest = base - g;
+    const pix = payment === "PIX" ? Math.floor(rest * 5 / 100) : 0;
+    return { pd, shipping, gift: g, pix, total: rest - pix };
+  }
+  function installments(payment, total) {
+    if (total === 0) return "nada a pagar";
+    if (!payment) return "escolha a forma de pagamento";
+    if (payment === "PIX") return "à vista no Pix: " + brl(total);
+    const n = Math.max(1, Math.min(10, Math.floor(total / 3000)));
+    return n + "x de " + brl(Math.floor(total / n)) + " sem juros";
+  }
+  function buttonRule(s, t) {
+    if (!validCep(s.cep)) return [false, "informe o CEP"];
+    if (!s.selected) return [false, "escolha o frete"];
+    if (t.total > 0 && !s.payment) return [false, "escolha a forma de pagamento"];
+    return [true, t.total === 0 ? "vale-presente cobre tudo: sem pagamento" : ""];
+  }
+
+  let impl = "after", s, notes, src;
+  function reset() {
+    s = { cep: "", options: [], selected: null, coupon: "", gift: 0, payment: null };
+    // o que cada componente de exibição está mostrando (pode ficar velho no "antes")
+    s.shownTotals = totals(null, null, null, 0); s.shownInst = installments(null, s.shownTotals.total); s.shownBtn = [false, "informe o CEP"];
+    notes = []; src = null;
+    render();
+  }
+
+  // ---------- antes: Widgets.java (cada um avisa quem lembrou) ----------
+  const refreshSummary = () => { s.shownTotals = totals(s.coupon, s.selected, s.payment, 0); };
+  const refreshInst = () => { s.shownInst = installments(s.payment, s.shownTotals.total); };
+  const refreshBtn = () => { const ok = validCep(s.cep) && !!s.selected && !!s.payment; s.shownBtn = [ok, ok ? "" : "o botão só sabe que algo falta"]; };
+  const BEFORE = {
+    cep: () => { notes.push(["cep", "frete", "CepField → ShippingOptions.load()"]); s.options = quote(s.cep); s.selected = null;
+                 notes.push(["frete", "resumo", "ShippingOptions → Summary.refresh()"]); refreshSummary(); },
+    frete: () => { [["resumo", "Summary.refresh()", refreshSummary], ["parcelas", "Installments.refresh()", refreshInst], ["botao", "PlaceOrderButton.refresh()", refreshBtn]]
+                   .forEach(([to, m, f]) => { notes.push(["frete", to, "ShippingOptions → " + m]); f(); }); },
+    cupom: () => { notes.push(["cupom", "resumo", "CouponField → Summary.refresh()"]); refreshSummary(); },
+    pag: () => { [["resumo", "Summary.refresh()", refreshSummary], ["parcelas", "Installments.refresh()", refreshInst], ["botao", "PlaceOrderButton.refresh()", refreshBtn]]
+                 .forEach(([to, m, f]) => { notes.push(["pag", to, "PaymentSelector → " + m]); f(); }); },
+  };
+  // ---------- depois: CheckoutScreen.changed + refresh ----------
+  function afterChanged(source) {
+    notes.push([source, "med", NAMES[source] + " → mediator.changed(this)"]);
+    if (source === "cep") { notes.push(["med", "frete", "mediador → ShippingOptions.load()"]); s.options = quote(s.cep); s.selected = null; }
+    const t = totals(s.coupon, s.selected, s.payment, s.gift);
+    s.shownTotals = t; s.shownInst = installments(s.payment, t.total); s.shownBtn = buttonRule(s, t);
+    notes.push(["med", "resumo", "refresh() → Summary.show()"], ["med", "parcelas", "refresh() → Installments.show()"], ["med", "botao", "refresh() → PlaceOrderButton.set()"]);
+  }
+  function act(source, mutate) {
+    notes = []; src = source; mutate();
+    if (impl === "before") BEFORE[source](); else afterChanged(source);
+    render();
+  }
+
+  // ---------- grafo ----------
+  const NAMES = { cep: "CepField", frete: "ShippingOptions", cupom: "CouponField", vale: "GiftCardField", pag: "PaymentSelector", resumo: "Summary", parcelas: "Installments", botao: "PlaceOrderButton", med: "CheckoutScreen" };
+  const LABEL = { cep: "CEP", frete: "Frete", cupom: "Cupom", vale: "Vale", pag: "Pagamento", resumo: "Resumo", parcelas: "Parcelas", botao: "Botão", med: "mediador" };
+  const POS = { cep: [70, 50], frete: [200, 30], cupom: [360, 30], pag: [490, 50], vale: [500, 150], resumo: [110, 250], parcelas: [280, 270], botao: [450, 250], med: [280, 150] };
+  const BEFORE_EDGES = [["cep","frete"],["frete","resumo"],["frete","parcelas"],["frete","botao"],["cupom","resumo"],["pag","resumo"],["pag","parcelas"],["pag","botao"],
+    ["resumo","frete"],["resumo","cupom"],["resumo","pag"],["parcelas","resumo"],["parcelas","pag"],["botao","cep"],["botao","frete"],["botao","pag"]];
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function renderGraph(stale) {
+    const eg = $("edges"), ng = $("nodes"); eg.replaceChildren(); ng.replaceChildren();
+    const nodes = impl === "before" ? ["cep","frete","cupom","pag","resumo","parcelas","botao"] : ["cep","frete","cupom","pag","vale","resumo","parcelas","botao","med"];
+    const all = impl === "before" ? BEFORE_EDGES : nodes.filter(n => n !== "med").map(n => [n, "med"]);
+    const on = new Set(notes.map(n => n[0] + ">" + n[1]));
+    const line = (a, b, cls) => {
+      const [x1, y1] = POS[a], [x2, y2] = POS[b];
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, k = 30 / len;
+      const l = document.createElementNS(SVGNS, "line");
+      l.setAttribute("x1", x1 + dx * k); l.setAttribute("y1", y1 + dy * k * 0.7); l.setAttribute("x2", x2 - dx * k); l.setAttribute("y2", y2 - dy * k * 0.7);
+      l.setAttribute("class", cls); if (cls.includes("on")) l.setAttribute("marker-end", "url(#ga)");
+      eg.append(l);
+    };
+    all.forEach(([a, b]) => { if (!on.has(a + ">" + b) && !on.has(b + ">" + a)) line(a, b, "e"); });
+    notes.forEach(([a, b]) => line(a, b, "e on"));
+    const hit = new Set(notes.map(n => n[1]));
+    nodes.forEach(n => {
+      const g = document.createElementNS(SVGNS, "g");
+      let cls = "n" + (n === "med" ? " med" : "") + (n === src ? " src" : "") + (hit.has(n) ? " hit" : "") + (stale.has(n) ? " stale" : "");
+      g.setAttribute("class", cls);
+      const [x, y] = POS[n]; const w = n === "med" ? 100 : 78;
+      const r = document.createElementNS(SVGNS, "rect"); r.setAttribute("x", x - w / 2); r.setAttribute("y", y - 15); r.setAttribute("width", w); r.setAttribute("height", 30); r.setAttribute("rx", 8);
+      const t = document.createElementNS(SVGNS, "text"); t.setAttribute("x", x); t.setAttribute("y", y + 4); t.setAttribute("text-anchor", "middle"); t.textContent = LABEL[n];
+      g.append(r, t); ng.append(g);
+    });
+    $("edgecount").textContent = impl === "before" ? "16 referências entre componentes" : "8 componentes, 8 referências, todas para o mediador";
+  }
+
+  // ---------- tela ----------
+  function render() {
+    $("implname").textContent = impl === "before" ? "before/Widgets" : "after/CheckoutScreen";
+    $("cep").value = s.cep;
+    const ship = $("ship"); ship.replaceChildren();
+    if (!s.options.length) { const sp = document.createElement("span"); sp.className = "none"; sp.textContent = "informe um CEP válido"; ship.append(sp); }
+    s.options.forEach(o => {
+      const l = document.createElement("label"); const i = document.createElement("input"); i.type = "radio"; i.name = "ship"; i.value = o.id; i.checked = s.selected && s.selected.id === o.id;
+      i.addEventListener("change", () => act("frete", () => { s.selected = o; }));
+      l.append(i, document.createTextNode(o.id + " " + brl(o.cents) + " · " + o.days + " dias")); ship.append(l);
+    });
+    $("coupon").value = s.coupon;
+    $("gift").checked = s.gift > 0; $("gift").disabled = impl === "before";
+    $("gifthint").textContent = impl === "before" ? "não existe no \"antes\": seriam 5 referências novas" : "";
+    document.querySelectorAll('input[name="pay"]').forEach(r => r.checked = r.value === s.payment);
+
+    // o estado verdadeiro, para comparar com o que a tela mostra
+    const truth = totals(s.coupon, s.selected, s.payment, impl === "before" ? 0 : s.gift);
+    const tInst = installments(s.payment, truth.total);
+    const tBtn = impl === "before" ? (validCep(s.cep) && !!s.selected && !!s.payment) : buttonRule(s, truth)[0];
+    const T = s.shownTotals;
+    const dl = $("sum"); dl.replaceChildren();
+    const row = (k, v, cls) => { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; if (cls) dd.className = cls; dl.append(dt, dd); };
+    row("produtos", brl(SUBTOTAL));
+    if (T.pd) row("cupom DEZ", "− " + brl(T.pd));
+    row("frete", s.selected ? brl(T.shipping) : "—", T.shipping !== truth.shipping ? "bad" : "");
+    if (T.gift) row("vale-presente", "− " + brl(T.gift));
+    if (T.pix) row("Pix 5%", "− " + brl(T.pix));
+    row("total", brl(T.total), "total" + (T.total !== truth.total ? " bad" : ""));
+    row("parcelas", s.shownInst, s.shownInst !== tInst ? "bad" : "");
+    const btn = $("place"); btn.disabled = !s.shownBtn[0]; btn.classList.toggle("wrong", s.shownBtn[0] !== tBtn);
+    $("placehint").textContent = s.shownBtn[0] ? s.shownBtn[1] : "desabilitado: " + s.shownBtn[1];
+    $("placehint").className = "hint" + (s.shownBtn[0] !== tBtn ? " bad-text" : "");
+
+    const stale = new Set();
+    if (s.shownInst !== tInst) stale.add("parcelas");
+    if (s.shownBtn[0] !== tBtn) stale.add("botao");
+    if (T.total !== truth.total) stale.add("resumo");
+    renderGraph(stale);
+
+    const log = $("log"); log.replaceChildren();
+    if (!notes.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda. Comece pelo CEP."; log.append(li); }
+    notes.forEach(([, , txt]) => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = txt; li.append(b); log.append(li); });
+
+    const v = $("verdict");
+    if (stale.has("parcelas") && stale.has("botao")) { v.className = "verdict bad"; v.textContent = "💥 Parcelas e botão desatualizados: o CEP mudou, o frete foi apagado e só o resumo ficou sabendo. O botão finaliza um pedido sem frete."; }
+    else if (stale.has("botao")) { v.className = "verdict bad"; v.textContent = "💥 O botão está habilitado sem frete escolhido: CepField avisou o frete, o frete avisou o resumo, e ninguém avisou o botão."; }
+    else if (stale.has("parcelas")) { v.className = "verdict bad"; v.textContent = "💥 As parcelas foram calculadas sobre um total que não existe mais: " + NAMES[src] + " avisou o resumo e não as parcelas."; }
+    else if (impl === "before") { v.className = "verdict"; v.textContent = "Tudo consistente por enquanto. Com SEDEX e cartão, aplique FRETEGRATIS; depois troque o CEP."; }
+    else { v.className = "verdict ok"; v.textContent = "Uma seta para o mediador, três a partir dele: toda mudança termina em refresh(), que reescreve resumo, parcelas e botão juntos."; }
+  }
+
+  $("cep").addEventListener("change", () => act("cep", () => { s.cep = $("cep").value.trim(); }));
+  document.querySelectorAll("[data-cep]").forEach(b => b.addEventListener("click", () => act("cep", () => { s.cep = b.dataset.cep; })));
+  $("coupon").addEventListener("change", () => act("cupom", () => { s.coupon = $("coupon").value; }));
+  $("gift").addEventListener("change", () => act("vale", () => { s.gift = $("gift").checked ? 60000 : 0; }));
+  document.querySelectorAll('input[name="pay"]').forEach(r => r.addEventListener("change", () => act("pag", () => { s.payment = r.value; })));
+  $("place").addEventListener("click", () => {
+    $("placehint").textContent = s.selected ? "pedido criado: frete " + s.selected.id + ", total " + brl(s.shownTotals.total) : "💥 pedido criado com frete NENHUM";
+  });
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl; document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b)); reset(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

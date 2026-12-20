@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visitor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: carrinho, matriz tipos × operações, build e rastro do despacho. */
+.catalog { display: flex; flex-wrap: wrap; gap: 6px; }
+.catalog button { font-size: 0.78rem; padding: 4px 10px; }
+.cart { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; }
+.cart li { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 8px; align-items: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.cart li.focus { border-color: var(--accent); background: var(--accent-soft); }
+.cart .nm { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: var(--fg); cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.cart .kind { font: 500 0.7rem var(--font-mono); color: var(--muted); }
+.cart .rm { padding: 0 8px; font-size: 0.8rem; }
+.res { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 0.84rem; border-top: 1px solid var(--line); padding-top: 10px; }
+.res dt { color: var(--muted); } .res dd { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.res dd.bad { color: var(--bad); font-weight: 600; }
+.res dd ul { margin: 2px 0 0; padding-left: 16px; font-family: var(--font-body); }
+.matrix td, .matrix th { font-size: 0.74rem; white-space: nowrap; }
+.matrix td { font-family: var(--font-mono); }
+.matrix tr.focus th { color: var(--accent); }
+.matrix tr.focus td { background: var(--accent-soft); }
+.matrix td.bad { color: var(--bad); font-weight: 600; }
+.matrix td.miss { color: var(--bad); }
+.matrix td.miss button { margin-left: 6px; padding: 1px 8px; font-size: 0.7rem; }
+.matrix td.new { color: var(--ok); }
+.build { font: 500 0.8rem var(--font-mono); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
+.build.ok { border-color: var(--ok); color: var(--ok); }
+.build.fail { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.build ul { margin: 4px 0 0; padding-left: 18px; }
+.trace { list-style: none; margin: 0; padding: 0; font: 0.74rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; color: var(--muted); }
+.trace b { color: var(--fg); font-weight: 600; }
+.trace .bad { color: var(--bad); }
+.cost { font-size: 0.82rem; }
+.verdict.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+    <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="17-template-method.html">17 Template Method</a>
+    <a href="18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="19-memento.html">19 Memento</a>
+    <a href="20-iterator.html">20 Iterator</a>
+    <a href="21-mediator.html">21 Mediator</a>
+    <a href="22-visitor.html" aria-current="page">22 Visitor</a>
+    <a href="23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">22 · Comportamental · GoF</span>
+  <h1>Visitor</h1>
+  <p class="lede">Uma operação que precisa tratar cada tipo de uma hierarquia de um jeito vira uma classe, o visitante, com um método por tipo.
+    Os tipos só sabem "aceitar" um visitante. Isso deixa barato criar operações novas e faz o compilador cobrar cada operação quando um tipo novo aparece.
+    O exemplo são os itens de um pedido: imposto, caixa e e-mail de confirmação para produtos físicos, digitais, serviços, vales-presente e, depois, assinaturas.
+    Em Java 21, <code>sealed</code> com <code>switch</code> faz o mesmo papel com bem menos código.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte o pedido e mexa nos dois eixos: tipos e operações</h2>
+  <p class="hint">Roteiro: no "antes", ligue o tipo novo Subscription e ponha o Clube do café no pedido. Tudo compila, e três colunas saem erradas em vermelho.
+    Troque para Visitor: o build falha até você implementar o <code>visitSubscription</code> de cada visitante. Clique num item do pedido para ver o despacho.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: instanceof</button>
+          <button type="button" data-impl="after" aria-pressed="true">Visitor</button>
+          <button type="button" data-impl="modern" aria-pressed="false">sealed + switch</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Mudanças</span>
+        <div class="checks">
+          <label><input type="checkbox" id="hasSub"> tipo novo: Subscription</label>
+          <label><input type="checkbox" id="hasPoints"> operação nova: Pontos</label>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h3>Pedido</h3>
+        <div class="catalog" id="catalog" aria-label="Adicionar item"></div>
+        <ul class="cart" id="cart" aria-label="Itens do pedido"></ul>
+        <dl class="res" id="res" aria-live="polite"></dl>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h3>Tipos × operações <span id="implname"></span></h3>
+        <div class="table-wrap"><table class="t matrix" id="matrix"><thead id="mhead"></thead><tbody id="mbody"></tbody></table></div>
+        <div class="build" id="build"></div>
+        <p class="cost hint" id="cost"></p>
+        <h3>Despacho do item selecionado</h3>
+        <ul class="trace" id="trace"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: a mesma cadeia de instanceof em cada operação</h2>
+  <p>As classes de item só guardam dados. Cada operação (<code>TaxCalculator</code>, <code>Packing</code>, <code>ConfirmationEmail</code>) pergunta o tipo de cada item
+    e decide. Funciona para os 4 tipos que existiam. Aí entra a assinatura.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">visitor/before/TaxCalculator.java</span>
+<pre><span class="k">public long</span> taxOf(Item item) {
+  <span class="k">if</span> (item <span class="k">instanceof</span> Physical) {
+    <span class="k">return</span> item.priceCents() * 18 / 100;
+  } <span class="k">else if</span> (item <span class="k">instanceof</span> Digital || item <span class="k">instanceof</span> Service) {
+    <span class="k">return</span> item.priceCents() * 5 / 100;
+  } <span class="k">else</span> {
+<span class="bad">    <span class="k">return</span> 0;  <span class="c">// vale-presente... e qualquer tipo novo também</span></span>
+  }
+}</pre>
+      <span class="file-tag">visitor/before/Packing.java</span>
+<pre><span class="k">for</span> (Item item : items) {
+  <span class="k">if</span> (item <span class="k">instanceof</span> Physical p) { inBox.add(p.name()); weight += p.weightGrams(); }
+<span class="bad">  <span class="c">// a assinatura também não vai na caixa, sem ninguém decidir isso</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">visitor/before/Items.java: o tipo novo</span>
+<pre><span class="k">public static final class</span> Subscription <span class="k">extends</span> Item {
+  <span class="k">private final int</span> months;
+  <span class="k">private final int</span> boxWeightGrams;
+  ...
+}  <span class="c">// compila. Nenhuma operação foi aberta.</span></pre>
+      <span class="file-tag">saída do cenário 1: Curso de Excel + Clube do café</span>
+<pre>imposto: <span class="bad">R$ 9,95</span>            <span class="c">// faltam R$ 16,18 de ICMS</span>
+caixa:   <span class="bad">sem entrega física</span>  <span class="c">// o café não é enviado</span>
+e-mail:  <span class="bad">1 linha(s) para 2 item(ns)</span>
+    Curso de Excel: link de acesso enviado para o seu e-mail</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Defaults silenciosos</h3><p>O <code>else</code> do imposto foi escrito para o vale-presente. O laço da caixa ignora o que não é <code>Physical</code>. O e-mail não tem <code>else</code>. Os três aceitam um tipo novo sem reclamar e erram de jeitos diferentes.</p></div>
+    <div class="note bad"><h3>Nenhum lugar lista as operações</h3><p>Para saber o que precisa mudar quando um tipo entra, é preciso procurar <code>instanceof Physical</code> no projeto inteiro e torcer para ninguém ter usado <code>getClass()</code> ou um campo <code>type</code>.</p></div>
+    <div class="note bad"><h3>A alternativa óbvia mistura assuntos</h3><p>Pôr <code>tax()</code>, <code>pack()</code> e <code>emailLine()</code> em cada item resolve a cobrança do compilador, mas junta regra fiscal, logística e texto de marketing na mesma classe, e toda operação nova abre todos os tipos.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Despacho duplo: o item escolhe o método, o visitante escolhe a operação</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: a interface Item declara accept(ItemVisitor); cinco classes de item implementam accept chamando o visit correspondente; a interface ItemVisitor tem um visit por tipo; TaxVisitor, PackingVisitor, ConfirmationEmail e LoyaltyPoints a implementam</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="20" y="22" class="t-accent">OS TIPOS · mudam pouco</text>
+        <rect x="20" y="34" width="300" height="62" rx="8" class="box-soft"/>
+        <text x="170" y="56" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="170" y="74" text-anchor="middle" class="t-title">Item</text>
+        <text x="170" y="90" text-anchor="middle" class="t-mono">&lt;R&gt; R accept(ItemVisitor&lt;R&gt; v)</text>
+        <rect x="20" y="150" width="300" height="36" rx="6" class="box"/><text x="32" y="173" class="t-mono">Physical  → v.visitPhysical(this)</text>
+        <rect x="20" y="192" width="300" height="36" rx="6" class="box"/><text x="32" y="215" class="t-mono">Digital   → v.visitDigital(this)</text>
+        <rect x="20" y="234" width="300" height="36" rx="6" class="box"/><text x="32" y="257" class="t-mono">Service   → v.visitService(this)</text>
+        <rect x="20" y="276" width="300" height="36" rx="6" class="box"/><text x="32" y="299" class="t-mono">GiftCard  → v.visitGiftCard(this)</text>
+        <rect x="20" y="318" width="300" height="36" rx="6" class="box-ok"/><text x="32" y="341" class="t-mono">Subscription → v.visitSubscription</text>
+        <path d="M340 168 H350 V336 M340 210 H350 M340 252 H350 M340 294 H350 M340 336 H350" class="edge"/>
+        <path d="M320 168 H340 M320 210 H340 M320 252 H340 M320 294 H340 M320 336 H340" class="edge"/>
+        <path d="M350 252 H360 V65 H322" class="edge-dash" marker-end="url(#tri)"/>
+
+        <text x="500" y="22" class="t-accent">AS OPERAÇÕES · mudam muito</text>
+        <rect x="500" y="34" width="380" height="150" rx="8" class="box-accent"/>
+        <text x="690" y="56" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="690" y="74" text-anchor="middle" class="t-title">ItemVisitor&lt;R&gt;</text>
+        <line x1="500" y1="84" x2="880" y2="84" class="divider"/>
+        <text x="514" y="104" class="t-mono">R visitPhysical(Physical)</text>
+        <text x="514" y="120" class="t-mono">R visitDigital(Digital)</text>
+        <text x="514" y="136" class="t-mono">R visitService(Service)</text>
+        <text x="514" y="152" class="t-mono">R visitGiftCard(GiftCard)</text>
+        <text x="514" y="170" class="t-mono">R visitSubscription(Subscription)  ← novo</text>
+        <rect x="500" y="240" width="180" height="40" rx="6" class="box"/><text x="590" y="258" text-anchor="middle" class="t-mono">TaxVisitor</text><text x="590" y="273" text-anchor="middle" class="t-small">ItemVisitor&lt;Long&gt;</text>
+        <rect x="700" y="240" width="180" height="40" rx="6" class="box"/><text x="790" y="258" text-anchor="middle" class="t-mono">PackingVisitor</text><text x="790" y="273" text-anchor="middle" class="t-small">ItemVisitor&lt;Void&gt;, com estado</text>
+        <rect x="500" y="296" width="180" height="40" rx="6" class="box"/><text x="590" y="314" text-anchor="middle" class="t-mono">ConfirmationEmail</text><text x="590" y="329" text-anchor="middle" class="t-small">ItemVisitor&lt;String&gt;</text>
+        <rect x="700" y="296" width="180" height="40" rx="6" class="box-ok"/><text x="790" y="314" text-anchor="middle" class="t-mono">LoyaltyPoints</text><text x="790" y="329" text-anchor="middle" class="t-small">operação nova: só esta classe</text>
+        <path d="M690 220 V186" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M590 240 V220 H790 V240 M690 220 V290" class="edge-dash"/>
+        <path d="M680 316 H690 M700 316 H690" class="edge-dash"/>
+        <path d="M322 110 C420 110 420 120 498 120" class="edge" marker-end="url(#arr)"/>
+        <text x="410" y="104" text-anchor="middle" class="t-small">accept recebe</text>
+        <text x="450" y="384" text-anchor="middle" class="t-small">Tipo novo: uma classe e um método na interface, e o compilador cobra os 4 visitantes. Operação nova: uma classe.</text>
+      </svg>
+    </div>
+    <figcaption>As peças do pattern: o <b>elemento</b> (<code>Item</code>) com <code>accept</code>, os <b>elementos concretos</b>, que chamam o <code>visit</code> do seu próprio tipo, o <b>visitante</b> (<code>ItemVisitor</code>), com um método por tipo, e os <b>visitantes concretos</b>, um por operação.
+      Java só escolhe o método pelo tipo dinâmico do objeto que recebe a chamada. O <code>accept</code> usa essa escolha uma vez (pelo item) para chegar à segunda (o <code>visit</code> certo do visitante), sem <code>instanceof</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O imposto do pedido do Clube do café</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 290" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: TaxVisitor.total percorre os itens; para o curso chama accept, que chama visitDigital e devolve 9,95; para o clube chama accept, que chama visitSubscription e devolve 16,18; total 26,13</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="170" height="40" rx="6" class="box"/><text x="105" y="41" text-anchor="middle" class="t-title">TaxVisitor.total</text>
+        <rect x="290" y="16" width="170" height="40" rx="6" class="box"/><text x="375" y="41" text-anchor="middle" class="t-title">curso : Digital</text>
+        <rect x="490" y="16" width="190" height="40" rx="6" class="box-ok"/><text x="585" y="41" text-anchor="middle" class="t-title">clube : Subscription</text>
+        <rect x="710" y="16" width="170" height="40" rx="6" class="box-accent"/><text x="795" y="41" text-anchor="middle" class="t-title">tax : TaxVisitor</text>
+        <line x1="105" y1="56" x2="105" y2="280" class="life"/><line x1="375" y1="56" x2="375" y2="280" class="life"/>
+        <line x1="585" y1="56" x2="585" y2="280" class="life"/><line x1="795" y1="56" x2="795" y2="280" class="life"/>
+        <path d="M105 86 H373" class="edge" marker-end="url(#a2)"/><text x="240" y="80" text-anchor="middle" class="t-mono">accept(tax)</text>
+        <path d="M375 110 H793" class="edge" marker-end="url(#a2)"/><text x="585" y="104" text-anchor="middle" class="t-mono">visitDigital(this)</text>
+        <path d="M795 130 H107" class="edge-dash" marker-end="url(#a2)"/><text x="450" y="146" text-anchor="middle" class="t-small">R$ 9,95 (ISS 5%)</text>
+        <path d="M105 176 H583" class="edge" marker-end="url(#a2)"/><text x="340" y="170" text-anchor="middle" class="t-mono">accept(tax)</text>
+        <path d="M585 200 H793" class="edge" marker-end="url(#a2)"/><text x="690" y="194" text-anchor="middle" class="t-mono">visitSubscription(this)</text>
+        <path d="M795 220 H107" class="edge-dash" marker-end="url(#a2)"/><text x="450" y="236" text-anchor="middle" class="t-small">R$ 16,18 (ICMS 18% da caixa)</text>
+        <text x="20" y="272" class="t-small">soma: R$ 26,13. TaxVisitor.total nunca pergunta o tipo de nada.</text>
+      </svg>
+    </div>
+    <figcaption>Duas chamadas por item. A primeira, <code>accept</code>, é resolvida pelo tipo do item. Dentro dela, <code>this</code> já tem o tipo concreto, então <code>visitor.visitSubscription(this)</code> é escolhido em tempo de compilação, e a segunda chamada é resolvida pelo tipo do visitante. Daí o nome "despacho duplo".</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Uma classe por operação, um método por tipo, nenhum default</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">visitor/after/ItemVisitor.java</span>
+<pre><span class="k">public interface</span> ItemVisitor&lt;R&gt; {
+  R visitPhysical(Physical item);
+  R visitDigital(Digital item);
+  R visitService(Service item);
+  R visitGiftCard(GiftCard item);
+<span class="hl">  R visitSubscription(Subscription item);   <span class="c">// o tipo novo</span></span>
+}</pre>
+      <span class="file-tag">visitor/after/Items.java</span>
+<pre><span class="k">public static final class</span> Subscription <span class="k">implements</span> Item {
+  ...
+  <span class="k">public</span> &lt;R&gt; R accept(ItemVisitor&lt;R&gt; visitor) {
+    <span class="k">return</span> visitor.visitSubscription(<span class="k">this</span>);
+  }
+}</pre>
+      <span class="file-tag">o que o compilador diz</span>
+<pre><span class="bad">TaxVisitor is not abstract and does not override
+  abstract method visitSubscription(Subscription)</span>
+<span class="bad">PackingVisitor is not abstract and does not override ...</span>
+<span class="bad">ConfirmationEmail is not abstract and does not override ...</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">visitor/after/PackingVisitor.java</span>
+<pre><span class="k">public final class</span> PackingVisitor <span class="k">implements</span> ItemVisitor&lt;Void&gt; {
+  <span class="k">private final</span> List&lt;String&gt; inBox = <span class="k">new</span> ArrayList&lt;&gt;();
+  <span class="k">private int</span> weight;
+
+  <span class="k">public</span> Void visitPhysical(Physical item) {
+    inBox.add(item.name()); weight += item.weightGrams(); <span class="k">return null</span>;
+  }
+  <span class="k">public</span> Void visitDigital(Digital item) { <span class="k">return null</span>; } <span class="c">// vai por e-mail</span>
+  ...
+<span class="hl">  <span class="k">public</span> Void visitSubscription(Subscription item) {
+    inBox.add(item.name() + " (1ª caixa)");
+    weight += item.boxWeightGrams(); <span class="k">return null</span>;
+  }</span>
+}</pre>
+      <span class="file-tag">saída do cenário 2: o mesmo pedido</span>
+<pre>imposto: R$ 26,13
+caixa:   Clube do café 1 kg (1ª caixa) · 1,00 kg
+e-mail:  2 linha(s) para 2 item(ns)</pre>
+    </div>
+  </div>
+  <p>A operação nova do cenário 3 (programa de pontos) é a classe <code>LoyaltyPoints</code> e mais nada: nenhum item foi aberto. É o eixo que o Visitor deixa barato.
+    O caro é o tipo novo, que exige um método em cada visitante. Como o compilador lista quais, ele não passa calado.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">sealed + switch: o compilador faz o despacho e confere a lista</h2>
+  <p>O Visitor existe porque Java não sabia escolher um método pelo tipo do argumento e não sabia se uma lista de tipos estava completa.
+    Com <code>sealed</code> (Java 17) e pattern matching no <code>switch</code> (Java 21), ele sabe as duas coisas. Cada operação vira uma função,
+    sem <code>accept</code> e sem interface de visitante, com a mesma garantia: um record novo no <code>permits</code> quebra cada switch que não tem <code>default</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">visitor/modern/Item.java</span>
+<pre><span class="k">public sealed interface</span> Item {
+  String name();
+  <span class="k">long</span> priceCents();
+
+  <span class="k">record</span> Physical(String name, <span class="k">long</span> priceCents, <span class="k">int</span> weightGrams) <span class="k">implements</span> Item { }
+  <span class="k">record</span> Digital(String name, <span class="k">long</span> priceCents) <span class="k">implements</span> Item { }
+  <span class="k">record</span> Service(String name, <span class="k">long</span> priceCents, <span class="k">int</span> hours) <span class="k">implements</span> Item { }
+  <span class="k">record</span> GiftCard(<span class="k">long</span> priceCents) <span class="k">implements</span> Item { ... }
+  <span class="k">record</span> Subscription(String name, <span class="k">long</span> priceCents, <span class="k">int</span> months,
+                      <span class="k">int</span> boxWeightGrams) <span class="k">implements</span> Item { }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">visitor/modern/Orders.java</span>
+<pre><span class="k">public static long</span> tax(Item item) {
+  <span class="k">return switch</span> (item) {             <span class="c">// sem default: exaustivo</span>
+    <span class="k">case</span> Physical p -> p.priceCents() * 18 / 100;
+    <span class="k">case</span> Subscription s -> s.priceCents() * 18 / 100;
+    <span class="k">case</span> Digital d -> d.priceCents() * 5 / 100;
+    <span class="k">case</span> Service s -> s.priceCents() * 5 / 100;
+    <span class="k">case</span> GiftCard g -> 0;
+  };
+}
+
+<span class="k">public static</span> String emailLine(Item item) {
+  <span class="k">return switch</span> (item) {
+<span class="hl">    <span class="k">case</span> Physical p <span class="k">when</span> p.weightGrams() &gt;= 10_000 -> ... "transportadora";</span>
+    <span class="k">case</span> Physical p -> p.name() + ": chega em até 5 dias úteis";
+    <span class="k">case</span> Service(<span class="k">var</span> name, <span class="k">var</span> price, <span class="k">int</span> hours) -> ...;
+    ...
+  };
+}</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th></th><th>Tipo novo</th><th>Operação nova</th><th>Garantia do compilador</th></tr></thead>
+      <tbody>
+        <tr><td>instanceof espalhado (antes)</td><td>1 classe; compila e erra calado</td><td>1 classe com mais uma cadeia</td><td>nenhuma</td></tr>
+        <tr><td>método abstrato em Item</td><td>1 classe; o compilador cobra os métodos</td><td>1 método em cada tipo</td><td>em tipos novos</td></tr>
+        <tr class="us"><td>Visitor clássico</td><td>1 classe + 1 método em cada visitante</td><td>1 classe</td><td>em tipos novos, via a interface do visitante</td></tr>
+        <tr class="us"><td>sealed + switch</td><td>1 record + 1 case em cada switch</td><td>1 função</td><td>em tipos novos, se nenhum switch tiver <code>default</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Tipos que mudam muito</h3><p>Se a hierarquia ganha um tipo por mês e as operações quase não mudam, o Visitor é o eixo errado: cada tipo novo abre todos os visitantes. Ponha o método no tipo.</p></div>
+    <div class="note warn"><h3>Encapsulamento</h3><p>O visitante precisa ler o estado de cada tipo, então os itens tendem a expor getters que não exporiam de outra forma. Com records isso é natural; com entidades ricas, é um custo.</p></div>
+    <div class="note warn"><h3>Void e estado</h3><p>Operações que acumulam (a caixa) viram visitantes com estado e <code>return null</code>. Não reaproveite a instância entre pedidos, e não a compartilhe entre threads.</p></div>
+    <div class="note warn"><h3>O default que desliga tudo</h3><p>No switch moderno, um <code>default -&gt;</code> "por segurança" volta ao problema do antes: o tipo novo cai nele em silêncio. O mesmo vale para um <code>ItemVisitorAdapter</code> com implementações vazias.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma hierarquia estável (nós de AST, tipos de documento, itens de pedido) com muitas operações independentes, que não pertencem aos tipos.</p></div>
+    <div class="note ok"><h3>Hoje, em Java 21+</h3><p>Se a hierarquia é sua e pode ser <code>sealed</code>, comece com switch. O Visitor clássico fica para hierarquias abertas, código que precisa rodar em Java antigo e visitantes que também percorrem uma árvore.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Visitor e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Visitor</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/13-composite.html">Composite</a></td><td>A dupla clássica: o <code>accept</code> de um nó composto visita os filhos, e o visitante percorre a árvore inteira (AST, sistema de arquivos, carrinho com kits).</td></tr>
+        <tr><td><a href="20-iterator.html">Iterator</a></td><td>O Iterator percorre e deixa você decidir o que fazer com cada elemento; o Visitor decide o que fazer conforme o tipo. Combinam: itere e visite.</td></tr>
+        <tr><td><a href="01-strategy.html">Strategy</a></td><td>Os dois tiram um algoritmo do objeto. A estratégia é uma operação para um tipo; o visitante é uma operação para todos os tipos de uma hierarquia, com um método para cada.</td></tr>
+        <tr><td>Interpreter (23, próximo)</td><td>Uma AST com <code>interpret()</code> em cada nó é o "método no tipo"; com várias operações sobre a AST (avaliar, imprimir, otimizar), ela costuma ganhar um visitante.</td></tr>
+        <tr><td><a href="04-command.html">Command</a>, <a href="21-mediator.html">Mediator</a></td><td>Os eventos selados dos pacotes <code>modern</code> são tratados com o mesmo <code>switch</code> exaustivo: é o Visitor moderno aplicado a mensagens.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Visitors em compiladores, bibliotecas e no JDK</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>java.nio.file.FileVisitor</code>, <code>Files.walkFileTree</code></td><td>Visitante que percorre a árvore de diretórios, com um método para entrar no diretório, visitar o arquivo, falhar e sair.</td></tr>
+        <tr><td>JDK</td><td><code>javax.lang.model.element.ElementVisitor</code>, <code>TypeVisitor</code></td><td>Processadores de anotação visitam classes, métodos e campos. Há <code>SimpleElementVisitor</code> com defaults, e é o "default que desliga tudo".</td></tr>
+        <tr><td>Compiladores</td><td><code>com.sun.source.tree.TreeVisitor</code> (javac), ANTLR, Roslyn</td><td>A AST é a hierarquia estável por excelência; verificação de tipos, geração de código e lint são visitantes.</td></tr>
+        <tr><td>Bytecode</td><td>ASM <code>ClassVisitor</code>, <code>MethodVisitor</code></td><td>Visitantes encadeados que leem e reescrevem bytecode; base de Spring, Hibernate e mocks.</td></tr>
+        <tr><td>Ferramentas</td><td>JavaParser, Checkstyle, PMD, Error Prone</td><td>Cada regra de lint é um visitante sobre a árvore do código.</td></tr>
+        <tr><td>Java 21+</td><td><code>sealed</code> + <code>switch</code></td><td>O JEP 441 cita o Visitor como o padrão que o pattern matching torna desnecessário em hierarquias seladas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual problema o Visitor resolve?</summary><p>Adicionar operações a uma hierarquia de tipos sem mexer nos tipos e sem <code>instanceof</code>. Cada operação fica numa classe, com um método por tipo, e o compilador garante que nenhum tipo foi esquecido.</p></details>
+    <details><summary>O que é despacho duplo?</summary><p>Escolher o método pelo tipo dinâmico de dois objetos. Java só faz isso para o objeto que recebe a chamada. O Visitor encadeia duas chamadas: <code>item.accept(v)</code> escolhe pelo tipo do item, e dentro dele <code>v.visitX(this)</code> escolhe pelo tipo do visitante.</p></details>
+    <details><summary>Qual o principal trade-off?</summary><p>Operações novas ficam baratas (uma classe) e tipos novos ficam caros (um método em cada visitante). É o "expression problem": OO deixa barato o tipo novo; Visitor e funções sobre tipos fechados deixam barata a operação nova.</p></details>
+    <details><summary>Ainda faz sentido em Java 21?</summary><p>Para hierarquias que você controla, <code>sealed</code> com switch exaustivo dá a mesma garantia com menos código, e ainda traz guardas e desconstrução de records. O Visitor continua útil em hierarquias abertas, APIs de bibliotecas (o usuário escreve o visitante) e travessias de árvore.</p></details>
+    <details><summary>Por que não usar um default no switch ou um visitante com métodos vazios?</summary><p>Porque o default aceita qualquer tipo novo em silêncio, e é exatamente o bug do "antes". Se só alguns tipos importam, liste os outros explicitamente num <code>case A a, B b -&gt; ...</code>, para que o tipo novo ainda quebre o build.</p></details>
+    <details><summary>Como um visitante lida com uma árvore?</summary><p>Ou o <code>accept</code> do nó composto chama <code>accept</code> nos filhos (a travessia fica nos tipos), ou o visitante decide se desce (a travessia fica no visitante, como em <code>FileVisitor</code>, que pode devolver <code>SKIP_SUBTREE</code>).</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=visitor</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: três cadeias de <code>instanceof</code>; a assinatura entra, compila, e sai sem ICMS, sem caixa e fora do e-mail.</li>
+    <li><b>Cenário 2</b>: o despacho duplo, os mesmos pedidos corretos com visitantes, e o que o compilador cobra quando o tipo entra.</li>
+    <li><b>Cenário 3</b>: o programa de pontos como operação nova (uma classe) e a tabela dos dois eixos.</li>
+    <li><b>Cenário 4</b>: <code>sealed</code> + <code>switch</code>, com exaustividade, guarda para itens pesados e desconstrução de records.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/visitor</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const kg = g => (g / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kg";
+  const CATALOG = {
+    chair:  { kind: "Physical", name: "Cadeira ergonômica", price: 129900, w: 14000 },
+    mouse:  { kind: "Physical", name: "Mouse sem fio", price: 14990, w: 120 },
+    course: { kind: "Digital", name: "Curso de Excel", price: 19900 },
+    mount:  { kind: "Service", name: "Montagem da cadeira", price: 8000, hours: 1 },
+    gift:   { kind: "GiftCard", name: "Vale-presente", price: 10000 },
+    coffee: { kind: "Subscription", name: "Clube do café 1 kg", price: 8990, months: 12, w: 1000 },
+  };
+  const KINDS = ["Physical", "Digital", "Service", "GiftCard", "Subscription"];
+  const OPS = [
+    { id: "tax", label: "Imposto", visitor: "TaxVisitor", fn: "Orders.tax" },
+    { id: "box", label: "Caixa", visitor: "PackingVisitor", fn: "Orders.boxWeight" },
+    { id: "email", label: "E-mail", visitor: "ConfirmationEmail", fn: "Orders.emailLine" },
+    { id: "points", label: "Pontos", visitor: "LoyaltyPoints", fn: "Orders.points" },
+  ];
+
+  // ---------- regras corretas (after/modern, iguais à demo Java) ----------
+  const TRUE = {
+    tax: it => (it.kind === "Physical" || it.kind === "Subscription") ? Math.floor(it.price * 18 / 100) : (it.kind === "Digital" || it.kind === "Service") ? Math.floor(it.price * 5 / 100) : 0,
+    box: it => (it.kind === "Physical" || it.kind === "Subscription") ? it.w : 0,
+    email: it => ({
+      Physical: it.name + ": chega em até 5 dias úteis",
+      Digital: it.name + ": link de acesso enviado para o seu e-mail",
+      Service: it.name + ": o técnico vai ligar para agendar (" + it.hours + " h)",
+      GiftCard: "Vale-presente de " + brl(it.price) + ": código enviado ao presenteado",
+      Subscription: it.name + ": 1ª caixa em até 5 dias úteis, renova todo mês (" + it.months + " meses)",
+    })[it.kind],
+    points: it => it.kind === "Digital" ? Math.floor(it.price / 100) * 2 : it.kind === "GiftCard" ? 0 : Math.floor(it.price / 100),
+  };
+  const modernEmail = it => it.kind === "Physical" && it.w >= 10000 ? it.name + ": entrega agendada por transportadora (até 7 dias úteis)" : TRUE.email(it);
+  // ---------- antes: as cadeias de instanceof ----------
+  const BEFORE = {
+    tax: it => it.kind === "Physical" ? Math.floor(it.price * 18 / 100) : (it.kind === "Digital" || it.kind === "Service") ? Math.floor(it.price * 5 / 100) : 0,
+    box: it => it.kind === "Physical" ? it.w : 0,
+    email: it => it.kind === "Subscription" ? null : TRUE.email(it),
+    points: it => (it.kind === "Physical" || it.kind === "Service") ? Math.floor(it.price / 100) : it.kind === "Digital" ? Math.floor(it.price / 100) * 2 : 0,
+  };
+  // o que cada célula da matriz mostra no "antes"
+  const BEFORE_CELL = {
+    tax: { Physical: "if Physical → 18%", Digital: "else if Digital|Service → 5%", Service: "else if Digital|Service → 5%", GiftCard: "else → 0", Subscription: "else → 0 (sem ICMS)" },
+    box: { Physical: "if Physical → caixa", Digital: "(ignorado)", Service: "(ignorado)", GiftCard: "(ignorado)", Subscription: "(ignorado): sem caixa" },
+    email: { Physical: "if Physical", Digital: "else if Digital", Service: "else if Service", GiftCard: "else if GiftCard", Subscription: "sem else: some" },
+    points: { Physical: "if Physical|Service → 1/real", Digital: "else if Digital → 2/real", Service: "if Physical|Service → 1/real", GiftCard: "else → 0", Subscription: "else → 0 (sem pontos)" },
+  };
+  const MODERN_CELL = { Physical: "case Physical p", Digital: "case Digital d", Service: "case Service s", GiftCard: "case GiftCard g", Subscription: "case Subscription s" };
+
+  let impl, hasSub, hasPoints, done, cart, focus;
+  function reset() {
+    impl = impl || "after"; hasSub = false; hasPoints = false; done = {}; cart = ["chair", "mouse", "course", "mount", "gift"]; focus = "chair";
+    render();
+  }
+  const ops = () => OPS.filter(o => o.id !== "points" || hasPoints);
+  const kinds = () => KINDS.filter(k => k !== "Subscription" || hasSub);
+  const missing = () => impl === "before" || !hasSub ? [] : ops().filter(o => !done[o.id]);
+
+  function cellText(op, kind) {
+    if (impl === "before") return BEFORE_CELL[op.id][kind];
+    if (kind === "Subscription" && !done[op.id]) return null;
+    if (impl === "after") return "visit" + kind + "(…)";
+    if (op.id === "email" && kind === "Physical") return "case Physical p when ≥10 kg · case Physical p";
+    return MODERN_CELL[kind];
+  }
+  const cellBad = (op, kind) => impl === "before" && kind === "Subscription";
+
+  function result(op, it) {
+    if (impl === "before") return BEFORE[op](it);
+    if (op === "email" && impl === "modern") return modernEmail(it);
+    return TRUE[op](it);
+  }
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", b.dataset.impl === impl));
+    $("implname").textContent = impl === "before" ? "before/ (3 cadeias de instanceof)" : impl === "after" ? "after/ (ItemVisitor)" : "modern/ (switch em Orders)";
+    $("hasSub").checked = hasSub; $("hasPoints").checked = hasPoints;
+
+    // catálogo
+    const cat = $("catalog"); cat.replaceChildren();
+    Object.keys(CATALOG).forEach(k => {
+      if (k === "coffee" && !hasSub) return;
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "+ " + CATALOG[k].name;
+      b.addEventListener("click", () => { cart.push(k); focus = k; render(); }); cat.append(b);
+    });
+    // carrinho
+    const ul = $("cart"); ul.replaceChildren();
+    cart.forEach((k, idx) => {
+      const it = CATALOG[k]; const li = document.createElement("li"); if (k === focus) li.className = "focus";
+      const nm = document.createElement("button"); nm.type = "button"; nm.className = "nm"; nm.textContent = it.name + " · " + brl(it.price);
+      nm.addEventListener("click", () => { focus = k; render(); });
+      const kd = document.createElement("span"); kd.className = "kind"; kd.textContent = it.kind;
+      const rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "×"; rm.setAttribute("aria-label", "remover " + it.name);
+      rm.addEventListener("click", () => { cart.splice(idx, 1); if (!cart.includes(focus)) focus = cart[0] || null; render(); });
+      li.append(nm, kd, rm); ul.append(li);
+    });
+
+    // matriz
+    const head = $("mhead"); head.replaceChildren(); const hr = document.createElement("tr");
+    const th0 = document.createElement("th"); th0.textContent = impl === "after" ? "tipo \\ visitante" : impl === "modern" ? "tipo \\ função" : "tipo \\ operação"; hr.append(th0);
+    ops().forEach(o => { const th = document.createElement("th"); th.textContent = impl === "after" ? o.visitor : impl === "modern" ? o.fn : o.label; hr.append(th); });
+    head.append(hr);
+    const body = $("mbody"); body.replaceChildren();
+    const fk = focus ? CATALOG[focus].kind : null;
+    kinds().forEach(kind => {
+      const tr = document.createElement("tr"); if (kind === fk) tr.className = "focus";
+      const th = document.createElement("th"); th.textContent = kind; tr.append(th);
+      ops().forEach(o => {
+        const td = document.createElement("td"); const txt = cellText(o, kind);
+        if (txt === null) {
+          td.className = "miss"; td.append(document.createTextNode(impl === "after" ? "✗ falta visitSubscription" : "✗ case faltando"));
+          const b = document.createElement("button"); b.type = "button"; b.textContent = "implementar"; b.dataset.op = o.id;
+          b.addEventListener("click", () => { done[o.id] = true; render(); });
+          td.append(b);
+        } else {
+          td.textContent = txt; if (cellBad(o, kind)) td.className = "bad"; else if (kind === "Subscription" || (o.id === "points")) td.className = "new";
+        }
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+
+    // build
+    const miss = missing(); const bd = $("build"); bd.replaceChildren();
+    if (miss.length) {
+      bd.className = "build fail"; bd.append(document.createTextNode("✗ BUILD FAILURE: " + miss.length + " erro(s) de compilação"));
+      const l = document.createElement("ul");
+      miss.forEach(o => { const li = document.createElement("li"); li.textContent = impl === "after" ? o.visitor + " não implementa visitSubscription(Subscription)" : o.fn + ": o switch não cobre todos os tipos de Item"; l.append(li); });
+      bd.append(l);
+    } else { bd.className = "build ok"; bd.textContent = "✓ BUILD SUCCESS" + (impl === "before" && hasSub ? " (e é esse o problema)" : ""); }
+
+    // custo da última mudança
+    const cost = $("cost");
+    const subCost = { before: "Subscription: 1 classe nova, 0 operações abertas, e nenhum aviso de que 3 cadeias de instanceof precisavam do tipo.",
+      after: "Subscription: 1 classe com accept + visitSubscription em ItemVisitor; o compilador lista cada visitante que falta.",
+      modern: "Subscription: 1 record no sealed; o compilador lista cada switch sem o case novo." };
+    const ptsCost = { before: "Pontos: 1 classe nova com mais uma cadeia de instanceof (e um else → 0).",
+      after: "Pontos: 1 classe nova (LoyaltyPoints), nenhum tipo de item aberto.",
+      modern: "Pontos: 1 função nova com um switch; nenhum record aberto." };
+    cost.textContent = [hasSub ? subCost[impl] : "", hasPoints ? ptsCost[impl] : ""].filter(Boolean).join(" ") || "Ligue uma mudança para ver o custo em cada desenho.";
+
+    // resultados
+    const res = $("res"); res.replaceChildren();
+    const row = (k, v, bad) => { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); if (typeof v === "string") dd.textContent = v; else dd.append(v); if (bad) dd.className = "bad"; res.append(dt, dd); };
+    const items = cart.map(k => CATALOG[k]);
+    let anyBad = false;
+    if (miss.length) { row("resultado", "não compila: o pedido nem chega a rodar", true); }
+    else if (!items.length) { row("resultado", "pedido vazio"); }
+    else {
+      const tax = items.reduce((a, it) => a + result("tax", it), 0), tTax = items.reduce((a, it) => a + TRUE.tax(it), 0);
+      row("imposto", brl(tax) + (tax !== tTax ? " (deveria ser " + brl(tTax) + ")" : ""), tax !== tTax); anyBad = anyBad || tax !== tTax;
+      const boxItems = items.filter(it => result("box", it) > 0), w = items.reduce((a, it) => a + result("box", it), 0), tW = items.reduce((a, it) => a + TRUE.box(it), 0);
+      const left = items.filter(it => TRUE.box(it) > 0 && result("box", it) === 0).map(it => it.name);
+      row("caixa", (w ? boxItems.map(it => it.name).join(", ") + " · " + kg(w) : "sem entrega física") + (left.length ? " (ficou fora: " + left.join(", ") + ")" : ""), w !== tW); anyBad = anyBad || w !== tW;
+      const lines = items.map(it => result("email", it)).filter(l => l != null);
+      const ulE = document.createElement("ul"); lines.forEach(l => { const li = document.createElement("li"); li.textContent = l; ulE.append(li); });
+      const wrap = document.createElement("span"); wrap.append(document.createTextNode(lines.length + " linha(s) para " + items.length + " item(ns)"), ulE);
+      row("e-mail", wrap, lines.length !== items.length); anyBad = anyBad || lines.length !== items.length;
+      if (hasPoints) {
+        const p = items.reduce((a, it) => a + result("points", it), 0), tP = items.reduce((a, it) => a + TRUE.points(it), 0);
+        row("pontos", p + (p !== tP ? " (deveria ser " + tP + ")" : ""), p !== tP); anyBad = anyBad || p !== tP;
+      }
+    }
+
+    // rastro do despacho do item em foco
+    const tr = $("trace"); tr.replaceChildren();
+    const add = (txt, cls) => { const li = document.createElement("li"); if (cls) li.className = cls; li.textContent = txt; tr.append(li); };
+    if (!focus) add("selecione um item do pedido");
+    else {
+      const it = CATALOG[focus], v = it.name.split(" ")[0].toLowerCase();
+      const op = ops().find(o => o.id === "tax");
+      if (impl === "before") {
+        const steps = ["Physical", "Digital|Service"]; let hit = false;
+        add("TaxCalculator.taxOf(" + v + ")");
+        steps.forEach(s => { if (hit) return; const ok = s.split("|").includes(it.kind); add("  " + v + " instanceof " + s + "? " + (ok ? "sim" : "não")); hit = ok; });
+        if (!hit) add("  else → 0" + (it.kind === "Subscription" ? "   💥 o tipo novo caiu no else do vale-presente" : ""), it.kind === "Subscription" ? "bad" : "");
+      } else if (impl === "after") {
+        add(v + ".accept(tax)            // escolhido pelo tipo do item: " + it.kind);
+        if (it.kind === "Subscription" && !done.tax) add("  → tax.visitSubscription(this)   ✗ TaxVisitor não tem esse método", "bad");
+        else add("  → tax.visit" + it.kind + "(this)   // escolhido pelo tipo do visitante: TaxVisitor");
+      } else {
+        add("Orders.tax(" + v + ") → switch (item)");
+        if (it.kind === "Subscription" && !done.tax) add("  nenhum case para Subscription: não compila", "bad");
+        else add("  → " + MODERN_CELL[it.kind] + "   // o compilador escolhe pelo tipo, sem accept");
+      }
+      if (!(miss.length)) add("  = " + brl(result("tax", it)) + (result("tax", it) !== TRUE.tax(it) ? " (deveria ser " + brl(TRUE.tax(it)) + ")" : ""), result("tax", it) !== TRUE.tax(it) ? "bad" : "");
+    }
+
+    const vd = $("verdict");
+    if (miss.length) { vd.className = "verdict warn"; vd.textContent = "O tipo novo parou o build em " + miss.length + " lugar(es), que são exatamente as decisões que alguém precisa tomar: tem imposto? vai na caixa? o que diz o e-mail? Implemente cada célula."; }
+    else if (anyBad) { vd.className = "verdict bad"; vd.textContent = "💥 Compilou e saiu errado: os else e os laços que ignoram tipos desconhecidos engoliram a assinatura. Ninguém foi avisado de que essas operações precisavam do tipo novo."; }
+    else if (impl === "before" && hasSub) { vd.className = "verdict"; vd.textContent = "Compila e, sem assinatura no pedido, ainda acerta. Ponha o Clube do café no pedido."; }
+    else if (impl === "before") { vd.className = "verdict"; vd.textContent = "Tudo certo com os 4 tipos de sempre. Agora ligue o tipo novo: Subscription."; }
+    else if (hasSub) { vd.className = "verdict ok"; vd.textContent = impl === "after" ? "Cada visitante decidiu o que fazer com a assinatura, porque o compilador não deixou passar sem decidir." : "Cada switch ganhou o case novo; a exaustividade do sealed fez o papel do ItemVisitor, sem accept."; }
+    else { vd.className = "verdict ok"; vd.textContent = "Ligue o tipo novo para ver o compilador cobrar, ou a operação nova para ver o lado barato."; }
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; done = {}; render(); }));
+  $("hasSub").addEventListener("change", () => { hasSub = $("hasSub").checked; done = {}; if (!hasSub) { cart = cart.filter(k => k !== "coffee"); if (!cart.includes(focus)) focus = cart[0] || null; } render(); });
+  $("hasPoints").addEventListener("change", () => { hasPoints = $("hasPoints").checked; delete done.points; render(); });
+  $("reset").addEventListener("click", () => { impl = "after"; reset(); });
+  reset();
+})();
+</script>
+</html>

@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memento</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: o editor da cotação, a lista de versões salvas e a cotação da filial. */
+.qedit { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 20px; align-items: end; }
+.qedit label { font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.qedit input[type="number"] { font: 500 0.95rem var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); width: 100%; }
+.qedit input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+button.small { padding: 4px 10px; font-size: 0.78rem; }
+.kv { font-family: var(--font-mono); font-size: 0.8rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.kv dd.bad { color: var(--bad); font-weight: 600; }
+.versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.versions li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.versions li.changed { border-color: var(--bad); background: var(--bad-soft); }
+.versions .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
+.versions .what { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+.versions .badge { font-family: var(--font-mono); font-size: 0.7rem; color: var(--bad); font-weight: 600; }
+.err { color: var(--bad); font-size: 0.85rem; min-height: 1.3em; }
+.empty { color: var(--muted); font-size: 0.85rem; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="17-template-method.html">17 Template Method</a>
+    <a href="18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="19-memento.html" aria-current="page">19 Memento</a>
+    <a href="20-iterator.html">20 Iterator</a>
+    <a href="21-mediator.html">21 Mediator</a>
+    <a href="22-visitor.html">22 Visitor</a>
+    <a href="23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">19 · Comportamental · GoF</span>
+  <h1>Memento</h1>
+  <p class="lede">Guarda uma foto do estado de um objeto para voltar a ela depois, sem que quem guarda a foto precise saber o que tem dentro.
+    Só o próprio objeto tira a foto e só ele a lê. O exemplo é uma cotação B2B com versões: a v1 enviada ao cliente, a v2 com mais notebooks
+    e desconto aprovado pela diretoria, e o cliente que pede para voltar à proposta original.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Edite a cotação, salve versões e volte a elas</h2>
+  <p class="hint">Roteiro do cenário 1: com a cotação inicial, salve a v1. Mude os notebooks para 80, o desconto para 18% com aprovação, e salve a v2.
+    Restaure a v1. No modo "antes", repare na v1 da lista assim que você muda a quantidade.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: histórico com getters e setters</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: Memento</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="solid" id="save">salvar versão</button>
+        <button type="button" id="reset">recomeçar</button>
+      </div>
+    </div>
+    <div class="qedit">
+      <label>Notebook 14 pol i7 · R$ 4.200,00<input type="number" id="nb" min="0" max="500" step="10"></label>
+      <label>Monitor 27 pol · R$ 1.100,00<input type="number" id="mon" min="0" max="500" step="10"></label>
+      <label>Desconto (%)<input type="number" id="disc" min="0" max="30" step="1"></label>
+      <div class="checks"><label style="flex-direction:row;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="approved"> aprovado por Marta (diretora comercial)</label></div>
+    </div>
+    <p class="err" id="err" aria-live="polite"></p>
+    <div class="board">
+      <div class="card">
+        <h3>Cotação Q-1042 <span id="implname"></span></h3>
+        <dl class="kv" id="current"></dl>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="card">
+        <h3>Versões guardadas <span id="caretaker"></span></h3>
+        <ul class="versions" id="versions"></ul>
+        <p class="hint" id="vhint" style="font-size:0.82rem"></p>
+      </div>
+    </div>
+    <div class="card" id="filialCard">
+      <h3>Q-1042-filial <span>cotação nova, restaurada a partir de uma versão</span></h3>
+      <dl class="kv" id="filial"></dl>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o histórico conhece, e copia mal, cada campo da cotação</h2>
+  <p>Para salvar versões de fora, a cotação ganhou um getter e um setter por campo, e o histórico copia campo por campo.
+    Funciona no primeiro teste. Os erros aparecem só quando alguém restaura uma versão, semanas depois.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">memento/before/QuoteVersions.java</span>
+<pre><span class="k">record</span> Version(List&lt;Line&gt; lines, <span class="k">int</span> discountPct, <span class="k">long</span> totalCents) { }
+<span class="c">// approvedBy foi criado depois desta classe: não está aqui.</span>
+
+<span class="k">public void</span> save(Quote q, String label) {
+  versions.put(label, <span class="k">new</span> Version(
+<span class="bad">      <span class="k">new</span> ArrayList&lt;&gt;(q.getLines()),   <span class="c">// copia a lista, não os itens</span></span>
+      q.getDiscountPct(),
+<span class="bad">      q.getTotalCents()));              <span class="c">// o total como número</span></span>
+}
+
+<span class="k">public void</span> restore(Quote q, String label) {
+  Version v = versions.get(label);
+  q.setLines(<span class="k">new</span> ArrayList&lt;&gt;(v.lines()));
+<span class="bad">  q.setDiscountPct(v.discountPct());   <span class="c">// sem validar a alçada</span></span>
+  q.setTotalCents(v.totalCents());
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1, depois de restaurar a v1</span>
+<pre>NB-14   Notebook 14 pol i7    <span class="bad">80</span> ×  R$ 4.200,00
+MON-27  Monitor 27 pol        50 ×  R$ 1.100,00
+desconto 10% <span class="bad">(Marta (diretora comercial))</span>, total R$ 238.500,00
+
+<span class="bad">💥 A v1 tinha 50 notebooks; a restaurada tem 80.</span>
+<span class="bad">💥 Total exibido R$ 238.500,00, total dos itens R$ 351.900,00</span>
+
+Q-1042-filial: desconto 18%, aprovado por: null</pre>
+      <p class="hint">E a filial divide os itens com a Q-1042: mudar os monitores de uma para 10 muda os da outra.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Cópia rasa</h3><p><code>new ArrayList&lt;&gt;(getLines())</code> parece uma cópia. Os itens continuam sendo os mesmos objetos, e <code>changeQty(80)</code> muda a cotação e a versão salva ao mesmo tempo.</p></div>
+    <div class="note bad"><h3>O histórico precisa conhecer cada campo</h3><p>Quando a cotação ganhou <code>approvedBy</code>, ninguém lembrou do histórico. O compilador não aponta campo esquecido numa cópia feita de fora.</p></div>
+    <div class="note bad"><h3>Setters que aceitam tudo</h3><p>Para o restore funcionar, <code>setDiscountPct</code> não pode validar a alçada. Qualquer outro código que use o setter passa por fora da regra dos 15%.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Originador, memento opaco e zelador</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Quote cria e lê Quote.Memento, que tem campos privados; QuoteHistory guarda mementos e só vê label e lineCount</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1 5 L7 1 L13 5 L7 9 Z" class="mk-hollow"/></marker>
+        </defs>
+        <rect x="20" y="30" width="300" height="230" rx="8" class="box"/>
+        <text x="170" y="52" text-anchor="middle" class="t-stereo">originador</text>
+        <text x="170" y="70" text-anchor="middle" class="t-title">Quote</text>
+        <line x1="20" y1="80" x2="320" y2="80" class="divider"/>
+        <text x="32" y="100" class="t-mono">- lines: List&lt;Line&gt;   (mutável, privada)</text>
+        <text x="32" y="118" class="t-mono">- discountPct, approvedBy</text>
+        <line x1="20" y1="128" x2="320" y2="128" class="divider"/>
+        <text x="32" y="148" class="t-mono">+ changeQty / applyDiscount</text>
+        <text x="32" y="166" class="t-mono">+ totalCents()  (calculado)</text>
+        <text x="32" y="184" class="t-mono">+ lines(): List&lt;LineView&gt;</text>
+        <text x="32" y="208" class="t-mono" font-weight="600">+ save(label): Memento</text>
+        <text x="32" y="226" class="t-mono" font-weight="600">+ restore(m: Memento)</text>
+        <text x="32" y="248" class="t-small">sem setters</text>
+
+        <rect x="390" y="30" width="250" height="230" rx="8" class="box-accent"/>
+        <text x="515" y="52" text-anchor="middle" class="t-stereo">memento · aninhado em Quote</text>
+        <text x="515" y="70" text-anchor="middle" class="t-title">Quote.Memento</text>
+        <line x1="390" y1="80" x2="640" y2="80" class="divider"/>
+        <text x="402" y="100" class="t-mono">- quoteId</text>
+        <text x="402" y="118" class="t-mono">- lines (cópia profunda)</text>
+        <text x="402" y="136" class="t-mono">- discountPct, approvedBy</text>
+        <text x="402" y="154" class="t-mono">- private Memento(q, label)</text>
+        <line x1="390" y1="166" x2="640" y2="166" class="divider"/>
+        <text x="402" y="186" class="t-mono">+ label(): String</text>
+        <text x="402" y="204" class="t-mono">+ lineCount(): int</text>
+        <text x="402" y="232" class="t-small">imutável; só Quote cria e lê</text>
+        <text x="402" y="248" class="t-small">os campos privados</text>
+
+        <rect x="700" y="60" width="185" height="170" rx="8" class="box"/>
+        <text x="792" y="82" text-anchor="middle" class="t-stereo">zelador (caretaker)</text>
+        <text x="792" y="100" text-anchor="middle" class="t-title">QuoteHistory</text>
+        <line x1="700" y1="110" x2="885" y2="110" class="divider"/>
+        <text x="712" y="130" class="t-mono">- Deque&lt;Memento&gt;</text>
+        <text x="712" y="148" class="t-mono">- max</text>
+        <line x1="700" y1="158" x2="885" y2="158" class="divider"/>
+        <text x="712" y="178" class="t-mono">+ checkpoint(q, label)</text>
+        <text x="712" y="196" class="t-mono">+ restore(q, label)</text>
+        <text x="712" y="214" class="t-mono">+ labels()</text>
+
+        <path d="M320 130 H388" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="354" y="122" text-anchor="middle" class="t-small">cria</text>
+        <path d="M388 200 H322" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="354" y="192" text-anchor="middle" class="t-small">lê</text>
+        <path d="M698 145 H642" class="edge" marker-start="url(#dia)"/>
+        <text x="670" y="137" text-anchor="middle" class="t-small">guarda</text>
+        <path d="M792 230 V300 H170 V262" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="480" y="294" text-anchor="middle" class="t-small">pede save(label) e restore(m), sem abrir o memento</text>
+        <text x="450" y="340" text-anchor="middle" class="t-small">Duas interfaces para o mesmo objeto: a larga (os campos), que só o originador enxerga,</text>
+        <text x="450" y="358" text-anchor="middle" class="t-small">e a estreita (label, lineCount), que é tudo o que o zelador vê.</text>
+      </svg>
+    </div>
+    <figcaption>As três peças do pattern: o <b>originador</b> (<code>Quote</code>), que sabe tirar e aplicar a foto; o <b>memento</b>, imutável e opaco; e o <b>zelador</b> (<code>QuoteHistory</code>), que guarda e devolve sem ler. Em Java, a classe aninhada com campos e construtor privados é o jeito idiomático de dar ao originador acesso exclusivo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Salvar a v1, editar, voltar para a v1</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o vendedor pede checkpoint ao histórico, que chama save na cotação, que cria o memento com cópia profunda; depois de editar, o vendedor pede restore, o histórico acha o memento e chama restore na cotação, que copia os itens de volta</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="140" height="40" rx="6" class="box-soft"/><text x="90" y="41" text-anchor="middle" class="t-title">Vendedor</text>
+        <rect x="240" y="16" width="160" height="40" rx="6" class="box"/><text x="320" y="41" text-anchor="middle" class="t-title">QuoteHistory</text>
+        <rect x="480" y="16" width="160" height="40" rx="6" class="box"/><text x="560" y="41" text-anchor="middle" class="t-title">Quote</text>
+        <rect x="720" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="800" y="41" text-anchor="middle" class="t-title">Memento "v1"</text>
+        <line x1="90" y1="56" x2="90" y2="390" class="life"/>
+        <line x1="320" y1="56" x2="320" y2="390" class="life"/>
+        <line x1="560" y1="56" x2="560" y2="390" class="life"/>
+        <line x1="800" y1="56" x2="800" y2="390" class="life"/>
+
+        <path d="M90 86 H318" class="edge" marker-end="url(#a2)"/><text x="204" y="80" text-anchor="middle" class="t-mono">checkpoint(q, "v1")</text>
+        <path d="M320 110 H558" class="edge" marker-end="url(#a2)"/><text x="440" y="104" text-anchor="middle" class="t-mono">save("v1")</text>
+        <path d="M560 134 H798" class="edge" marker-end="url(#a2)"/><text x="680" y="128" text-anchor="middle" class="t-mono">new Memento(this)</text><text x="680" y="150" text-anchor="middle" class="t-small">copia cada item</text>
+        <path d="M558 172 H322" class="edge-dash" marker-end="url(#a2)"/><text x="440" y="166" text-anchor="middle" class="t-small">memento (opaco)</text>
+        <text x="330" y="194" class="t-small">guarda no Deque</text>
+
+        <rect x="20" y="210" width="860" height="34" rx="6" class="box-soft"/>
+        <text x="450" y="232" text-anchor="middle" class="t-small">changeQty("NB-14", 80) · applyDiscount(18, "Marta") · checkpoint("v2"): a v1 não é tocada</text>
+
+        <path d="M90 272 H318" class="edge" marker-end="url(#a2)"/><text x="204" y="266" text-anchor="middle" class="t-mono">restore(q, "v1")</text>
+        <text x="330" y="292" class="t-small">find("v1")</text>
+        <path d="M320 312 H558" class="edge" marker-end="url(#a2)"/><text x="440" y="306" text-anchor="middle" class="t-mono">restore(memento)</text>
+        <path d="M560 336 H798" class="edge-dash" marker-end="url(#a2)"/><text x="680" y="330" text-anchor="middle" class="t-small">lê os campos privados</text>
+        <text x="570" y="360" class="t-small">confere quoteId · copia os itens de novo · discount, approvedBy</text>
+        <text x="570" y="378" class="t-ok">50 notebooks, 10%, sem aprovação, total calculado</text>
+      </svg>
+    </div>
+    <figcaption>Duas cópias profundas: na ida (<code>save</code>), para que editar a cotação não altere o memento, e na volta (<code>restore</code>), para que editar a cotação restaurada também não altere. Por isso o cenário 2 restaura a v1 duas vezes e as duas dão 50 monitores.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A cotação tira a própria foto</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">memento/after/Quote.java</span>
+<pre><span class="k">public</span> Memento save(String label) { <span class="k">return new</span> Memento(<span class="k">this</span>, label); }
+
+<span class="k">public void</span> restore(Memento m) {
+<span class="hl">  <span class="k">if</span> (!m.quoteId.equals(id)) <span class="k">throw new</span> IllegalArgumentException(...);</span>
+  lines.clear();
+  m.lines.forEach(l -> lines.add(l.copy()));
+  discountPct = m.discountPct;
+  approvedBy = m.approvedBy;
+}
+
+<span class="k">public static final class</span> Memento {
+  <span class="k">private final</span> String quoteId, label;
+  <span class="k">private final</span> List&lt;Line&gt; lines;
+  <span class="k">private final int</span> discountPct;
+  <span class="k">private final</span> String approvedBy;
+
+<span class="hl">  <span class="k">private</span> Memento(Quote q, String label) {</span>
+    <span class="k">this</span>.lines = q.lines.stream().map(Line::copy).toList();
+    ...
+  }
+  <span class="k">public</span> String label() { <span class="k">return</span> label; }
+  <span class="k">public int</span> lineCount() { <span class="k">return</span> lines.size(); }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">memento/after/QuoteHistory.java</span>
+<pre><span class="k">public void</span> checkpoint(Quote q, String label) {
+  mementos.addLast(q.save(label));
+  <span class="k">while</span> (mementos.size() &gt; max) mementos.removeFirst();
+}
+
+<span class="k">public void</span> restore(Quote q, String label) {
+  q.restore(find(label));
+}</pre>
+      <p class="hint">O zelador não conhece desconto, itens nem aprovação. Quando a cotação ganhar um campo, só <code>Quote</code> e o seu <code>Memento</code> mudam, no mesmo arquivo.</p>
+      <span class="file-tag">saída do cenário 2</span>
+<pre>depois de restaurar a v1:
+    NB-14   Notebook 14 pol i7    50 ×  R$ 4.200,00
+    MON-27  Monitor 27 pol        50 ×  R$ 1.100,00
+    desconto 10%, total R$ 238.500,00
+
+✗ o memento "v1 enviada" é da cotação Q-1042, não da Q-2001</pre>
+    </div>
+  </div>
+  <p>Sem setters, o estado só muda por <code>changeQty</code> e <code>applyDiscount</code>, que validam a alçada. O total é calculado, então não há cache para ficar errado.
+    E <code>approvedBy</code> volta junto com o desconto porque o memento guarda o que a cotação decide guardar, não o que o histórico lembrou de copiar.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Com estado imutável, a própria cotação é o memento</h2>
+  <p>Se a cotação é um <code>record</code> imutável e cada edição devolve uma cotação nova, guardar uma versão é guardar a referência. Não há cópia na ida nem na volta,
+    e não há aliasing, porque nada muda no lugar. Os itens que não mudaram são compartilhados entre as versões.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">memento/modern/Quote.java</span>
+<pre><span class="k">public record</span> Quote(String id, List&lt;Line&gt; lines, Discount discount) {
+
+  <span class="k">public record</span> Line(String sku, String description, <span class="k">int</span> qty, <span class="k">long</span> unitCents) {
+    <span class="k">public</span> Line withQty(<span class="k">int</span> qty) { ... }
+  }
+
+  <span class="k">public sealed interface</span> Discount {
+<span class="hl">    <span class="k">record</span> Standard(<span class="k">int</span> pct) <span class="k">implements</span> Discount { <span class="c">/* 0..15 */</span> }</span>
+<span class="hl">    <span class="k">record</span> Approved(<span class="k">int</span> pct, String by) <span class="k">implements</span> Discount { <span class="c">/* 16..30, by obrigatório */</span> }</span>
+  }
+
+  <span class="k">public</span> Quote withQty(String sku, <span class="k">int</span> qty) {
+    List&lt;Line&gt; copy = <span class="k">new</span> ArrayList&lt;&gt;(lines);
+    copy.set(i, copy.get(i).withQty(qty));   <span class="c">// só este item é novo</span>
+    <span class="k">return new</span> Quote(id, copy, discount);
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">versões sem memento</span>
+<pre><span class="k">var</span> v1 = versions.save("v1 enviada", Quote.of("Q-1042")
+    .withLine(notebooks).withLine(monitores)
+    .withDiscount(<span class="k">new</span> Discount.Standard(10)));
+<span class="k">var</span> v2 = versions.save("v2 aprovada", v1.withQty("NB-14", 80)
+    .withDiscount(<span class="k">new</span> Discount.Approved(18, "Marta")));
+
+v1.lines().get(0) == v2.lines().get(0)   <span class="c">// false: notebooks mudou</span>
+<span class="hl">v1.lines().get(1) == v2.lines().get(1)   <span class="c">// true: monitores é o mesmo objeto</span></span>
+
+<span class="k">new</span> Discount.Standard(18)
+<span class="c">// ✗ desconto acima de 15% exige aprovação</span></pre>
+      <p class="hint">A alçada virou tipo: um desconto de 18% só existe como <code>Approved</code>, com quem aprovou. Duplicar a v2 para a filial leva a aprovação junto, porque ela é parte do valor.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Custo de salvar</th><th>Bom quando</th><th>Cuidado</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Memento clássico (after)</td><td>Cópia profunda do estado inteiro, a cada versão.</td><td>O originador é mutável e grande demais para virar imutável; versões nomeadas e poucas.</td><td>Autosave a cada edição: 200 × 300 itens = 60.000 cópias guardadas. Limite o histórico.</td></tr>
+        <tr><td>Estado imutável (modern)</td><td>Só o que mudou é novo; o resto é compartilhado.</td><td>Domínio modelado com records; muitas versões; leitura concorrente sem lock.</td><td>A lista de referências ainda é copiada; para milhares de itens, coleções persistentes.</td></tr>
+        <tr><td><a href="04-command.html">Command</a> com undo</td><td>Um delta por operação.</td><td>Muitas edições pequenas num estado grande (o editor do 04).</td><td>Cada operação precisa saber se desfazer; voltar 200 passos é reaplicar 200 inversos.</td></tr>
+        <tr><td>Snapshot + log de eventos</td><td>Snapshot de tempos em tempos, eventos entre eles.</td><td>Event sourcing, bancos, jogos: voltar a qualquer ponto sem guardar tudo.</td><td>Dois mecanismos para manter, e o formato do snapshot precisa de versão.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Memória</h3><p>Cada memento é o estado inteiro. Com autosave, limite o histórico (o cenário 3 guarda 20) ou troque por deltas (Command) ou por estado imutável compartilhado.</p></div>
+    <div class="note warn"><h3>Cópia profunda de verdade</h3><p>Um único campo mutável compartilhado entre a cotação e o memento traz o bug do "antes" de volta. Revise o memento sempre que a cotação ganhar um campo de tipo mutável.</p></div>
+    <div class="note warn"><h3>Persistir mementos</h3><p>Gravar a versão no banco transforma o memento em formato de arquivo: a cotação de daqui a um ano precisa ler a v1 de hoje. Inclua uma versão de esquema e uma migração.</p></div>
+    <div class="note warn"><h3>Estado que não é seu</h3><p>Restaurar a cotação não desfaz o e-mail enviado ao cliente nem a reserva de estoque. Memento volta o estado do objeto, não os efeitos que ele causou.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Undo, versões nomeadas, "cancelar" num formulário longo, ou tentar uma operação e voltar se ela falhar, num objeto com estado interno que não deve vazar.</p></div>
+    <div class="note ok"><h3>Sinal de que não vale</h3><p>O objeto já é imutável (guarde a referência), ou o estado é pequeno e público (um record de três campos não precisa de memento).</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Memento e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Memento</th></tr></thead>
+      <tbody>
+        <tr><td><a href="04-command.html">Command</a></td><td>As duas formas de undo. Memento guarda o estado antes da operação; Command guarda a operação e sabe desfazê-la. O cenário 1 do 04 é exatamente o undo por snapshot que este exemplo formaliza.</td></tr>
+        <tr><td><a href="../creational/09-prototype.html">Prototype</a></td><td>Os dois copiam o estado. Prototype copia para criar um objeto novo e independente; Memento copia para voltar o mesmo objeto a um estado anterior, e esconde a cópia de todo mundo.</td></tr>
+        <tr><td><a href="05-state.html">State</a></td><td>Com o estado modelado como dados (o pacote <code>modern</code> do 05), o estado atual já é um memento: guarde o valor.</td></tr>
+        <tr><td>Iterator</td><td>Um iterador que precisa voltar a uma posição pode guardar um memento da posição, sem expor a estrutura que percorre.</td></tr>
+        <tr><td>Event sourcing</td><td>Snapshots periódicos são mementos do agregado, e os eventos entre eles são comandos (o 22 do caderno de system design).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Fotos de estado em toda parte</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Bancos de dados</td><td><code>SAVEPOINT</code> / <code>ROLLBACK TO</code></td><td>Um memento dentro da transação: volte a um ponto sem perder o que veio antes dele.</td></tr>
+        <tr><td>JDBC</td><td><code>Connection.setSavepoint()</code></td><td>O <code>Savepoint</code> é opaco: você guarda e devolve, e só o driver sabe o que ele significa.</td></tr>
+        <tr><td>Front-end</td><td>Redux DevTools, undo com Immer</td><td>Estado imutável: cada versão é um valor, e o "time travel" é escolher qual exibir.</td></tr>
+        <tr><td>Swing</td><td><code>UndoManager</code> e <code>StateEdit</code></td><td><code>StateEdit</code> guarda o estado antes e depois de uma edição num <code>StateEditable</code>.</td></tr>
+        <tr><td>Git</td><td>commits, <code>git stash</code></td><td>Um commit é uma foto da árvore, com compartilhamento estrutural dos arquivos que não mudaram.</td></tr>
+        <tr><td>Infra</td><td>snapshots de volume e de VM</td><td>Copy-on-write: a foto compartilha os blocos que não mudaram, como o pacote <code>modern</code>.</td></tr>
+        <tr><td>Jogos</td><td>save games, checkpoints</td><td>O exemplo clássico, e o do formato versionado: um save antigo precisa abrir na versão nova.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual problema o Memento resolve que getters e setters não resolvem?</summary><p>Encapsulamento. Com getters e setters, quem guarda a versão precisa conhecer cada campo, e a classe precisa de setters que aceitam qualquer coisa. Com memento, só o originador sabe o que entra na foto e como voltar a ela; o zelador guarda uma caixa fechada.</p></details>
+    <details><summary>Como você implementa o memento opaco em Java?</summary><p>Classe aninhada estática no originador, com construtor e campos privados. O originador acessa os privados da classe aninhada; os outros só veem os métodos públicos (aqui, <code>label()</code> e <code>lineCount()</code>). Alternativa: uma interface pública vazia para o zelador e a implementação privada.</p></details>
+    <details><summary>Por que cópia profunda, e por que duas vezes?</summary><p>Na ida, para que editar a cotação não altere a versão salva (o bug do "antes"). Na volta, para que editar a cotação restaurada também não altere, e o mesmo memento possa ser restaurado de novo.</p></details>
+    <details><summary>Memento ou Command para undo?</summary><p>Memento quando o estado é pequeno ou as operações são difíceis de inverter: guarde o antes. Command quando o estado é grande e as edições são pequenas e inversíveis: guarde a operação. Muitos editores combinam: comandos para o dia a dia e um snapshot de tempos em tempos.</p></details>
+    <details><summary>E se o objeto for imutável?</summary><p>O memento perde a razão de existir: a versão é o próprio valor. Guardar é guardar a referência, e o compartilhamento estrutural mantém o custo baixo. É o que fazem Redux, Git e os snapshots copy-on-write.</p></details>
+    <details><summary>Como persistir mementos com segurança?</summary><p>Trate-os como formato de dados: serialize com um número de versão de esquema, escreva migrações das versões antigas, e nunca serialize a classe interna diretamente (renomear um campo quebraria todas as versões salvas).</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=memento</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o histórico com getters e setters; a v1 restaurada tem 80 notebooks, total desatualizado e a aprovação da v2, e a cópia da filial fica com 18% sem aprovação e itens compartilhados.</li>
+    <li><b>Cenário 2</b>: a cotação salva e restaura a si mesma; a v1 volta inteira, e o mesmo memento pode ser restaurado mais de uma vez.</li>
+    <li><b>Cenário 3</b>: o zelador que não sabe o que guarda, o memento recusado em outra cotação e o custo do autosave: 60.000 itens guardados sem limite, 6.000 com limite de 20.</li>
+    <li><b>Cenário 4</b>: a cotação imutável como memento, itens compartilhados entre versões e a alçada de desconto como tipo selado.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/memento</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const MARTA = "Marta (diretora comercial)";
+  const UNIT = { "NB-14": 420000, "MON-27": 110000 };
+  let impl = "after", q, filial, versions, err = "";
+
+  const sub = lines => lines.reduce((s, l) => s + l.qty * l.unit, 0);
+  const total = (lines, d) => Math.floor(sub(lines) * (100 - d) / 100);
+  const fresh = id => ({ id, lines: [], discount: 0, approvedBy: null, totalCache: 0 });
+  const recalc = x => { x.totalCache = total(x.lines, x.discount); };
+  const qtyOf = (x, sku) => (x.lines.find(l => l.sku === sku) || { qty: 0 }).qty;
+  const sameLines = (a, b) => a.length && b.length && a.every((l, i) => l === b[i]);
+
+  function reset() {
+    q = fresh("Q-1042");
+    q.lines.push({ sku: "NB-14", qty: 50, unit: UNIT["NB-14"] }, { sku: "MON-27", qty: 50, unit: UNIT["MON-27"] });
+    q.discount = 10; recalc(q);
+    versions = []; filial = null; err = "";
+    sync(); render();
+  }
+
+  // ---------- edições: iguais nas duas versões (changeQty muda o item no lugar) ----------
+  function changeQty(sku, n) { q.lines.find(l => l.sku === sku).qty = n; recalc(q); }
+  function applyDiscount(pct, by) {
+    if (pct > 15 && !by) throw new Error("desconto acima de 15% exige aprovação");
+    q.discount = pct; q.approvedBy = by; recalc(q);
+  }
+
+  // ---------- antes: QuoteVersions (lista copiada, itens não; total como número; sem approvedBy) ----------
+  // ---------- depois: Quote.save / Quote.restore (cópia profunda, com approvedBy e quoteId) ----------
+  function save() {
+    const label = "v" + (versions.length + 1);
+    const orig = { nb: qtyOf(q, "NB-14"), mon: qtyOf(q, "MON-27"), discount: q.discount, approvedBy: q.approvedBy, total: total(q.lines, q.discount) };
+    if (impl === "before") versions.push({ label, lines: [...q.lines], discount: q.discount, total: q.totalCache, orig });
+    else versions.push({ label, quoteId: q.id, lines: q.lines.map(l => ({ ...l })), discount: q.discount, approvedBy: q.approvedBy, orig });
+    err = ""; render();
+  }
+  function restoreInto(target, v) {
+    if (impl === "before") { target.lines = [...v.lines]; target.discount = v.discount; target.totalCache = v.total; return; }
+    if (v.quoteId !== target.id) throw new Error("o memento \"" + v.label + "\" é da cotação " + v.quoteId + ", não da " + target.id);
+    target.lines = v.lines.map(l => ({ ...l })); target.discount = v.discount; target.approvedBy = v.approvedBy; recalc(target);
+  }
+  function restore(i) { restoreInto(q, versions[i]); err = ""; sync(); render(); }
+  function duplicate(i) {
+    const f = fresh("Q-1042-filial");
+    try { restoreInto(f, versions[i]); filial = { q: f, from: versions[i].label }; err = ""; }
+    catch (e) { filial = null; err = "✗ " + e.message; }
+    render();
+  }
+
+  function sync() {
+    $("nb").value = qtyOf(q, "NB-14"); $("mon").value = qtyOf(q, "MON-27");
+    $("disc").value = q.discount; $("approved").checked = !!q.approvedBy;
+  }
+
+  function kv(dl, rows) {
+    dl.replaceChildren();
+    rows.forEach(([k, v, bad]) => { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; if (bad) dd.className = "bad"; dl.append(dt, dd); });
+  }
+
+  function render() {
+    $("implname").textContent = impl === "before" ? "before/Quote + QuoteVersions" : "after/Quote + QuoteHistory";
+    $("caretaker").textContent = impl === "before" ? "QuoteVersions lê os campos" : "QuoteHistory vê só o rótulo";
+    $("err").textContent = err;
+    const real = total(q.lines, q.discount);
+    const shown = impl === "before" ? q.totalCache : real;
+    kv($("current"), [
+      ["NB-14 notebooks", qtyOf(q, "NB-14") + " × " + brl(UNIT["NB-14"])],
+      ["MON-27 monitores", qtyOf(q, "MON-27") + " × " + brl(UNIT["MON-27"])],
+      ["desconto", q.discount + "%"],
+      ["aprovado por", q.approvedBy || "—", q.approvedBy && q.discount <= 15],
+      ["total exibido", brl(shown), shown !== real],
+      ["total dos itens", brl(real)],
+    ]);
+
+    const ul = $("versions");
+    ul.replaceChildren();
+    let changed = [];
+    versions.forEach((v, i) => {
+      const li = document.createElement("li");
+      const nb = qtyOf(v, "NB-14"), mon = qtyOf(v, "MON-27");
+      const isChanged = nb !== v.orig.nb || mon !== v.orig.mon;
+      if (isChanged) { li.className = "changed"; changed.push(v.label); }
+      const row = document.createElement("div"); row.className = "row";
+      const b = document.createElement("b"); b.textContent = v.label;
+      const acts = document.createElement("div"); acts.className = "actions";
+      const r = document.createElement("button"); r.type = "button"; r.className = "small"; r.textContent = "restaurar"; r.addEventListener("click", () => restore(i));
+      const d = document.createElement("button"); d.type = "button"; d.className = "small"; d.textContent = "duplicar para a filial"; d.addEventListener("click", () => duplicate(i));
+      acts.append(r, d); row.append(b, acts);
+      const what = document.createElement("span"); what.className = "what";
+      what.textContent = impl === "before"
+        ? nb + " notebooks · " + mon + " monitores · " + v.discount + "% · total " + brl(v.total) + " · approvedBy: não guardado"
+        : "memento opaco · " + v.lines.length + " itens (lineCount)";
+      li.append(row, what);
+      if (isChanged) { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = "mudou depois de salva: tinha " + v.orig.nb + " notebooks e " + v.orig.mon + " monitores"; li.append(bd); }
+      ul.append(li);
+    });
+    if (!versions.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "Nenhuma versão. Clique em \"salvar versão\"."; ul.append(li); }
+    $("vhint").textContent = impl === "before"
+      ? "O histórico mostra o que tem dentro porque guarda os campos. Os itens da lista são os mesmos objetos da cotação."
+      : "No Java, o zelador não consegue ler o conteúdo do memento: os campos são privados. Aqui o simulador só mostra o tamanho.";
+
+    const fc = $("filialCard");
+    fc.hidden = !filial;
+    if (filial) {
+      const f = filial.q;
+      kv($("filial"), [
+        ["restaurada de", filial.from],
+        ["itens", qtyOf(f, "NB-14") + " notebooks · " + qtyOf(f, "MON-27") + " monitores"],
+        ["desconto", f.discount + "%"],
+        ["aprovado por", f.approvedBy || "—", f.discount > 15 && !f.approvedBy],
+        ["itens compartilhados com a Q-1042", sameLines(f.lines, q.lines) ? "sim: os mesmos objetos" : "não", sameLines(f.lines, q.lines)],
+      ]);
+    }
+
+    const v = $("verdict");
+    const leaked = q.approvedBy && q.discount <= 15;
+    if (impl === "before" && changed.length) { v.className = "verdict bad"; v.textContent = "💥 " + changed.join(", ") + " mudou depois de salva. A lista foi copiada, os itens não: a versão e a cotação apontam para os mesmos objetos."; }
+    else if (impl === "before" && shown !== real) { v.className = "verdict bad"; v.textContent = "💥 O total exibido não bate com os itens: o total foi restaurado como número, e os itens restaurados não são os que ele somava."; }
+    else if (impl === "before" && filial && filial.q.discount > 15 && !filial.q.approvedBy) { v.className = "verdict bad"; v.textContent = "💥 A filial ficou com " + filial.q.discount + "% sem aprovação: approvedBy não está na versão, e setDiscountPct aceita qualquer coisa."; }
+    else if (impl === "before" && leaked) { v.className = "verdict bad"; v.textContent = "💥 Desconto de " + q.discount + "% com a aprovação da Marta ainda pendurada: a versão restaurada não guardava approvedBy."; }
+    else if (impl === "before") { v.className = "verdict"; v.textContent = versions.length ? "Agora mude a quantidade de notebooks e olhe a versão salva." : "Salve a v1 para começar."; }
+    else { v.className = "verdict ok"; v.textContent = versions.length ? "As versões não mudam depois de salvas, o total é calculado e a aprovação volta junto com o desconto." : "Salve a v1 para começar."; }
+  }
+
+  $("nb").addEventListener("change", () => { changeQty("NB-14", Math.max(0, +$("nb").value || 0)); err = ""; render(); });
+  $("mon").addEventListener("change", () => { changeQty("MON-27", Math.max(0, +$("mon").value || 0)); err = ""; render(); });
+  const onDiscount = () => {
+    const pct = Math.min(30, Math.max(0, +$("disc").value || 0));
+    try { applyDiscount(pct, $("approved").checked && pct > 15 ? MARTA : null); err = ""; }
+    catch (e) { err = "✗ " + e.message + " (marque a aprovação)"; }
+    render();
+  };
+  $("disc").addEventListener("change", onDiscount);
+  $("approved").addEventListener("change", onDiscount);
+  $("save").addEventListener("click", save);
+  $("reset").addEventListener("click", reset);
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl;
+    document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    reset();
+  }));
+  reset();
+})();
+</script>
+</html>

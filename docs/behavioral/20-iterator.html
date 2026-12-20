@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iterator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F1F5F5; --surface: #FFFFFF; --fg: #152424; --muted: #566A6A; --line: #D2DEDD;
+  --accent: #0E7C78; --accent-soft: #DDF0EE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E8EFEE;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+    --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1615; --surface: #152120; --fg: #E2ECEB; --muted: #95AAA8; --line: #283A38;
+  --accent: #3CC6BF; --accent-soft: #123331; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: a grade de pedidos por página, a legenda e o log de requisições. */
+.pages { display: flex; flex-direction: column; gap: 6px; }
+.prow { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: center; }
+.prow > span { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.cells { display: flex; flex-wrap: wrap; gap: 2px; }
+.cells i { width: 11px; height: 11px; border-radius: 2px; background: var(--bg); border: 1px solid var(--line); display: block; }
+.cells i.f { background: var(--code-bg); border-color: var(--muted); }
+.cells i.p { background: var(--accent-soft); border-color: var(--accent); }
+.cells i.d { background: var(--bad); border-color: var(--bad); }
+.cells i.x { background: var(--warn-soft); border-color: var(--warn); }
+.cells i.hit { background: var(--ok); border-color: var(--ok); }
+.cells i.new { border: 1.5px dashed var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
+.legend i.f { background: var(--code-bg); border-color: var(--muted); }
+.legend i.p { background: var(--accent-soft); border-color: var(--accent); }
+.legend i.d { background: var(--bad); border-color: var(--bad); }
+.legend i.x { background: var(--warn-soft); border-color: var(--warn); }
+.legend i.hit { background: var(--ok); border-color: var(--ok); }
+.legend i.new { border: 1.5px dashed var(--fg); }
+.reqlog { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.74rem; display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
+.reqlog li b { color: var(--fg); font-weight: 600; }
+.reqlog li.ev { color: var(--warn); }
+.big { font-family: var(--font-mono); font-size: 0.9rem; font-variant-numeric: tabular-nums; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; }
+.big dt { color: var(--muted); } .big dd { margin: 0; overflow-wrap: anywhere; }
+.big dd.bad { color: var(--bad); font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="01-strategy.html">01 Strategy</a>
+    <a href="02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="04-command.html">04 Command</a>
+    <a href="05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="17-template-method.html">17 Template Method</a>
+    <a href="18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="19-memento.html">19 Memento</a>
+    <a href="20-iterator.html" aria-current="page">20 Iterator</a>
+    <a href="21-mediator.html">21 Mediator</a>
+    <a href="22-visitor.html">22 Visitor</a>
+    <a href="23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">20 · Comportamental · GoF</span>
+  <h1>Iterator</h1>
+  <p class="lede">Percorre os elementos de uma coleção sem expor como ela é guardada. A posição da travessia mora num objeto separado,
+    e quem percorre só pergunta "tem mais?" e "qual o próximo?". O exemplo é uma API de pedidos paginada: 230 pedidos em páginas de 50,
+    e três relatórios que precisam percorrê-los.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Percorra a API de pedidos</h2>
+  <p class="hint">Cada quadrado é um pedido, do mais novo (P-1230) para o mais antigo, em linhas de 50, como as páginas da API.
+    No "antes", rode o faturamento e veja a última página buscada e descartada. Depois ligue a chegada de pedidos novos e rode a exportação.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: um laço por offset em cada relatório</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: iterador por cursor</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Relatório</span>
+        <div class="seg" role="group" aria-label="Relatório">
+          <button type="button" data-rep="export" aria-pressed="true">exportar CSV</button>
+          <button type="button" data-rep="revenue" aria-pressed="false">faturamento</button>
+          <button type="button" data-rep="find" aria-pressed="false">pendente do cliente 3</button>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="arrive"> chegam 3 pedidos novos depois da 1ª requisição</label>
+      </div>
+    </div>
+    <div class="pages" id="pages" aria-label="Pedidos da API agrupados por página"></div>
+    <div class="legend"><span><i class="f"></i>buscado, não processado</span><span><i class="p"></i>processado</span><span><i class="x"></i>buscado e descartado</span><span><i class="d"></i>processado duas vezes</span><span><i class="hit"></i>encontrado</span><span><i class="new"></i>chegou durante a leitura</span></div>
+    <div class="board">
+      <div class="card">
+        <h3>Requisições à API <span id="reqcount"></span></h3>
+        <ul class="reqlog" id="reqlog"></ul>
+      </div>
+      <div class="card">
+        <h3>Resultado <span id="implname"></span></h3>
+        <dl class="big" id="result"></dl>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: a paginação vaza para todo código que percorre os pedidos</h2>
+  <p>A API devolve páginas, e cada relatório aprendeu a pedir páginas. São três cópias do mesmo laço, cada uma com uma chance de errar,
+    e todas presas à paginação por offset.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">iterator/before/OrderReports.java · exportCsv (certo)</span>
+<pre><span class="k">int</span> offset = 0;
+Page page;
+<span class="k">do</span> {
+  page = api.page(offset, PAGE_SIZE);
+  <span class="k">for</span> (Order o : page.items()) rows.add(...);
+  offset += PAGE_SIZE;
+} <span class="k">while</span> (page.items().size() == PAGE_SIZE);</pre>
+      <span class="file-tag">totalRevenue (copiado e "simplificado")</span>
+<pre>Page page = api.page(offset, PAGE_SIZE);
+<span class="bad"><span class="k">while</span> (page.items().size() == PAGE_SIZE) {</span>
+  <span class="k">for</span> (Order o : page.items()) <span class="k">if</span> (pago) sum += ...;
+  offset += PAGE_SIZE;
+  page = api.page(offset, PAGE_SIZE);
+}
+<span class="bad"><span class="k">return</span> sum;   <span class="c">// a última página foi buscada e nunca somada</span></span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">firstPendingOf ("para ninguém mais errar o laço")</span>
+<pre><span class="k">return</span> listAll().stream()
+<span class="bad">    .filter(o -> pendente &amp;&amp; o.customer().equals(customer))</span>
+    .findFirst();   <span class="c">// listAll() já baixou os 230</span></pre>
+      <span class="file-tag">saída do cenário 1</span>
+<pre>exportCsv:          230 linhas            5 requisições
+<span class="bad">totalRevenue:       R$ 112.243,49         5 requisições</span>
+<span class="bad">💥 O faturamento real é R$ 126.300,49: faltam R$ 14.057,00.</span>
+<span class="bad">firstPendingOf:     P-1150                5 requisições</span></pre>
+      <p class="hint">P-1150 está na segunda página. Com dois milhões de pedidos, <code>listAll()</code> é uma lista de dois milhões na memória para achar um.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>A representação vazou</h3><p>Página, offset e tamanho da página aparecem em todo relatório. Mudar a API para cursor significa reescrever cada um deles.</p></div>
+    <div class="note bad"><h3>O mesmo laço, três vezes</h3><p>Paginação tem bordas traiçoeiras (página vazia, última página incompleta). Cada cópia é uma chance de errar, e o erro do faturamento não lança exceção: só dá um número menor.</p></div>
+    <div class="note bad"><h3>Tudo ou nada</h3><p>Quem quer parar cedo precisa escrever o laço com <code>break</code> no meio; quem não quer escrever o laço baixa tudo. Não há meio-termo.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O agregado entrega iteradores, o iterador guarda a posição</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama de classes: Orders implementa Iterable e cria OrderIterator, que implementa Iterator e usa OrdersApi.pageBefore; OrderReports depende só de Iterable</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="200" y="20" width="200" height="70" rx="8" class="box-soft"/>
+        <text x="300" y="42" text-anchor="middle" class="t-stereo">«interface» java.lang</text>
+        <text x="300" y="60" text-anchor="middle" class="t-title">Iterable&lt;Order&gt;</text>
+        <text x="300" y="78" text-anchor="middle" class="t-mono">iterator()</text>
+        <rect x="540" y="20" width="220" height="70" rx="8" class="box-soft"/>
+        <text x="650" y="42" text-anchor="middle" class="t-stereo">«interface» java.util</text>
+        <text x="650" y="60" text-anchor="middle" class="t-title">Iterator&lt;Order&gt;</text>
+        <text x="650" y="78" text-anchor="middle" class="t-mono">hasNext() · next()</text>
+
+        <rect x="200" y="150" width="200" height="96" rx="8" class="box"/>
+        <text x="300" y="172" text-anchor="middle" class="t-stereo">agregado</text>
+        <text x="300" y="190" text-anchor="middle" class="t-title">Orders</text>
+        <line x1="200" y1="200" x2="400" y2="200" class="divider"/>
+        <text x="212" y="218" class="t-mono">- api, pageSize</text>
+        <text x="212" y="236" class="t-mono">+ iterator(): novo a cada vez</text>
+
+        <rect x="540" y="130" width="220" height="140" rx="8" class="box-accent"/>
+        <text x="650" y="152" text-anchor="middle" class="t-stereo">iterador concreto</text>
+        <text x="650" y="170" text-anchor="middle" class="t-title">OrderIterator</text>
+        <line x1="540" y1="180" x2="760" y2="180" class="divider"/>
+        <text x="552" y="198" class="t-mono">- current: página atual</text>
+        <text x="552" y="216" class="t-mono">- cursor: último id visto</text>
+        <text x="552" y="234" class="t-mono">- lastPage</text>
+        <line x1="540" y1="244" x2="760" y2="244" class="divider"/>
+        <text x="552" y="262" class="t-mono">hasNext busca a próxima página</text>
+
+        <rect x="20" y="150" width="140" height="96" rx="8" class="box"/>
+        <text x="90" y="172" text-anchor="middle" class="t-stereo">cliente</text>
+        <text x="90" y="190" text-anchor="middle" class="t-title">OrderReports</text>
+        <text x="90" y="214" text-anchor="middle" class="t-small">só for-each</text>
+        <text x="90" y="232" text-anchor="middle" class="t-small">não sabe de página</text>
+
+        <rect x="800" y="150" width="90" height="96" rx="8" class="box"/>
+        <text x="845" y="182" text-anchor="middle" class="t-title">OrdersApi</text>
+        <text x="845" y="206" text-anchor="middle" class="t-mono">pageBefore</text>
+        <text x="845" y="222" text-anchor="middle" class="t-mono">(cursor, n)</text>
+
+        <path d="M300 150 V92" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M650 130 V92" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M400 198 H538" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="469" y="190" text-anchor="middle" class="t-small">cria</text>
+        <path d="M760 198 H798" class="edge" marker-end="url(#arr)"/>
+        <path d="M160 198 H198" class="edge" marker-end="url(#arr)"/>
+        <path d="M90 150 V55 H198" class="edge-faint"/>
+        <text x="96" y="110" class="t-small">depende só</text>
+        <text x="96" y="124" class="t-small">de Iterable</text>
+        <text x="450" y="320" text-anchor="middle" class="t-small">Iterable e Iterator são do JDK: implementá-los é o que faz o for-each funcionar. A posição mora no iterador,</text>
+        <text x="450" y="338" text-anchor="middle" class="t-small">e cada iterator() começa do zero: duas travessias simultâneas não se atrapalham.</text>
+      </svg>
+    </div>
+    <figcaption>As peças do pattern: o <b>agregado</b> (<code>Orders</code>), que sabe criar iteradores; o <b>iterador</b> (<code>OrderIterator</code>), que guarda a posição e sabe avançar; e o <b>cliente</b>, que só conhece <code>Iterable</code>. Em Java, o pattern está na linguagem: <code>for (Order o : orders)</code> é açúcar para <code>iterator()</code>, <code>hasNext()</code> e <code>next()</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A busca do pedido pendente: duas requisições e para</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o relatório chama hasNext; o iterador busca a primeira página; o relatório consome 50 pedidos com next; o hasNext seguinte busca a página depois de P-1181; o relatório encontra P-1150 e retorna; as páginas 3, 4 e 5 nunca são buscadas</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="170" height="40" rx="6" class="box-soft"/><text x="105" y="41" text-anchor="middle" class="t-title">firstPendingOf</text>
+        <rect x="330" y="16" width="170" height="40" rx="6" class="box-accent"/><text x="415" y="41" text-anchor="middle" class="t-title">OrderIterator</text>
+        <rect x="660" y="16" width="170" height="40" rx="6" class="box"/><text x="745" y="41" text-anchor="middle" class="t-title">OrdersApi</text>
+        <line x1="105" y1="56" x2="105" y2="370" class="life"/>
+        <line x1="415" y1="56" x2="415" y2="370" class="life"/>
+        <line x1="745" y1="56" x2="745" y2="370" class="life"/>
+
+        <path d="M105 86 H413" class="edge" marker-end="url(#a2)"/><text x="260" y="80" text-anchor="middle" class="t-mono">hasNext()</text>
+        <text x="425" y="104" class="t-small">página atual vazia</text>
+        <path d="M415 120 H743" class="edge" marker-end="url(#a2)"/><text x="580" y="114" text-anchor="middle" class="t-mono">pageBefore(null, 50)</text>
+        <path d="M743 142 H417" class="edge-dash" marker-end="url(#a2)"/><text x="580" y="136" text-anchor="middle" class="t-small">P-1230 … P-1181, next = "P-1181"</text>
+        <path d="M413 164 H107" class="edge-dash" marker-end="url(#a2)"/><text x="260" y="158" text-anchor="middle" class="t-small">true</text>
+        <rect x="20" y="176" width="480" height="30" rx="6" class="box-soft"/>
+        <text x="260" y="196" text-anchor="middle" class="t-small">next() × 50, nenhuma requisição: nenhum é pendente do cliente 3</text>
+
+        <path d="M105 228 H413" class="edge" marker-end="url(#a2)"/><text x="260" y="222" text-anchor="middle" class="t-mono">hasNext()</text>
+        <path d="M415 252 H743" class="edge" marker-end="url(#a2)"/><text x="580" y="246" text-anchor="middle" class="t-mono">pageBefore("P-1181", 50)</text>
+        <path d="M743 274 H417" class="edge-dash" marker-end="url(#a2)"/><text x="580" y="268" text-anchor="middle" class="t-small">P-1180 … P-1131</text>
+        <path d="M105 300 H413" class="edge" marker-end="url(#a2)"/><text x="260" y="294" text-anchor="middle" class="t-mono">next() × 31 → P-1150</text>
+        <text x="115" y="326" class="t-ok">achou: return Optional.of(P-1150)</text>
+        <text x="745" y="326" text-anchor="middle" class="t-small">páginas 3, 4 e 5:</text>
+        <text x="745" y="342" text-anchor="middle" class="t-small">nunca pedidas</text>
+      </svg>
+    </div>
+    <figcaption>O iterador é preguiçoso: busca uma página só quando a anterior acabou e alguém perguntou <code>hasNext()</code>. Como o <code>return</code> sai do for-each, ninguém pergunta de novo, e as três últimas páginas não são buscadas. No "antes", <code>listAll()</code> faria as cinco requisições antes de olhar o primeiro pedido.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O laço de paginação existe uma vez</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">iterator/after/OrderIterator.java</span>
+<pre><span class="k">public final class</span> OrderIterator <span class="k">implements</span> Iterator&lt;Order&gt; {
+  <span class="k">private</span> Iterator&lt;Order&gt; current = Collections.emptyIterator();
+  <span class="k">private</span> String cursor;
+  <span class="k">private boolean</span> started, lastPage;
+
+<span class="hl">  <span class="k">public boolean</span> hasNext() {</span>
+    <span class="k">while</span> (!current.hasNext() &amp;&amp; !lastPage) {
+      Page page = api.pageBefore(started ? cursor : <span class="k">null</span>, pageSize);
+      started = <span class="k">true</span>;
+      current = page.items().iterator();
+      cursor = page.nextCursor();
+      lastPage = cursor == <span class="k">null</span>;
+    }
+    <span class="k">return</span> current.hasNext();
+  }
+
+  <span class="k">public</span> Order next() {
+    <span class="k">if</span> (!hasNext()) <span class="k">throw new</span> NoSuchElementException(...);
+    <span class="k">return</span> current.next();
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">iterator/after/Orders.java</span>
+<pre><span class="k">public final class</span> Orders <span class="k">implements</span> Iterable&lt;Order&gt; {
+  <span class="k">public</span> Iterator&lt;Order&gt; iterator() {
+    <span class="k">return new</span> OrderIterator(api, pageSize);
+  }
+}</pre>
+      <span class="file-tag">iterator/after/OrderReports.java</span>
+<pre><span class="k">public long</span> totalRevenue() {
+  <span class="k">long</span> sum = 0;
+<span class="hl">  <span class="k">for</span> (Order o : orders) <span class="k">if</span> (pago) sum += o.totalCents();</span>
+  <span class="k">return</span> sum;
+}
+
+<span class="k">public</span> Optional&lt;Order&gt; firstPendingOf(String customer) {
+  <span class="k">for</span> (Order o : orders)
+    <span class="k">if</span> (pendente &amp;&amp; o.customer().equals(customer)) <span class="k">return</span> Optional.of(o);
+  <span class="k">return</span> Optional.empty();
+}</pre>
+      <p class="hint">Saída do cenário 2: faturamento <code>R$ 126.300,49</code> em 5 requisições e <code>P-1150</code> em 2. Duas travessias simultâneas: <code>a</code> avança 3 e está em P-1227, <code>b</code> continua em P-1230.</p>
+    </div>
+  </div>
+  <p>A borda que o faturamento errou (a última página incompleta) é tratada num lugar só, por quem sabe que existe página. E a troca de offset por cursor, que o cenário 3 motiva,
+    mudou só <code>OrderIterator</code>: nenhum relatório sabe como a API pagina.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">A paginação como Stream preguiçoso</h2>
+  <p>Escrever <code>hasNext</code> e <code>next</code> à mão raramente é necessário hoje. <code>Stream.iterate(semente, temMais, próxima)</code> gera as páginas sob demanda,
+    e <code>flatMap</code> as achata em pedidos. O iterador continua lá, montado pelo JDK; a paginação continua escondida; e as operações que param cedo (<code>findFirst</code>, <code>limit</code>, <code>anyMatch</code>) param de buscar páginas.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">iterator/modern/OrderStreams.java</span>
+<pre><span class="k">public static</span> Stream&lt;Order&gt; orders(OrdersApi api, <span class="k">int</span> pageSize) {
+  <span class="k">return</span> Stream.iterate(
+<span class="hl">          api.pageBefore(<span class="k">null</span>, pageSize),          <span class="c">// primeira página</span></span>
+<span class="hl">          Objects::nonNull,                          <span class="c">// tem mais?</span></span>
+<span class="hl">          page -> page.nextCursor() == <span class="k">null</span> ? <span class="k">null</span>   <span class="c">// próxima</span></span>
+<span class="hl">              : api.pageBefore(page.nextCursor(), pageSize))</span>
+      .flatMap(page -> page.items().stream());
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>faturamento:            R$ 126.300,49    5 requisições
+pendente do cliente 3:  P-1150           2 requisições
+10 mais recentes:       P-1230 … P-1221  1 requisição
+em lotes de página:     [50, 50, 50, 50, 30]   5 requisições</pre>
+      <p class="hint">Um <code>Stream</code> é de uso único: ao contrário de <code>Iterable</code>, não dá para percorrer duas vezes. Quem precisa de várias travessias recebe um <code>Supplier&lt;Stream&lt;Order&gt;&gt;</code> ou o próprio <code>Iterable</code>.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Quem controla o laço</th><th>Bom quando</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>Iterator externo (after)</td><td>O cliente: <code>hasNext</code>/<code>next</code> ou for-each.</td><td>Percorrer duas fontes em paralelo, parar no meio, guardar a posição.</td><td>Escrever <code>hasNext</code> sem efeito colateral duplicado é sutil.</td></tr>
+        <tr><td>Stream (modern)</td><td>O pipeline: <code>filter</code>, <code>map</code>, <code>findFirst</code>.</td><td>Transformações e agregações declarativas, com curto-circuito.</td><td>Uso único; exceções verificadas e depuração passo a passo ficam mais difíceis.</td></tr>
+        <tr><td>Iterator interno (<code>forEach</code>)</td><td>A coleção: você passa a função.</td><td>Aplicar algo a cada elemento, sem parar.</td><td>Não dá para parar no meio sem exceção.</td></tr>
+        <tr><td>Lista materializada (before)</td><td>Ninguém: tudo já está em memória.</td><td>A coleção é pequena e será lida várias vezes.</td><td>Memória e latência proporcionais ao total, mesmo para achar um.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>A coleção muda durante a travessia</h3><p>Em memória, o iterador do <code>ArrayList</code> é fail-fast: <code>list.remove</code> no for-each lança <code>ConcurrentModificationException</code>. Use <code>iterator.remove()</code> ou <code>removeIf</code>.</p></div>
+    <div class="note warn"><h3>Offset se desloca, cursor não</h3><p>Na API, 3 pedidos novos durante a exportação por offset geram 3 duplicados (P-1183, P-1182, P-1181); uma exclusão pularia um. O cursor guarda "depois de qual pedido", e não "depois de quantos".</p></div>
+    <div class="note warn"><h3>Recursos abertos</h3><p>Um iterador sobre um <code>ResultSet</code> ou um arquivo segura uma conexão até o fim. Se o cliente parar no meio, ninguém fecha. Ofereça <code>AutoCloseable</code> ou um <code>Stream</code> com <code>onClose</code> e use try-with-resources.</p></div>
+    <div class="note warn"><h3><code>hasNext</code> com efeito colateral</h3><p>Aqui <code>hasNext</code> faz requisição. Chamá-lo duas vezes não pode buscar duas páginas: o laço só busca quando a página atual acabou.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>A coleção é grande, remota, paginada, gerada sob demanda ou tem estrutura interna (árvore, grafo) que não deve vazar para quem percorre.</p></div>
+    <div class="note ok"><h3>Sinal de que não vale</h3><p>É uma <code>List</code> em memória: ela já tem iterador. Escrever o seu só para "encapsular" não acrescenta nada.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Iterator e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Iterator</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/13-composite.html">Composite</a></td><td>O par clássico: percorrer uma árvore em profundidade ou em largura sem que o cliente saiba recursão. O iterador guarda a pilha (ou fila) de nós a visitar.</td></tr>
+        <tr><td><a href="../creational/06-factory-method.html">Factory Method</a></td><td><code>iterator()</code> é um Factory Method: cada coleção decide qual iterador concreto criar.</td></tr>
+        <tr><td><a href="19-memento.html">Memento</a></td><td>O cursor é um memento da posição: opaco para o cliente, suficiente para a API retomar a travessia, até numa outra requisição HTTP.</td></tr>
+        <tr><td><a href="../structural/12-proxy.html">Proxy</a></td><td>O iterador paginado é um proxy virtual da coleção inteira: parece estar tudo ali, e busca sob demanda.</td></tr>
+        <tr><td>Visitor</td><td>Iterator decide a ordem em que os elementos aparecem; Visitor decide o que fazer com cada tipo de elemento. Costumam andar juntos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Iteradores em toda parte</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Iterable</code>, <code>Iterator</code>, for-each</td><td>O pattern na linguagem. <code>ListIterator</code> anda nas duas direções; <code>Spliterator</code> sabe se dividir para streams paralelos.</td></tr>
+        <tr><td>JDK</td><td><code>Files.lines</code>, <code>BufferedReader.lines()</code></td><td>Lê um arquivo de 10 GB linha a linha, sem carregar tudo. Precisa de try-with-resources.</td></tr>
+        <tr><td>JDK 21</td><td><code>SequencedCollection.reversed()</code></td><td>Uma visão ao contrário que itera de trás para frente, sem copiar a lista.</td></tr>
+        <tr><td>JDBC</td><td><code>ResultSet</code></td><td><code>next()</code> avança o cursor do banco; com <code>fetchSize</code>, as linhas chegam em lotes, como as páginas daqui.</td></tr>
+        <tr><td>Spring Data</td><td><code>Stream&lt;T&gt;</code> em repositórios, <code>Slice</code>, <code>Window</code> com <code>ScrollPosition</code></td><td><code>Window</code> é paginação por keyset: o mesmo cursor do cenário 3.</td></tr>
+        <tr><td>APIs</td><td>Stripe, GitHub, Slack</td><td>Paginação por cursor (<code>starting_after</code>, <code>Link: rel="next"</code>) e SDKs com auto-paginação, que são exatamente o <code>OrderIterator</code>.</td></tr>
+        <tr><td>Kafka</td><td><code>poll()</code> e offsets</td><td>O consumidor é um iterador sobre o log; o offset commitado é a posição salva.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre <code>Iterable</code> e <code>Iterator</code>?</summary><p><code>Iterable</code> é a coleção: sabe criar iteradores. <code>Iterator</code> é uma travessia em andamento: tem posição. Um <code>Iterable</code> pode ser percorrido várias vezes, cada uma com um iterador novo; um <code>Iterator</code> anda uma vez e acaba.</p></details>
+    <details><summary>Iterador externo ou interno?</summary><p>Externo (<code>hasNext</code>/<code>next</code>): o cliente controla o laço, pode parar, intercalar duas coleções, guardar a posição. Interno (<code>forEach</code>, streams): a coleção controla o laço e o cliente passa a função. É mais conciso e permite paralelismo, mas parar no meio só com operações de curto-circuito.</p></details>
+    <details><summary>O que é um iterador fail-fast?</summary><p>Um iterador que detecta que a coleção foi modificada por fora (com um contador de modificações) e lança <code>ConcurrentModificationException</code> na próxima chamada, em vez de devolver dados inconsistentes. Os iteradores de <code>ArrayList</code> e <code>HashMap</code> são fail-fast; os de <code>ConcurrentHashMap</code> e <code>CopyOnWriteArrayList</code> são fracamente consistentes e não lançam.</p></details>
+    <details><summary>Paginação por offset ou por cursor?</summary><p>Offset é simples e permite pular para a página 7, mas a posição se desloca quando há inserções ou exclusões (duplicados e itens pulados) e fica lenta em offsets grandes (o banco lê e descarta). Cursor (keyset) é estável e rápido com índice, mas só anda para a frente. Para exportações e sincronizações, cursor.</p></details>
+    <details><summary>Como você implementaria um iterador para uma árvore?</summary><p>Com uma pilha explícita: comece com a raiz; em <code>next()</code>, desempilhe um nó, empilhe os filhos (em ordem inversa, para pré-ordem) e devolva o nó. Para largura, troque a pilha por uma fila. O cliente percorre a árvore com for-each sem saber que ela é recursiva.</p></details>
+    <details><summary>Por que não devolver sempre uma <code>List</code>?</summary><p>Porque obriga a ter tudo em memória antes de começar, e a pagar o custo do total mesmo para achar um elemento. Um iterador (ou stream) preguiçoso processa um elemento por vez e para quando o cliente para. Devolva lista quando a coleção é pequena e vai ser lida várias vezes.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=iterator</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: três laços de paginação; o faturamento perde a última página (faltam R$ 14.057,00) e a busca baixa os 230 pedidos para achar um na página 2.</li>
+    <li><b>Cenário 2</b>: um iterador que pagina; os relatórios viram for-each, a busca para em 2 requisições, e duas travessias simultâneas não se atrapalham.</li>
+    <li><b>Cenário 3</b>: a coleção muda durante a travessia; <code>ConcurrentModificationException</code> em memória, e 3 duplicados por offset contra 0 por cursor na API.</li>
+    <li><b>Cenário 4</b>: a paginação como <code>Stream</code> preguiçoso, com <code>findFirst</code> e <code>limit</code> parando de buscar páginas.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/iterator</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const PAGE = 50, N = 230, CUSTOMER = "cliente 3";
+  let impl = "after", rep = "export";
+
+  // ---------- OrdersApi.java ----------
+  function makeApi(arrive) {
+    const list = []; let nextNumber = 1001, requests = 0; const log = []; const fresh = new Set();
+    const add = (n, isNew) => { for (let k = 0; k < n; k++) { const i = nextNumber++;
+      const status = i % 7 === 0 ? "CANCELADO" : i % 5 === 0 ? "PENDENTE" : "PAGO";
+      list.unshift({ id: "P-" + i, customer: "cliente " + (i % 37), status, total: 5000 + (i * 7919) % 150000 }); if (isNew) fresh.add("P-" + i); } };
+    add(N, false);
+    const tick = () => { requests++; if (arrive && requests === 1) { add(3, true); log.push({ ev: true, t: "chegaram 3 pedidos novos no topo: P-1231, P-1232, P-1233" }); } };
+    const slice = (from, size) => list.slice(from, from + size);
+    return {
+      list, log, fresh, get requests() { return requests; },
+      page(offset, size) { const items = slice(offset, size); log.push({ t: "page(offset=" + offset + ", 50)", r: items }); tick(); return { items, next: null }; },
+      pageBefore(cursor, size) {
+        const start = cursor == null ? 0 : list.findIndex(o => o.id === cursor) + 1;
+        const items = slice(start, size); const more = start + items.length < list.length;
+        log.push({ t: "pageBefore(" + (cursor ? '"' + cursor + '"' : "null") + ", 50)", r: items }); tick();
+        return { items, next: more && items.length ? items[items.length - 1].id : null };
+      },
+    };
+  }
+
+  // ---------- antes: before/OrderReports.java (offset, um laço por relatório) ----------
+  function beforeRun(api, seen) {
+    const proc = o => seen.push(o.id);
+    if (rep === "export") { let offset = 0, page; do { page = api.page(offset, PAGE); page.items.forEach(proc); offset += PAGE; } while (page.items.length === PAGE); return { rows: seen.length }; }
+    if (rep === "revenue") { let sum = 0, offset = 0, page = api.page(offset, PAGE);
+      while (page.items.length === PAGE) { page.items.forEach(o => { proc(o); if (o.status === "PAGO") sum += o.total; }); offset += PAGE; page = api.page(offset, PAGE); }
+      return { sum, dropped: page.items.map(o => o.id) }; }
+    // find: listAll() e depois procura
+    const all = []; let offset = 0, page; do { page = api.page(offset, PAGE); all.push(...page.items); offset += PAGE; } while (page.items.length === PAGE);
+    const hit = all.find(o => o.status === "PENDENTE" && o.customer === CUSTOMER);
+    all.slice(0, all.indexOf(hit) + 1).forEach(proc);
+    return { hit: hit && hit.id };
+  }
+
+  // ---------- depois: after/OrderIterator.java (cursor, preguiçoso) ----------
+  function* iterate(api) {
+    let cursor = null, started = false, last = false;
+    while (!last) { const page = api.pageBefore(started ? cursor : null, PAGE); started = true; cursor = page.next; last = cursor == null; yield* page.items; }
+  }
+  function afterRun(api, seen) {
+    if (rep === "export") { for (const o of iterate(api)) seen.push(o.id); return { rows: seen.length }; }
+    if (rep === "revenue") { let sum = 0; for (const o of iterate(api)) { seen.push(o.id); if (o.status === "PAGO") sum += o.total; } return { sum, dropped: [] }; }
+    for (const o of iterate(api)) { seen.push(o.id); if (o.status === "PENDENTE" && o.customer === CUSTOMER) return { hit: o.id }; }
+    return { hit: null };
+  }
+
+  function realRevenue() { const api = makeApi(false); return api.list.filter(o => o.status === "PAGO").reduce((s, o) => s + o.total, 0); }
+
+  function run() {
+    const arrive = $("arrive").checked;
+    const api = makeApi(arrive);
+    const seen = [];
+    const res = impl === "before" ? beforeRun(api, seen) : afterRun(api, seen);
+    const fetched = new Set(api.log.filter(l => l.r).flatMap(l => l.r.map(o => o.id)));
+    const counts = {}; seen.forEach(id => counts[id] = (counts[id] || 0) + 1);
+    const dropped = new Set(res.dropped || []);
+
+    // grade: a lista atual da API em linhas de 50
+    const pages = $("pages"); pages.replaceChildren();
+    for (let p = 0; p * PAGE < api.list.length; p++) {
+      const row = document.createElement("div"); row.className = "prow";
+      const lab = document.createElement("span"); lab.textContent = "posições " + (p * PAGE + 1) + "–" + Math.min((p + 1) * PAGE, api.list.length);
+      const cells = document.createElement("div"); cells.className = "cells";
+      api.list.slice(p * PAGE, (p + 1) * PAGE).forEach(o => {
+        const i = document.createElement("i");
+        let c = "";
+        if (o.id === res.hit) c = "hit"; else if (counts[o.id] > 1) c = "d"; else if (counts[o.id]) c = "p"; else if (dropped.has(o.id)) c = "x"; else if (fetched.has(o.id)) c = "f";
+        if (api.fresh.has(o.id)) c += " new";
+        i.className = c.trim(); i.title = o.id + " · " + o.customer + " · " + o.status + " · " + brl(o.total);
+        cells.append(i);
+      });
+      row.append(lab, cells); pages.append(row);
+    }
+
+    const ul = $("reqlog"); ul.replaceChildren();
+    let n = 0;
+    api.log.forEach(l => { const li = document.createElement("li");
+      if (l.ev) { li.className = "ev"; li.textContent = "↯ " + l.t; }
+      else { n++; const b = document.createElement("b"); b.textContent = n + ". " + l.t; li.append(b, document.createTextNode(l.r.length ? " → " + l.r[0].id + " … " + l.r[l.r.length - 1].id + " (" + l.r.length + ")" : " → vazia")); }
+      ul.append(li); });
+    $("reqcount").textContent = api.requests + (api.requests === 1 ? " requisição" : " requisições");
+    $("implname").textContent = impl === "before" ? "before/OrderReports" : "after/OrderReports";
+
+    const dl = $("result"); dl.replaceChildren();
+    const row = (k, v, bad) => { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = v; if (bad) dd.className = "bad"; dl.append(dt, dd); };
+    const dups = Object.values(counts).filter(c => c > 1).length;
+    const v = $("verdict");
+    if (rep === "export") {
+      row("linhas exportadas", seen.length); row("ids distintos", Object.keys(counts).length); row("duplicados", dups, dups > 0);
+      if (dups) { v.className = "verdict bad"; v.textContent = "💥 " + dups + " pedidos exportados duas vezes. Os novos entraram no topo e empurraram tudo: o offset 50 agora aponta para um pedido que já veio na primeira página."; }
+      else if (arrive) { v.className = "verdict ok"; v.textContent = "Nenhum duplicado: a posição é \"depois de P-1181\", não \"depois do 50º\". Os pedidos novos ficam para a próxima exportação."; }
+      else { v.className = "verdict"; v.textContent = impl === "before" ? "Este laço está certo. Ligue a chegada de pedidos novos e rode de novo." : "Um for-each. Ligue a chegada de pedidos novos: o cursor não se desloca."; }
+    } else if (rep === "revenue") {
+      const real = realRevenue();
+      row("faturamento", brl(res.sum), res.sum !== real && !arrive); row("faturamento real", brl(real));
+      if (impl === "before" && res.dropped.length) { v.className = "verdict bad"; v.textContent = "💥 Faltam " + brl(real - res.sum) + ": a última página (" + res.dropped.length + " pedidos, em amarelo) foi buscada e descartada. O while testa se a página está cheia antes de somá-la."; }
+      else { v.className = "verdict ok"; v.textContent = "As 5 páginas somadas. A borda da última página incompleta é tratada uma vez, no iterador."; }
+    } else {
+      row("encontrado", res.hit || "nenhum"); row("pedidos examinados", seen.length); row("requisições", api.requests, impl === "before");
+      if (impl === "before") { v.className = "verdict bad"; v.textContent = "💥 P-1150 está na segunda página, e listAll() fez as " + api.requests + " requisições antes de procurar. Com 2 milhões de pedidos, seriam 40 mil requisições para achar um."; }
+      else { v.className = "verdict ok"; v.textContent = "O return sai do for-each, ninguém chama hasNext() de novo, e as páginas 3, 4 e 5 nunca são buscadas."; }
+    }
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl; document.querySelectorAll("[data-impl]").forEach(x => x.setAttribute("aria-pressed", x === b)); run(); }));
+  document.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => {
+    rep = b.dataset.rep; document.querySelectorAll("[data-rep]").forEach(x => x.setAttribute("aria-pressed", x === b)); run(); }));
+  $("arrive").addEventListener("change", run);
+  run();
+})();
+</script>
+</html>
