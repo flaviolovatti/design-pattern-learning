@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repository</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: pedidos, log de SQL, quem conhece a tabela e o par de atendentes. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.orders td.bad { color: var(--bad); font-weight: 600; }
+.orders td button { padding: 2px 9px; font-size: 0.72rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.sql { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 15em; overflow: auto; }
+.sql li { overflow-wrap: anywhere; }
+.sql li.app { color: var(--accent); font-weight: 600; }
+.sql li.bad { color: var(--bad); font-weight: 600; }
+.sql li.ok { color: var(--ok); font-weight: 600; }
+.knows { display: flex; flex-wrap: wrap; gap: 6px; }
+.knows span { font: 500 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.knows span.on { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+.knows span.on.many { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html" aria-current="page">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">24 · Arquitetura · PoEAA / DDD</span>
+  <h1>Repository</h1>
+  <p class="lede">Um repositório é uma coleção de objetos do domínio, com consultas que têm nome de negócio. Ele esconde tabelas, colunas e SQL atrás de uma interface,
+    e devolve objetos inteiros, que carregam as regras. O exemplo é o histórico de pedidos de uma loja: atendimento, faturamento e a tela "meus pedidos",
+    cada um escrevendo o seu SQL e o seu texto de status.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Cancele pedidos, abra a tela e rode o relatório</h2>
+  <p class="hint">Roteiro: no "antes", cancele o P-1003 (enviado) e o P-1004, e rode o faturamento. Abra "meus pedidos" e conte as consultas.
+    Depois ponha dois atendentes no P-1005 ao mesmo tempo, nos três desenhos.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: SQL nos serviços</button>
+          <button type="button" data-impl="after" aria-pressed="true">Repository</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: com versão</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h3>Pedidos da cliente-7 <span class="hint" style="font-size:0.78rem">(os 8 primeiros de 20)</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>pedido</th><th>status no banco</th><th>total</th><th>endereço</th><th>v.</th><th></th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="account">abrir "meus pedidos"</button>
+          <button type="button" data-act="report">rodar faturamento</button>
+          <button type="button" data-act="race">dois atendentes no P-1005</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-rev"><span>faturamento no relatório</span><b id="rev">—</b></div>
+          <div class="kpi" id="k-real"><span>faturamento real</span><b id="real">—</b></div>
+          <div class="kpi" id="k-q"><span>consultas na última ação</span><b id="q">0</b></div>
+        </div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h3>O que foi ao banco</h3>
+        <ul class="sql" id="sql" aria-live="polite"></ul>
+        <h3>Quem conhece a tabela orders</h3>
+        <div class="knows" id="knows"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada serviço fala SQL e decide o que é um pedido</h2>
+  <p>Não existe um objeto <code>Order</code> com regras, só linhas. O atendimento faz um <code>UPDATE</code>, o relatório faz um <code>SELECT</code>, a tela faz outro,
+    e cada um tem a sua ideia do texto do status e do que pode ser alterado.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">repository/before/SupportService.java</span>
+<pre><span class="k">public</span> String cancel(String orderId) {
+<span class="bad">  <span class="c">// "enviado não cancela" está no checkout, não aqui</span>
+  db.update("orders", "id = ...", r -> r.get("id").equals(orderId),
+      Map.of("status", "cancelado"));   <span class="c">// minúsculo</span></span>
+  ...
+}</pre>
+      <span class="file-tag">repository/before/ReportService.java</span>
+<pre>db.select("orders", "status &lt;&gt; 'CANCELADO'",
+<span class="bad">    r -> !"CANCELADO".equals(r.get("status")))</span>
+  .stream().mapToLong(r -> (Long) r.get("total_cents")).sum();</pre>
+      <span class="file-tag">repository/before/AccountPage.java</span>
+<pre><span class="k">for</span> (Map&lt;String, Object&gt; order : db.select("orders", ...)) {
+<span class="bad">  <span class="k">int</span> items = db.select("order_items", "order_id = ...", ...).size();  <span class="c">// N+1</span></span>
+  ...
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>faturamento inicial: R$ 8.566,33
+
+Tela "meus pedidos" da cliente-7
+  ... 20 pedidos
+<span class="bad">💥 21 consultas: 1 para os pedidos e 1 por pedido</span>
+
+P-1003 → <span class="bad">cancelado</span>     <span class="c">// já tinha saído para entrega</span>
+P-1004 → cancelado
+faturamento depois: <span class="bad">R$ 8.566,33</span> (deveria ser R$ 8.317,89)</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Regras contornáveis</h3><p>Qualquer código com acesso ao banco muda qualquer coluna. "Enviado não cancela" vale só para quem lembrou de checar.</p></div>
+    <div class="note bad"><h3>O banco vazou para o domínio</h3><p>Nomes de coluna e textos de status em três classes. Um <code>"cancelado"</code> minúsculo deixa dois cancelamentos no faturamento, sem erro nenhum.</p></div>
+    <div class="note bad"><h3>N+1 e testes caros</h3><p>Cada tela decide como carregar os itens, e a mais simples faz uma consulta por pedido. Testar qualquer serviço exige um banco com as tabelas populadas.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O domínio define a interface; a infraestrutura a implementa</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: SupportService e ReportService dependem da interface OrderRepository, no pacote de domínio junto com o agregado Order; DbOrderRepository e InMemoryOrderRepository implementam a interface; só DbOrderRepository conhece o Database</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="10" y="10" width="560" height="190" rx="10" class="box-soft"/>
+        <text x="24" y="32" class="t-accent">DOMÍNIO · não conhece o banco</text>
+        <rect x="30" y="50" width="160" height="40" rx="6" class="box"/><text x="110" y="75" text-anchor="middle" class="t-mono">SupportService</text>
+        <rect x="30" y="110" width="160" height="40" rx="6" class="box"/><text x="110" y="135" text-anchor="middle" class="t-mono">ReportService</text>
+        <rect x="250" y="56" width="300" height="104" rx="8" class="box-accent"/>
+        <text x="400" y="76" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="400" y="94" text-anchor="middle" class="t-title">OrderRepository</text>
+        <text x="262" y="114" class="t-mono">Optional&lt;Order&gt; findById(id)</text>
+        <text x="262" y="130" class="t-mono">List&lt;Order&gt; ordersOf(customer)</text>
+        <text x="262" y="146" class="t-mono">long revenueCents() · void save(Order)</text>
+        <path d="M190 70 H248" class="edge" marker-end="url(#arr)"/><path d="M190 130 H248" class="edge" marker-end="url(#arr)"/>
+        <rect x="600" y="40" width="280" height="110" rx="8" class="box"/>
+        <text x="740" y="62" text-anchor="middle" class="t-stereo">agregado</text>
+        <text x="740" y="80" text-anchor="middle" class="t-title">Order</text>
+        <text x="612" y="102" class="t-mono">cancel() · changeAddress()</text>
+        <text x="612" y="120" class="t-mono">totalCents() · List&lt;Item&gt;</text>
+        <text x="612" y="138" class="t-small">as regras moram aqui</text>
+        <path d="M550 100 H598" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="574" y="94" text-anchor="middle" class="t-small">devolve</text>
+
+        <text x="24" y="236" class="t-accent">INFRAESTRUTURA · conhece o banco</text>
+        <rect x="120" y="250" width="230" height="44" rx="6" class="box"/><text x="235" y="270" text-anchor="middle" class="t-mono">DbOrderRepository</text><text x="235" y="286" text-anchor="middle" class="t-small">tabelas, colunas, IN em lote</text>
+        <rect x="420" y="250" width="230" height="44" rx="6" class="box-ok"/><text x="535" y="270" text-anchor="middle" class="t-mono">InMemoryOrderRepository</text><text x="535" y="286" text-anchor="middle" class="t-small">testes; guarda cópias</text>
+        <path d="M235 250 V220 H400 V162" class="edge-dash" marker-end="url(#tri)"/><path d="M535 250 V220 H400" class="edge-dash"/>
+        <rect x="120" y="316" width="230" height="34" rx="6" class="box-soft"/><text x="235" y="338" text-anchor="middle" class="t-mono">Database</text>
+        <path d="M235 294 V314" class="edge" marker-end="url(#arr)"/>
+        <text x="680" y="330" class="t-small">A seta de dependência aponta para o domínio:</text>
+        <text x="680" y="346" class="t-small">a infra implementa o que o domínio pediu.</text>
+      </svg>
+    </div>
+    <figcaption>O repositório se parece com uma coleção (<code>findById</code>, <code>save</code>) e fala a língua do negócio (<code>ordersOf</code>, <code>revenueCents</code>).
+      A interface fica no domínio e é desenhada pelo que os serviços precisam, não pelo que o banco oferece. Fowler (PoEAA) o descreve como mediador entre domínio e mapeamento de dados;
+      Evans (DDD) acrescenta: <b>um repositório por agregado</b>, que salva e carrega o agregado inteiro.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Cancelar o P-1003: o agregado recusa antes de o banco saber</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 270" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: SupportService chama findById no repositório, que faz duas consultas no banco e devolve o Order; SupportService chama cancel, que lança exceção por estar enviado; save não é chamado</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="160" height="40" rx="6" class="box"/><text x="100" y="41" text-anchor="middle" class="t-title">SupportService</text>
+        <rect x="270" y="16" width="180" height="40" rx="6" class="box-accent"/><text x="360" y="41" text-anchor="middle" class="t-title">DbOrderRepository</text>
+        <rect x="530" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="595" y="41" text-anchor="middle" class="t-title">Database</text>
+        <rect x="740" y="16" width="140" height="40" rx="6" class="box"/><text x="810" y="41" text-anchor="middle" class="t-title">P-1003 : Order</text>
+        <line x1="100" y1="56" x2="100" y2="262" class="life"/><line x1="360" y1="56" x2="360" y2="262" class="life"/>
+        <line x1="595" y1="56" x2="595" y2="262" class="life"/><line x1="810" y1="56" x2="810" y2="262" class="life"/>
+        <path d="M100 84 H358" class="edge" marker-end="url(#a2)"/><text x="230" y="78" text-anchor="middle" class="t-mono">findById("P-1003")</text>
+        <path d="M360 108 H593" class="edge" marker-end="url(#a2)"/><text x="478" y="102" text-anchor="middle" class="t-mono">SELECT orders</text>
+        <path d="M360 132 H593" class="edge" marker-end="url(#a2)"/><text x="478" y="126" text-anchor="middle" class="t-mono">SELECT order_items</text>
+        <path d="M360 156 H102" class="edge-dash" marker-end="url(#a2)"/><text x="230" y="172" text-anchor="middle" class="t-small">Order(ENVIADO, 1 item)</text>
+        <path d="M100 196 H808" class="edge" marker-end="url(#a2)"/><text x="455" y="190" text-anchor="middle" class="t-mono">cancel()</text>
+        <path d="M810 220 H102" class="edge-dash" marker-end="url(#a2)"/><text x="455" y="236" text-anchor="middle" class="t-small">IllegalStateException: já foi enviado, abra uma devolução</text>
+        <text x="20" y="262" class="t-small">save() não é chamado: nenhum UPDATE sai.</text>
+      </svg>
+    </div>
+    <figcaption>O serviço não tem como mudar o status sem passar pelo agregado, porque o repositório só aceita <code>Order</code> inteiro. A regra está num lugar só,
+      e o mapeamento (<code>Status.name()</code> para a coluna) também.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A interface, a implementação de banco e a de memória</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">repository/after/OrderRepository.java</span>
+<pre><span class="k">public interface</span> OrderRepository {
+  Optional&lt;Order&gt; findById(String id);
+  List&lt;Order&gt; ordersOf(String customer);
+  <span class="k">long</span> revenueCents();
+  <span class="k">void</span> save(Order order);
+}</pre>
+      <span class="file-tag">repository/after/DbOrderRepository.java</span>
+<pre><span class="c">// pedidos e itens em duas consultas, qualquer que seja o número de pedidos</span>
+<span class="k">private</span> List&lt;Order&gt; load(List&lt;Map&lt;String, Object&gt;&gt; orderRows) {
+  Set&lt;Object&gt; ids = ...;
+<span class="hl">  Map&lt;Object, List&lt;Item&gt;&gt; items = db.select("order_items",
+      "order_id IN (" + ids.size() + " ids)", r -> ids.contains(r.get("order_id")))</span>
+      .stream().collect(groupingBy(...));
+  ...
+}
+
+row.put("status", order.status().name());   <span class="c">// o único lugar que escreve o status</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">repository/after/SupportService.java</span>
+<pre><span class="k">public</span> String cancel(String orderId) {
+  Order order = orders.findById(orderId).orElse(<span class="k">null</span>);
+  ...
+  order.cancel();          <span class="c">// a regra mora no agregado</span>
+  orders.save(order);
+  <span class="k">return</span> "cancelado";
+}</pre>
+      <span class="file-tag">saída do cenário 3: o contrato nas duas</span>
+<pre>verificação                                        banco    memória
+save e findById devolvem o mesmo pedido            ✓        ✓
+findById de id inexistente é vazio                 ✓        ✓
+<span class="hl">mudar sem save não altera o guardado               ✓        ✓</span>
+save grava a mudança                               ✓        ✓
+ordersOf traz os pedidos do cliente com os itens   ✓        ✓
+revenueCents ignora cancelados                     ✓        ✓</pre>
+    </div>
+  </div>
+  <p>O teste de contrato roda as mesmas verificações contra as duas implementações. Com ele verde, os testes dos serviços usam a de memória sem medo de testar algo
+    que a produção não faz. A verificação destacada pega o erro clássico do repositório em memória: devolver a instância guardada, e o teste passar sem o <code>save</code>.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Records com versão e um save que pode dizer não</h2>
+  <p>O repositório clássico salva o agregado inteiro, e isso tem um custo: dois atendentes que abriram o mesmo pedido gravam por cima um do outro.
+    O moderno guarda a versão lida no record, faz <code>UPDATE ... AND version = ?</code> e devolve um resultado selado, que quem chama precisa tratar.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">repository/modern/Orders.java</span>
+<pre><span class="k">public record</span> Order(String id, String customer, Status status,
+                    List&lt;Item&gt; items, String address, <span class="k">long</span> version) {
+  <span class="k">public</span> Order cancel() { ... <span class="k">return new</span> Order(id, ..., Status.CANCELADO, ..., version); }
+  <span class="k">public</span> Order withAddress(String a) { ... }
+}
+
+<span class="k">public sealed interface</span> SaveResult {
+  <span class="k">record</span> Saved(Order order) <span class="k">implements</span> SaveResult { }
+  <span class="k">record</span> Conflict(String id, <span class="k">long</span> expectedVersion, <span class="k">long</span> actualVersion) <span class="k">implements</span> SaveResult { }
+}
+
+<span class="k">public</span> SaveResult save(Order o) {
+<span class="hl">  <span class="k">int</span> n = db.update("orders", "id = ? AND version = " + o.version(), ...,
+      Map.of(..., "version", o.version() + 1));</span>
+  <span class="k">return</span> n == 1 ? <span class="k">new</span> Saved(...) : <span class="k">new</span> Conflict(o.id(), o.version(), atual);
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Clássico: dois atendentes no mesmo pedido
+  B cancela e salva         → banco: CANCELADO
+  A muda o endereço e salva → banco: <span class="bad">PAGO</span>, Av. Paulista, 1000
+<span class="bad">  💥 Atualização perdida: o cancelamento de B sumiu.</span>
+
+Moderno: o mesmo roteiro com versão
+  A e B leem P-1005 na versão 1
+  B cancela e salva         → Saved, versão 2 (CANCELADO, ...)
+<span class="hl">  A muda o endereço e salva → Conflict: P-1005 esperava a versão 1, está na 2</span>
+
+Em conflito: reler e reaplicar a intenção
+  retrying(...) relê a versão 2 e chama withAddress
+    → P-1005 está CANCELADO: endereço não pode mudar</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Regras</th><th>Consultas</th><th>Concorrência</th><th>Testes</th></tr></thead>
+      <tbody>
+        <tr><td>SQL nos serviços (before)</td><td>contornáveis por qualquer UPDATE</td><td>cada tela inventa a sua (N+1)</td><td>UPDATE por coluna: não perde campo, mas ignora o estado</td><td>exigem banco</td></tr>
+        <tr class="us"><td>Repository (after)</td><td>no agregado, num lugar só</td><td>com nome, em lote</td><td>última escrita vence: atualização perdida</td><td>implementação em memória + contrato</td></tr>
+        <tr class="us"><td>Records + versão (modern)</td><td>no record imutável</td><td>idem</td><td>trava otimista, Conflict explícito</td><td>idem</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Repositório genérico</h3><p><code>Repository&lt;T, ID&gt;</code> com <code>findAll(Predicate)</code> devolve o controle das consultas a quem chama, e o N+1 volta. Prefira métodos com nome de negócio, por agregado.</p></div>
+    <div class="note warn"><h3>Telas de leitura</h3><p>Relatórios e listas com dezenas de colunas não precisam de agregados com regras. Uma consulta direta para um DTO (o "lado de leitura" do CQRS) é mais simples e mais rápida.</p></div>
+    <div class="note warn"><h3>CRUD sem regras</h3><p>Se a entidade não tem invariantes, o repositório vira um repasse fino do ORM, e uma camada a mais sem ganho.</p></div>
+    <div class="note warn"><h3>Transação e unidade de trabalho</h3><p>O repositório não decide onde a transação começa e termina. Quem salva dois agregados juntos precisa de um Unit of Work ou de uma transação na camada de aplicação.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um modelo de domínio com regras, várias partes do código mudando o mesmo agregado e a necessidade de testar essas regras sem banco.</p></div>
+    <div class="note ok"><h3>Com ORM</h3><p>O <code>EntityManager</code> já é quase um repositório genérico. O seu repositório fica por cima dele, com os métodos que o domínio precisa e nenhum outro.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Repository e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Repository</th></tr></thead>
+      <tbody>
+        <tr><td>DAO (Data Access Object)</td><td>O DAO é orientado a tabela (<code>OrderRowDao.update(row)</code>); o repositório é orientado a agregado e fala a língua do domínio. Um repositório pode usar DAOs por baixo.</td></tr>
+        <tr><td>Specification (25, próximo)</td><td>Em vez de um método por consulta, o repositório recebe uma especificação com nome de negócio, que também serve para validar objetos em memória.</td></tr>
+        <tr><td>Ports &amp; Adapters (26)</td><td>A interface do repositório é uma porta de saída do domínio; <code>DbOrderRepository</code> é um adaptador.</td></tr>
+        <tr><td><a href="../structural/14-facade.html">Facade</a></td><td>O repositório é uma fachada sobre o mapeamento e o SQL, desenhada pelo que o domínio precisa.</td></tr>
+        <tr><td><a href="../behavioral/19-memento.html">Memento</a></td><td>A versão do moderno e as cópias da implementação em memória resolvem o mesmo problema: quem guarda estado não pode compartilhar a instância viva.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Repositórios no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Spring Data</td><td><code>interface OrderRepository extends JpaRepository&lt;Order, String&gt;</code></td><td>Gera a implementação; métodos derivados (<code>findByCustomer</code>) e <code>@Query</code>. Herda <code>findAll</code>, que convém não expor.</td></tr>
+        <tr><td>JPA</td><td><code>@Version</code></td><td>A trava otimista do moderno, pronta: o UPDATE leva a versão e lança <code>OptimisticLockException</code>.</td></tr>
+        <tr><td>JPA</td><td><code>JOIN FETCH</code>, <code>@EntityGraph</code>, <code>@BatchSize</code></td><td>As ferramentas contra o N+1 que o carregamento em lote do <code>DbOrderRepository</code> faz à mão.</td></tr>
+        <tr><td>Micronaut / Quarkus</td><td>Micronaut Data, Panache</td><td>Repositórios gerados em tempo de compilação, mesma ideia.</td></tr>
+        <tr><td>Sem ORM</td><td>jOOQ, JDBI, Spring <code>JdbcClient</code></td><td>SQL explícito dentro da implementação do repositório: o domínio continua sem ver coluna.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Repository e DAO?</summary><p>O DAO abstrai o acesso a uma tabela e trabalha com linhas ou entidades anêmicas. O repositório abstrai uma coleção de agregados, com consultas na língua do domínio, e devolve objetos inteiros com regras. Na prática, o DAO fica mais perto do banco, e o repositório mais perto do domínio.</p></details>
+    <details><summary>Onde fica a interface do repositório?</summary><p>No domínio, junto do agregado. A implementação fica na infraestrutura. Assim a dependência aponta para o domínio (inversão de dependência), e o domínio compila sem banco.</p></details>
+    <details><summary>Um repositório por tabela?</summary><p>Não: um por agregado. <code>order_items</code> não tem repositório próprio, porque item só existe dentro do pedido e é salvo com ele.</p></details>
+    <details><summary>Como evitar N+1 com repositórios?</summary><p>Carregando em lote dentro da implementação (<code>IN</code> com os ids, <code>JOIN FETCH</code>, <code>@EntityGraph</code>) e não expondo métodos que obriguem quem chama a percorrer e buscar filho por filho.</p></details>
+    <details><summary>O que é atualização perdida e como evitar?</summary><p>Duas pessoas leem o mesmo registro, as duas salvam, e a segunda sobrescreve a primeira sem saber. A trava otimista guarda a versão lida e faz o UPDATE só se ela não mudou; se mudou, devolve conflito e a aplicação relê.</p></details>
+    <details><summary>Como testar código que usa repositório?</summary><p>Com uma implementação em memória que guarda cópias, e um teste de contrato que roda contra ela e contra a de banco. Assim os testes de serviço ficam rápidos e confiáveis.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=repository</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: SQL nos serviços; 21 consultas na tela, o enviado cancelado e o "cancelado" minúsculo que fica no faturamento.</li>
+    <li><b>Cenário 2</b>: o agregado e o <code>OrderRepository</code>; 2 consultas, a recusa do enviado e o faturamento certo.</li>
+    <li><b>Cenário 3</b>: o teste de contrato nas implementações de banco e de memória, e um teste de serviço sem banco.</li>
+    <li><b>Cenário 4</b>: a atualização perdida do clássico e a trava otimista com <code>Saved | Conflict</code>.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/repository</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const CUSTOMER = "cliente-7";
+
+  // ---------- Seed.java ----------
+  function seed() {
+    const orders = [], items = [];
+    for (let i = 1; i <= 30; i++) {
+      const id = "P-" + (1000 + i), n = 1 + i % 3; let total = 0;
+      for (let j = 1; j <= n; j++) { const price = 5000 + (i * j * 1237) % 20000; total += price; items.push({ order_id: id, sku: "SKU-" + (100 + (i * 7 + j) % 50), qty: 1, price_cents: price }); }
+      orders.push({ id, customer: i <= 20 ? CUSTOMER : "cliente-" + (i % 4 + 1), status: i === 7 ? "CANCELADO" : i % 3 === 0 ? "ENVIADO" : "PAGO", total_cents: total, address: "Rua das Flores, " + (10 + i), version: 1 });
+    }
+    return { orders, order_items: items };
+  }
+
+  let impl = "after", db, log, shippedCancelled, last;
+  // ---------- Database.java ----------
+  const sel = (t, where, p) => { log.push({ c: "", t: "SELECT * FROM " + t + " WHERE " + where }); return db[t].filter(p).map(r => ({ ...r })); };
+  const upd = (t, where, p, ch) => { log.push({ c: "", t: "UPDATE " + t + " SET " + Object.entries(ch).map(([k, v]) => k + " = " + (typeof v === "string" ? "'" + v + "'" : v)).join(", ") + " WHERE " + where }); let n = 0; db[t].forEach(r => { if (p(r)) { Object.assign(r, ch); n++; } }); return n; };
+  const app = (t, c) => log.push({ c: c || "app", t });
+  const row = id => db.orders.find(r => r.id === id);
+  const byId = id => r => r.id === id;
+
+  // ---------- repositório (after/modern): carrega pedido + itens ----------
+  function findById(id) {
+    const r = sel("orders", "id = '" + id + "'", byId(id))[0];
+    const its = sel("order_items", impl === "modern" ? "order_id = '" + id + "'" : "order_id IN (1 ids)", x => x.order_id === id);
+    return { ...r, items: its };
+  }
+  const total = o => o.items.reduce((a, i) => a + i.qty * i.price_cents, 0);
+  function save(o) {
+    if (impl === "modern") {
+      const n = upd("orders", "id = '" + o.id + "' AND version = " + o.version, r => r.id === o.id && r.version === o.version,
+        { status: o.status, address: o.address, total_cents: total(o), version: o.version + 1 });
+      if (n === 1) return { saved: true, version: o.version + 1 };
+      const actual = sel("orders", "id = '" + o.id + "'", byId(o.id))[0].version;
+      return { saved: false, expected: o.version, actual };
+    }
+    upd("orders", "id = '" + o.id + "'", byId(o.id), { status: o.status, total_cents: total(o), address: o.address });
+    return { saved: true };
+  }
+
+  // ---------- ações ----------
+  function cancel(id) {
+    log = []; last = { act: "cancel", id };
+    const before = row(id).status;
+    if (impl === "before") {
+      app("SupportService.cancel(\"" + id + "\")");
+      upd("orders", "id = '" + id + "'", byId(id), { status: "cancelado" });
+      if (before === "ENVIADO") { shippedCancelled.add(id); app("💥 " + id + " já tinha sido enviado, e o UPDATE cancelou mesmo assim", "bad"); last.bad = "shipped"; }
+      else { app("gravou \"cancelado\" minúsculo; o relatório procura \"CANCELADO\"", "bad"); last.bad = "case"; }
+      return;
+    }
+    app("SupportService.cancel(\"" + id + "\") → orders.findById");
+    const o = findById(id);
+    if (o.status === "ENVIADO") { app("Order.cancel() recusou: " + id + " já foi enviado, abra uma devolução. Nenhum UPDATE.", "ok"); last.ok = "refused"; return; }
+    o.status = "CANCELADO";
+    app("Order.cancel() → orders.save(order)");
+    const r = save(o);
+    app(impl === "modern" ? "Saved, versão " + r.version : "salvo como Status.CANCELADO.name()", "ok");
+  }
+  function account() {
+    log = []; last = { act: "account" };
+    if (impl === "before") {
+      app("AccountPage.lines(\"" + CUSTOMER + "\")");
+      sel("orders", "customer = '" + CUSTOMER + "'", r => r.customer === CUSTOMER).forEach(o => sel("order_items", "order_id = '" + o.id + "'", x => x.order_id === o.id));
+      app("💥 21 consultas para 20 pedidos: N+1", "bad");
+    } else {
+      app("orders.ordersOf(\"" + CUSTOMER + "\")");
+      const os = sel("orders", "customer = '" + CUSTOMER + "'", r => r.customer === CUSTOMER);
+      sel("order_items", "order_id IN (" + os.length + " ids)", x => os.some(o => o.id === x.order_id));
+      app("20 pedidos com os itens em 2 consultas", "ok");
+    }
+  }
+  const reportValue = () => db.orders.filter(r => r.status !== "CANCELADO").reduce((a, r) => a + r.total_cents, 0);
+  const realValue = () => db.orders.filter(r => r.status.toUpperCase() !== "CANCELADO").reduce((a, r) => a + r.total_cents, 0);
+  function report() {
+    log = []; last = { act: "report" };
+    app(impl === "before" ? "ReportService.revenueCents()" : "orders.revenueCents()");
+    sel("orders", "status <> 'CANCELADO'", r => r.status !== "CANCELADO");
+    const r = reportValue(), real = realValue();
+    app("faturamento: " + brl(r) + (r !== real ? "   💥 real: " + brl(real) : ""), r !== real ? "bad" : "ok");
+  }
+  function race() {
+    log = []; last = { act: "race" };
+    const fresh = seed().orders.find(r => r.id === "P-1005"); Object.assign(row("P-1005"), fresh); shippedCancelled.delete("P-1005");
+    app("(o roteiro restaura o P-1005: PAGO, " + fresh.address + ", versão 1)", "");
+    const NEW = "Av. Paulista, 1000";
+    if (impl === "before") {
+      app("A e B abrem a tela do P-1005");
+      sel("orders", "id = 'P-1005'", byId("P-1005")); sel("orders", "id = 'P-1005'", byId("P-1005"));
+      app("B cancela"); upd("orders", "id = 'P-1005'", byId("P-1005"), { status: "cancelado" });
+      app("A muda o endereço (a tela dele ainda diz PAGO)"); upd("orders", "id = 'P-1005'", byId("P-1005"), { address: NEW });
+      app("💥 o UPDATE só de address não perde o status, mas também não olha para ele: endereço trocado num pedido cancelado", "bad");
+      last.bad = "race";
+    } else if (impl === "after") {
+      app("A: orders.findById(\"P-1005\")"); const a = findById("P-1005");
+      app("B: orders.findById(\"P-1005\")"); const b = findById("P-1005");
+      app("B: order.cancel(); orders.save(order)"); b.status = "CANCELADO"; save(b);
+      app("A: order.changeAddress(...); orders.save(order)   // a cópia de A diz PAGO"); a.address = NEW; save(a);
+      app("💥 atualização perdida: o save de A regravou status = 'PAGO', e o cancelamento de B sumiu", "bad");
+      last.bad = "race";
+    } else {
+      app("A: findById → versão 1"); const a = findById("P-1005");
+      app("B: findById → versão 1"); const b = findById("P-1005");
+      app("B: save(order.cancel())"); b.status = "CANCELADO"; const rb = save(b); app("Saved, versão " + rb.version, "ok");
+      app("A: save(order.withAddress(...))"); a.address = NEW; const ra = save(a);
+      app("Conflict: P-1005 esperava a versão " + ra.expected + ", está na " + ra.actual, "ok");
+      app("A relê (retrying): findById"); findById("P-1005");
+      app("withAddress → recusado: P-1005 está CANCELADO. O atendente A é avisado, nada é sobrescrito.", "ok");
+      last.ok = "race";
+    }
+  }
+  function reset() { db = seed(); log = []; shippedCancelled = new Set(); last = null; render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", b.dataset.impl === impl));
+    const tb = $("orders"); tb.replaceChildren();
+    db.orders.filter(r => r.customer === CUSTOMER).slice(0, 8).forEach(r => {
+      const tr = document.createElement("tr");
+      const td = (t, cls) => { const d = document.createElement("td"); d.textContent = t; if (cls) d.className = cls; tr.append(d); return d; };
+      td(r.id, "mono");
+      const wrong = r.status !== r.status.toUpperCase() || shippedCancelled.has(r.id);
+      td(r.status + (shippedCancelled.has(r.id) ? " (estava ENVIADO)" : ""), "mono" + (wrong ? " bad" : ""));
+      td(brl(r.total_cents), "mono"); td(r.address);
+      td(impl === "modern" ? String(r.version) : "—", "mono");
+      const bt = td(""); const b = document.createElement("button"); b.type = "button"; b.textContent = "cancelar";
+      b.addEventListener("click", () => { cancel(r.id); render(); }); bt.append(b);
+      tb.append(tr);
+    });
+    const rv = reportValue(), real = realValue();
+    $("rev").textContent = brl(rv); $("real").textContent = brl(real);
+    $("k-rev").className = "kpi" + (rv !== real ? " bad" : "");
+    const q = log.filter(l => l.c === "").length;
+    $("q").textContent = String(q); $("k-q").className = "kpi" + (q > 10 ? " bad" : q > 0 && last && last.act === "account" ? " ok" : "");
+
+    const sq = $("sql"); sq.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; sq.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = (l.c === "" ? "  " : "") + l.t; sq.append(li); });
+
+    const kn = $("knows"); kn.replaceChildren();
+    const classes = impl === "before" ? [["AccountPage", 1], ["ReportService", 1], ["SupportService", 1]]
+      : [["AccountPage", 0], ["ReportService", 0], ["SupportService", 0], [impl === "modern" ? "Orders.DbOrders" : "DbOrderRepository", 1]];
+    classes.forEach(([n, on]) => { const s = document.createElement("span"); s.textContent = n; s.className = on ? (impl === "before" ? "on many" : "on") : ""; kn.append(s); });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set("", impl === "before" ? "Três classes falam SQL e conhecem o texto do status. Cancele o P-1003, que já foi enviado." : impl === "after" ? "Só o DbOrderRepository conhece a tabela. Tente cancelar o P-1003, que já foi enviado." : "Igual ao Repository, com uma coluna version. Ponha dois atendentes no P-1005.");
+    else if (last.bad === "shipped") set("bad", "💥 O pedido já estava a caminho e foi cancelado: a regra mora no checkout, e o UPDATE do atendimento não passa por ela.");
+    else if (last.bad === "case") set("bad", "💥 Cancelado com \"cancelado\" minúsculo: o relatório procura \"CANCELADO\" e continua somando o pedido. Compare os dois faturamentos.");
+    else if (last.bad === "race" && impl === "after") set("bad", "💥 O repositório salva o agregado inteiro, e o último a salvar vence. O Repository resolve as regras, não a concorrência: veja o moderno.");
+    else if (last.bad === "race") set("bad", "💥 Sem agregado, ninguém verifica que o pedido foi cancelado antes de mudar o endereço.");
+    else if (last.ok === "race") set("ok", "A versão lida viaja no record; o UPDATE com AND version = 1 não muda nada, e o Conflict obriga a reler. O cancelamento de B sobrevive.");
+    else if (last.ok === "refused") set("ok", "O agregado recusou antes de qualquer UPDATE: o serviço não tem como mudar o status sem passar por Order.cancel().");
+    else if (last.act === "account") set(impl === "before" ? "bad" : "ok", impl === "before" ? "💥 Uma consulta por pedido. Cada tela decide como carregar os itens, e a mais simples faz N+1." : "Pedidos e itens em duas consultas, com IN: o carregamento em lote fica dentro do repositório, para todas as telas.");
+    else if (rv !== real) set("bad", "💥 O relatório e a realidade divergem em " + brl(rv - real) + ": cancelamentos gravados com outro texto de status.");
+    else set("ok", "Relatório e realidade batem: o status só chega ao banco como Status.name().");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { ({ account, report, race })[b.dataset.act](); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

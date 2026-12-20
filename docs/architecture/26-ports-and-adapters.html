@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ports &amp; Adapters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: o hexágono interativo, os pedidos, o rastro das chamadas e o estado do mundo. */
+.hexsvg { display: block; width: 100%; height: auto; color: var(--fg); }
+.hexsvg .on { stroke: var(--accent); stroke-width: 2.6; }
+.hexsvg .edge.on { stroke: var(--accent); stroke-width: 2.6; }
+.hexsvg .boom { stroke: var(--bad); stroke-width: 2.6; fill: var(--bad-soft); }
+.hexsvg .hex { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.hexsvg .tangle { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.6; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 0.86rem; }
+.ordbtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.ordbtns button { text-align: left; font-size: 0.78rem; line-height: 1.35; padding: 6px 9px; }
+.ordbtns button b { display: block; font-size: 0.82rem; }
+.ordbtns button span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+.msg { font: 500 0.82rem var(--font-mono); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.msg.bad { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.msg.ok { border-color: var(--ok); color: var(--ok); }
+.msg.warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+ol.trace { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 3px; }
+ol.trace li { font: 0.72rem var(--font-mono); overflow-wrap: anywhere; }
+ol.trace li.in { color: var(--accent); font-weight: 600; }
+ol.trace li.out { color: var(--muted); }
+ol.trace li.bad { color: var(--bad); font-weight: 600; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.facts span { font: 500 0.72rem var(--font-mono); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.facts span.bad { border-color: var(--bad); color: var(--bad); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html" aria-current="page">26 Ports &amp; Adapters</a>
+  </nav>
+  <span class="eyebrow">26 · Arquitetura · Hexagonal</span>
+  <h1>Ports &amp; Adapters</h1>
+  <p class="lede">A aplicação fica no centro e conversa com o mundo só por portas, que são interfaces escritas na língua dela. Quem chama (site, CSV, teste) e quem é chamado (gateway, banco, e-mail)
+    se plugam por adaptadores, e as dependências apontam sempre para dentro. O exemplo é o checkout de uma loja: a regra presa num controller HTTP, uma cópia velha num job de CSV,
+    e a troca do gateway de pagamento.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Um checkout, três entradas, dois gateways</h2>
+  <p class="hint">Escolha por onde o pedido entra e qual gateway está configurado, e envie pedidos. O estoque e as cobranças se acumulam até você recomeçar.
+    No "antes", mande a loja-sul pelo CSV e depois o Bruno pelo site; troque para o PixNow e mande a loja-norte pelo CSV; derrube o gateway e rode um teste.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: regra no controller</button>
+          <button type="button" data-impl="after" aria-pressed="true">Ports &amp; Adapters</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: portas como funções</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <div class="ctrl">
+          <div>
+            <span class="group-label">Entrada</span>
+            <div class="seg" role="group" aria-label="Entrada">
+              <button type="button" data-entry="site" aria-pressed="true">site (HTTP)</button>
+              <button type="button" data-entry="csv" aria-pressed="false">CSV B2B</button>
+              <button type="button" data-entry="test" aria-pressed="false">teste</button>
+            </div>
+          </div>
+          <div>
+            <span class="group-label">Gateway configurado</span>
+            <div class="seg" role="group" aria-label="Gateway">
+              <button type="button" data-gw="pagafacil" aria-pressed="true">PagaFácil</button>
+              <button type="button" data-gw="pixnow" aria-pressed="false">PixNow</button>
+            </div>
+          </div>
+          <label class="checks"><input type="checkbox" id="down"> gateway fora do ar</label>
+        </div>
+        <svg class="hexsvg" id="svg-hex" viewBox="0 0 560 300" role="img" aria-labelledby="hex-t">
+          <title id="hex-t">O núcleo hexagonal com três adaptadores de entrada à esquerda e quatro adaptadores de saída à direita; as setas acesas mostram o caminho do último pedido</title>
+          <defs><marker id="sarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+          <rect id="n-site" x="8" y="40" width="120" height="40" rx="8" class="box"/><text x="68" y="65" text-anchor="middle" class="t-mono">Site · HTTP</text>
+          <rect id="n-csv" x="8" y="130" width="120" height="40" rx="8" class="box"/><text x="68" y="155" text-anchor="middle" class="t-mono">CSV B2B</text>
+          <rect id="n-test" x="8" y="220" width="120" height="40" rx="8" class="box"/><text x="68" y="245" text-anchor="middle" class="t-mono">Teste</text>
+          <path id="e-site" d="M128 60 L184 140" class="edge" marker-end="url(#sarr)"/>
+          <path id="e-csv" d="M128 150 L182 150" class="edge" marker-end="url(#sarr)"/>
+          <path id="e-test" d="M128 240 L184 160" class="edge" marker-end="url(#sarr)"/>
+          <polygon id="n-core" points="235,50 325,50 375,150 325,250 235,250 185,150" class="hex"/>
+          <text x="280" y="140" text-anchor="middle" class="t-title" id="t-core">PlaceOrder</text>
+          <text x="280" y="158" text-anchor="middle" class="t-small">núcleo: só portas</text>
+          <text x="280" y="176" text-anchor="middle" class="t-stereo" id="t-port">CheckoutUseCase</text>
+          <path id="e-pay" d="M352 104 L420 42" class="edge" marker-end="url(#sarr)"/>
+          <path id="e-inv" d="M370 138 L420 112" class="edge" marker-end="url(#sarr)"/>
+          <path id="e-ord" d="M370 162 L420 188" class="edge" marker-end="url(#sarr)"/>
+          <path id="e-not" d="M352 196 L420 258" class="edge" marker-end="url(#sarr)"/>
+          <rect id="n-pay" x="422" y="20" width="132" height="44" rx="8" class="box"/><text x="488" y="37" text-anchor="middle" class="t-stereo">PaymentGateway</text><text x="488" y="54" text-anchor="middle" class="t-mono" id="t-pay">PagaFácil</text>
+          <rect id="n-inv" x="422" y="90" width="132" height="44" rx="8" class="box"/><text x="488" y="107" text-anchor="middle" class="t-stereo">Inventory</text><text x="488" y="124" text-anchor="middle" class="t-mono" id="t-inv">SqlInventory</text>
+          <rect id="n-ord" x="422" y="166" width="132" height="44" rx="8" class="box"/><text x="488" y="183" text-anchor="middle" class="t-stereo">OrderStore</text><text x="488" y="200" text-anchor="middle" class="t-mono" id="t-ord">SqlOrderStore</text>
+          <rect id="n-not" x="422" y="236" width="132" height="44" rx="8" class="box"/><text x="488" y="253" text-anchor="middle" class="t-stereo">Notifier</text><text x="488" y="270" text-anchor="middle" class="t-mono" id="t-not">SmtpNotifier</text>
+        </svg>
+        <svg class="hexsvg" id="svg-before" viewBox="0 0 560 300" role="img" aria-labelledby="bef-t">
+          <title id="bef-t">Antes: CheckoutController e B2bImportJob falam direto com o SDK do PagaFácil, o cliente do PixNow, o banco e o servidor de e-mail; o teste só alcança a regra pelo controller</title>
+          <rect id="b-ctl" x="8" y="30" width="190" height="56" rx="8" class="box"/><text x="103" y="53" text-anchor="middle" class="t-mono">CheckoutController</text><text x="103" y="71" text-anchor="middle" class="t-small">regra + form + SQL + SDK</text>
+          <rect id="b-job" x="8" y="140" width="190" height="56" rx="8" class="box"/><text x="103" y="163" text-anchor="middle" class="t-mono">B2bImportJob</text><text x="103" y="181" text-anchor="middle" class="t-small">cópia antiga da regra</text>
+          <rect id="b-test" x="8" y="240" width="190" height="40" rx="8" class="box"/><text x="103" y="265" text-anchor="middle" class="t-mono">Teste</text>
+          <path id="be-test" d="M60 240 L60 88" class="edge" marker-end="url(#sarr)"/>
+          <path id="be-ctl-pf" d="M198 50 L398 40" class="edge"/><path id="be-ctl-px" d="M198 58 L398 110" class="edge"/>
+          <path id="be-ctl-db" d="M198 70 L398 180" class="edge"/><path id="be-ctl-mail" d="M198 80 L398 250" class="edge"/>
+          <path id="be-job-pf" d="M198 152 L398 48" class="edge"/><path id="be-job-px" d="M198 160 L398 118" class="edge"/>
+          <path id="be-job-db" d="M198 172 L398 186" class="edge"/><path id="be-job-mail" d="M198 184 L398 256" class="edge"/>
+          <rect id="b-pf" x="400" y="20" width="150" height="44" rx="8" class="box"/><text x="475" y="47" text-anchor="middle" class="t-mono">PagaFacilSdk</text>
+          <rect id="b-px" x="400" y="90" width="150" height="44" rx="8" class="box"/><text x="475" y="117" text-anchor="middle" class="t-mono">PixNowApi</text>
+          <rect id="b-db" x="400" y="160" width="150" height="44" rx="8" class="box"/><text x="475" y="187" text-anchor="middle" class="t-mono">Database</text>
+          <rect id="b-mail" x="400" y="230" width="150" height="44" rx="8" class="box"/><text x="475" y="257" text-anchor="middle" class="t-mono">MailServer</text>
+          <text x="300" y="292" text-anchor="middle" class="t-small">cada seta é um import de classe concreta; Config.gateway é lido nos dois</text>
+        </svg>
+        <span class="group-label">Pedidos</span>
+        <div class="ordbtns" id="orders"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="card">
+        <h3 id="resh">Resposta</h3>
+        <div class="msg" id="msg" aria-live="polite"></div>
+        <h3>O caminho da chamada</h3>
+        <ol class="trace" id="trace"></ol>
+        <h3>O mundo lá fora</h3>
+        <div class="facts" id="world"></div>
+        <div class="facts" id="charges"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: a regra de negócio presa no controller</h2>
+  <p>O checkout começou como um controller HTTP. A regra (estoque, frete grátis a partir de R$ 200, cobrar antes de reservar) foi escrita ali, entre o parse do formulário e a chamada ao SDK.
+    Quando veio a importação de pedidos B2B por CSV, o jeito rápido foi copiar o controller para um job. Os dois andaram separados desde então.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ports/before/CheckoutController.java</span>
+<pre><span class="k">long</span> total = subtotal >= 20000 ? subtotal : subtotal + 1990;
+<span class="k">if</span> (Config.gateway.equals("pixnow")) {
+  PixNowApi.Response r = pixNow.cobrar(form.get("token"), total);
+  ...
+} <span class="k">else</span> {
+<span class="bad">  <span class="c">// o SDK lança exceção fora do ar; ninguém tratou: vira 500</span></span>
+  Map&lt;String, String&gt; r = pagaFacil.charge(form.get("token"), BigDecimal.valueOf(total, 2));
+  ...
+}
+<span class="k">for</span> (...) db.updateStock(e.getKey(), -e.getValue());
+mail.send(form.get("email"), "Pedido " + id + " confirmado: " + brl(total));</pre>
+      <span class="file-tag">ports/before/B2bImportJob.java</span>
+<pre><span class="bad">db.updateStock(sku, -qty);                            <span class="c">// reserva antes de cobrar</span></span>
+<span class="bad">BigDecimal total = BigDecimal.valueOf(db.selectPrice(sku) * qty + 1990, 2);  <span class="c">// frete sempre</span></span>
+<span class="k">if</span> (Config.gateway.equals("pixnow")) {
+<span class="bad">  approved = pixNow.cobrar(f[3], total.longValue()).status() == 201;</span>
+} ...</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>site   ana   FONE+CAPA  → 201 Created · pedido P-101 · R$ 249,80
+csv    loja-norte · P-102 · R$ 399,70  <span class="bad">💥 frete cobrado</span>
+csv    loja-sul · recusado  <span class="bad">💥 CANECA 3 → 0 e ficou assim</span>
+csv    loja-leste · P-103 · R$ 259,50  <span class="bad">💥 frete de novo</span>
+site   bruno CANECA×2   → <span class="bad">409 Conflict · sem estoque: CANECA</span>
+
+sandbox do PagaFácil fora do ar:
+  FONE:1         esperado R$ 209,80  → <span class="bad">💥 PagaFácil: connection refused</span>
+  FONE:1,CAPA:1  esperado R$ 249,80  → <span class="bad">💥 PagaFácil: connection refused</span>
+sandbox no ar:
+  FONE:1         esperado R$ 209,80  → R$ 209,80 ✓
+passou, mas custou: <span class="bad">3 cobranças no sandbox, 3 e-mails enviados
+de verdade, 15 comandos SQL</span>.</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Uma regra por porta de entrada</h3><p>Cada jeito de entrar no sistema (site, CSV, amanhã um app ou uma fila) ganha a sua cópia da regra. O job reserva antes de cobrar, e a recusa da loja-sul tira as canecas da prateleira para sempre.</p></div>
+    <div class="note bad"><h3>Teste que depende do mundo</h3><p>Para verificar uma soma de frete é preciso banco, gateway no ar e SMTP. Quando o sandbox cai, o teste falha sem que a regra esteja errada; quando está no ar, manda e-mail de verdade.</p></div>
+    <div class="note bad"><h3>Fornecedor espalhado</h3><p>Reais em <code>BigDecimal</code>, <code>Map</code> de strings, exceção de rede: os detalhes do PagaFácil estão dentro de cada classe que cobra. Trocar de gateway é um <code>if</code> em cada uma, e o do job converteu errado.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O hexágono: portas dentro, adaptadores fora</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Hexágono com o caso de uso PlaceOrder e as portas CheckoutUseCase, PaymentGateway, Inventory, OrderStore e Notifier. À esquerda, adaptadores de entrada que chamam a porta de entrada. À direita, adaptadores de saída que implementam as portas de saída. Todas as setas de dependência apontam para o hexágono</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0 L12 6 L0 12 Z" class="mk-hollow"/></marker>
+        </defs>
+        <text x="20" y="28" class="t-accent">LADO QUE DIRIGE (DRIVING)</text>
+        <text x="880" y="28" text-anchor="end" class="t-accent">LADO DIRIGIDO (DRIVEN)</text>
+        <polygon points="330,60 570,60 660,210 570,360 330,360 240,210" class="box-accent"/>
+        <text x="450" y="190" text-anchor="middle" class="t-title">PlaceOrder</text>
+        <text x="450" y="208" text-anchor="middle" class="t-small">a regra, uma vez</text>
+        <text x="450" y="226" text-anchor="middle" class="t-stereo">after/core: zero imports de fora</text>
+        <rect x="252" y="188" width="120" height="44" rx="6" class="box"/><text x="312" y="206" text-anchor="middle" class="t-stereo">«porta»</text><text x="312" y="222" text-anchor="middle" class="t-mono">CheckoutUseCase</text>
+        <rect x="540" y="86" width="110" height="38" rx="6" class="box"/><text x="595" y="110" text-anchor="middle" class="t-mono">PaymentGateway</text>
+        <rect x="560" y="150" width="96" height="38" rx="6" class="box"/><text x="608" y="174" text-anchor="middle" class="t-mono">Inventory</text>
+        <rect x="560" y="232" width="96" height="38" rx="6" class="box"/><text x="608" y="256" text-anchor="middle" class="t-mono">OrderStore</text>
+        <rect x="540" y="296" width="110" height="38" rx="6" class="box"/><text x="595" y="320" text-anchor="middle" class="t-mono">Notifier</text>
+        <rect x="20" y="70" width="170" height="44" rx="8" class="box-soft"/><text x="105" y="97" text-anchor="middle" class="t-mono">HttpCheckoutAdapter</text>
+        <rect x="20" y="188" width="170" height="44" rx="8" class="box-soft"/><text x="105" y="215" text-anchor="middle" class="t-mono">CsvImportAdapter</text>
+        <rect x="20" y="306" width="170" height="44" rx="8" class="box-soft"/><text x="105" y="333" text-anchor="middle" class="t-mono">teste do núcleo</text>
+        <path d="M190 92 L250 200" class="edge" marker-end="url(#arr)"/><path d="M190 210 L250 210" class="edge" marker-end="url(#arr)"/><path d="M190 328 L250 220" class="edge" marker-end="url(#arr)"/>
+        <text x="200" y="150" class="t-small">chama</text>
+        <rect x="720" y="56" width="160" height="44" rx="8" class="box-soft"/><text x="800" y="76" text-anchor="middle" class="t-mono">PagaFacilPayment-</text><text x="800" y="91" text-anchor="middle" class="t-mono">Adapter</text>
+        <rect x="720" y="110" width="160" height="38" rx="8" class="box-soft"/><text x="800" y="134" text-anchor="middle" class="t-mono">PixNowPaymentAdapter</text>
+        <rect x="720" y="158" width="160" height="38" rx="8" class="box-soft"/><text x="800" y="182" text-anchor="middle" class="t-mono">SqlInventory</text>
+        <rect x="720" y="232" width="160" height="38" rx="8" class="box-soft"/><text x="800" y="256" text-anchor="middle" class="t-mono">SqlOrderStore</text>
+        <rect x="720" y="296" width="160" height="38" rx="8" class="box-soft"/><text x="800" y="320" text-anchor="middle" class="t-mono">SmtpNotifier</text>
+        <path d="M720 78 L652 102" class="edge-dash" marker-end="url(#tri)"/><path d="M720 129 L652 110" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M720 177 L658 170" class="edge-dash" marker-end="url(#tri)"/><path d="M720 251 L658 251" class="edge-dash" marker-end="url(#tri)"/><path d="M720 315 L652 315" class="edge-dash" marker-end="url(#tri)"/>
+        <text x="686" y="212" text-anchor="middle" class="t-small">implementa</text>
+        <text x="450" y="392" text-anchor="middle" class="t-small">Wiring, fora do hexágono, é o único lugar que conhece os dois lados: monta PlaceOrder com os adaptadores escolhidos.</text>
+      </svg>
+    </div>
+    <figcaption>Alistair Cockburn chamou de <b>Hexagonal Architecture</b> (2005); o nome que pegou depois é <b>Ports &amp; Adapters</b>. As <b>portas</b> pertencem à aplicação e falam a língua dela:
+      a de entrada diz o que ela faz (<code>CheckoutUseCase</code>), as de saída dizem o que ela precisa (<code>PaymentGateway</code> em centavos, com três respostas).
+      Os <b>adaptadores de entrada</b> chamam a porta; os <b>de saída</b> a implementam. Nos dois casos a seta de dependência aponta para dentro: o núcleo não importa nada de fora, nem SDK, nem SQL, nem HTTP.
+      O hexágono não tem significado próprio: são só lados suficientes para desenhar várias portas.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O pedido da Ana atravessa o hexágono</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Sequência: o formulário chega ao HttpCheckoutAdapter, que monta um PlaceOrderCommand e chama PlaceOrder. PlaceOrder consulta Inventory, cobra pela PaymentGateway, reserva, salva e notifica. O resultado PLACED volta e o adaptador o traduz para 201 Created</title>
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="150" height="36" rx="6" class="box-soft"/><text x="95" y="39" text-anchor="middle" class="t-mono">HttpCheckoutAdapter</text>
+        <rect x="260" y="16" width="130" height="36" rx="6" class="box-accent"/><text x="325" y="39" text-anchor="middle" class="t-mono">PlaceOrder</text>
+        <rect x="480" y="16" width="130" height="36" rx="6" class="box"/><text x="545" y="39" text-anchor="middle" class="t-mono">Inventory</text>
+        <rect x="700" y="16" width="180" height="36" rx="6" class="box"/><text x="790" y="39" text-anchor="middle" class="t-mono">PaymentGateway</text>
+        <line x1="95" y1="52" x2="95" y2="290" class="life"/><line x1="325" y1="52" x2="325" y2="290" class="life"/><line x1="545" y1="52" x2="545" y2="290" class="life"/><line x1="790" y1="52" x2="790" y2="290" class="life"/>
+        <path d="M95 78 H323" class="edge" marker-end="url(#arr2)"/><text x="210" y="72" text-anchor="middle" class="t-small">place(PlaceOrderCommand)</text>
+        <path d="M325 108 H543" class="edge" marker-end="url(#arr2)"/><text x="435" y="102" text-anchor="middle" class="t-small">available · unitPriceCents</text>
+        <path d="M325 140 H788" class="edge" marker-end="url(#arr2)"/><text x="560" y="134" text-anchor="middle" class="t-small">charge("tok_ok", 24980)</text>
+        <path d="M790 164 H327" class="edge-dash" marker-end="url(#arr2)"/><text x="560" y="158" text-anchor="middle" class="t-small">Charge(APPROVED) · o adaptador converteu reais e Map</text>
+        <path d="M325 196 H543" class="edge" marker-end="url(#arr2)"/><text x="435" y="190" text-anchor="middle" class="t-small">reserve(FONE, 1) · reserve(CAPA, 1)</text>
+        <text x="335" y="224" class="t-small">OrderStore.save → P-101 · Notifier.orderConfirmed</text>
+        <path d="M325 254 H97" class="edge-dash" marker-end="url(#arr2)"/><text x="210" y="248" text-anchor="middle" class="t-small">OrderResult PLACED, R$ 249,80</text>
+        <text x="20" y="284" class="t-small">"201 Created" só existe no adaptador.</text>
+      </svg>
+    </div>
+    <figcaption>O núcleo vê <code>PaymentGateway.charge(token, 24980)</code> e uma resposta <code>APPROVED</code>. Que do outro lado há um SDK que quer <code>BigDecimal</code> e devolve um <code>Map</code> só o <code>PagaFacilPaymentAdapter</code> sabe.
+      Do mesmo jeito, que a entrada era um formulário e a saída um 201 só o <code>HttpCheckoutAdapter</code> sabe. Pelo CSV, o miolo da sequência é idêntico.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O caso de uso, uma porta, dois adaptadores e o contrato</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ports/after/core/PlaceOrder.java</span>
+<pre><span class="k">public</span> OrderResult place(PlaceOrderCommand c) {
+  <span class="k">long</span> subtotal = 0;
+  <span class="k">for</span> (<span class="k">var</span> e : c.items().entrySet()) {
+    <span class="k">if</span> (inventory.available(e.getKey()) &lt; e.getValue()) <span class="k">return</span> OrderResult.outOfStock(e.getKey());
+    subtotal += inventory.unitPriceCents(e.getKey()) * e.getValue();
+  }
+  <span class="k">long</span> total = subtotal + shipping(subtotal);
+<span class="hl">  PaymentGateway.Charge charge = payments.charge(c.paymentToken(), total);</span>
+  <span class="k">switch</span> (charge.status()) { <span class="k">case</span> DECLINED: ...  <span class="k">case</span> UNAVAILABLE: ... }
+  c.items().forEach(inventory::reserve);          <span class="c">// só depois de cobrar</span>
+  String id = orders.save(c.customer(), total, c.items());
+  notifier.orderConfirmed(c.email(), id, total);
+  <span class="k">return</span> OrderResult.placed(id, total);
+}</pre>
+      <span class="file-tag">ports/after/core/PaymentGateway.java</span>
+<pre><span class="k">public interface</span> PaymentGateway {
+  <span class="k">enum</span> Status { APPROVED, DECLINED, UNAVAILABLE }
+  <span class="k">record</span> Charge(Status status, String transactionId) {}
+  Charge charge(String paymentToken, <span class="k">long</span> amountCents);
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ports/after/adapters/PagaFacilPaymentAdapter.java</span>
+<pre><span class="k">try</span> {
+<span class="hl">  Map&lt;String, String&gt; r = sdk.charge(token, BigDecimal.valueOf(amountCents, 2));</span>
+  <span class="k">return new</span> Charge("APPROVED".equals(r.get("status")) ? APPROVED : DECLINED, r.get("transaction_id"));
+} <span class="k">catch</span> (IllegalStateException e) {
+  <span class="k">return new</span> Charge(UNAVAILABLE, <span class="k">null</span>);
+}</pre>
+      <span class="file-tag">ports/after/Wiring.java</span>
+<pre><span class="k">return switch</span> (name) {
+  <span class="k">case</span> "pagafacil" -> <span class="k">new</span> PagaFacilPaymentAdapter(pagaFacil);
+<span class="hl">  <span class="k">case</span> "pixnow" -> <span class="k">new</span> PixNowPaymentAdapter(pixNow);</span>
+  ...
+};</pre>
+      <span class="file-tag">saída do cenário 3: o contrato da porta</span>
+<pre>Fake (dos testes)  3/3 ✓
+PagaFácil          3/3 ✓
+PixNow             3/3 ✓
+<span class="bad">PixNow apressado   1/3</span>
+    ✗ aprova e cobra o valor exato: cobrou R$ 2,49 de R$ 249,80
+    ✗ fora do ar vira UNAVAILABLE, sem exceção: veio DECLINED
+arquivos alterados em after/core: 0</pre>
+    </div>
+  </div>
+  <p>O mesmo <code>PaymentGatewayContract</code> roda contra o fake dos testes e contra cada adaptador real. É ele que garante que o fake não mente sobre o mundo:
+    se o fake e o PixNow passam no mesmo contrato, os testes do núcleo feitos com o fake valem para produção. O adaptador "apressado", copiado do PagaFácil, é barrado no build.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Portas como interfaces funcionais, desfecho selado</h2>
+  <p>A ideia não muda: as setas ainda apontam para dentro. Muda o peso. Cada porta vira uma interface funcional de um método, reunidas num <code>record Ports</code>,
+    e um adaptador de teste é uma lambda escrita no próprio teste. O <code>OrderResult</code>, que tinha <code>orderId</code> nulo quando recusado, vira um <code>sealed interface Outcome</code> em que cada caso carrega só o que tem.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ports/modern/Checkout.java</span>
+<pre><span class="k">public record</span> Ports(Lookup lookup, Charge charge, Reserve reserve, Save save, Notify notifier) {}
+
+<span class="k">public sealed interface</span> Outcome {
+  <span class="k">record</span> Placed(String orderId, <span class="k">long</span> totalCents) <span class="k">implements</span> Outcome {}
+  <span class="k">record</span> OutOfStock(String sku, <span class="k">int</span> available, <span class="k">int</span> requested) <span class="k">implements</span> Outcome {}
+  <span class="k">record</span> Declined(<span class="k">long</span> totalCents) <span class="k">implements</span> Outcome {}
+  <span class="k">record</span> Unavailable(String provider) <span class="k">implements</span> Outcome {}
+<span class="hl">  <span class="k">record</span> NeedsReview(<span class="k">long</span> totalCents) <span class="k">implements</span> Outcome {}   <span class="c">// regra nova</span></span>
+}</pre>
+      <span class="file-tag">ports/modern/Adapters.java</span>
+<pre><span class="k">public static</span> String http(Outcome o) {
+  <span class="k">return switch</span> (o) {   <span class="c">// sem default</span>
+    <span class="k">case</span> Placed(<span class="k">var</span> id, <span class="k">var</span> total) -> "201 Created · pedido " + id + " · " + brl(total);
+    <span class="k">case</span> OutOfStock(<span class="k">var</span> sku, <span class="k">var</span> has, <span class="k">var</span> wants) -> "409 Conflict · " + sku + ": " + has + " de " + wants;
+    <span class="k">case</span> Declined d -> "402 Payment Required · pagamento recusado";
+    <span class="k">case</span> Unavailable(<span class="k">var</span> provider) -> "503 Service Unavailable · " + provider + " fora do ar";
+<span class="hl">    <span class="k">case</span> NeedsReview(<span class="k">var</span> total) -> "202 Accepted · " + brl(total) + " em análise antifraude";</span>
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>            desfecho      HTTP
+ana         Placed        201 Created · pedido T-1 · R$ 249,80
+carla       OutOfStock    409 Conflict · MOCHILA: 0 de 1
+bruno       Declined      402 Payment Required · pagamento recusado
+diego       Unavailable   503 Service Unavailable · PixNow fora do ar
+loja-oeste  NeedsReview   202 Accepted · R$ 1.119,00 em análise antifraude
+
+o que o núcleo pediu às portas:
+  [reservou 1 FONE, reservou 1 CAPA, avisou ana@email.com]</pre>
+      <p class="hint">Quando <code>NeedsReview</code> entrou no <code>sealed</code>, os dois switches de entrada (HTTP e CSV) pararam de compilar até ganhar o caso. Com um <code>default</code>, um pedido de R$ 1.119 viraria "500" ou "recusado" sem ninguém perceber.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Regra</th><th>Testar a regra</th><th>Trocar o gateway</th><th>Nova entrada (app, fila)</th></tr></thead>
+      <tbody>
+        <tr><td>Regra no controller (before)</td><td>uma cópia por entrada</td><td>banco + sandbox + SMTP</td><td>um <code>if</code> em cada classe que cobra</td><td>outra cópia</td></tr>
+        <tr class="us"><td>Ports &amp; Adapters (after)</td><td>uma vez, no núcleo</td><td>fakes em memória</td><td>um adaptador + uma linha no Wiring</td><td>um adaptador de entrada</td></tr>
+        <tr class="us"><td>Portas como funções (modern)</td><td>uma vez, uma função</td><td>lambdas no próprio teste</td><td>uma lambda + uma linha</td><td>um switch exaustivo</td></tr>
+        <tr><td>Camadas clássicas (controller → service → DAO)</td><td>no service</td><td>mock do DAO</td><td>o service importa o SDK</td><td>outro controller</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>CRUD fino</h3><p>Se a aplicação é um formulário sobre uma tabela, sem regra, as portas viram interfaces que só repassam chamadas. Um controller e um repositório bastam.</p></div>
+    <div class="note warn"><h3>Interface por reflexo</h3><p>Porta é fronteira com o mundo, não toda classe. Criar <code>FooService</code> + <code>FooServiceImpl</code> para tudo, dentro do núcleo, é cerimônia sem ganho.</p></div>
+    <div class="note warn"><h3>Fake que mente</h3><p>Testar o núcleo com fakes só vale se o fake se comporta como o real. Sem o teste de contrato rodando contra os dois, o fake aprova o que o gateway recusaria.</p></div>
+    <div class="note warn"><h3>Portas com cara de fornecedor</h3><p>Uma porta <code>PagaFacilGateway</code> com <code>BigDecimal</code> e <code>Map</code> é o SDK com outro nome. A porta descreve o que o núcleo precisa, na língua dele.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Mais de uma entrada para a mesma regra; fornecedores que mudam; testes lentos ou instáveis porque passam pela infraestrutura.</p></div>
+    <div class="note ok"><h3>A regra é verificável</h3><p>"Nada em <code>core</code> importa <code>adapters</code>" vira um teste de arquitetura (ArchUnit) ou um módulo Maven separado, e deixa de depender de disciplina.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Ports &amp; Adapters e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Ports &amp; Adapters</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/11-adapter.html">Adapter</a></td><td>Cada adaptador de saída é um Adapter do GoF: converte a interface do SDK na porta que o núcleo espera. O pattern de arquitetura é o Adapter aplicado em todas as fronteiras, com a regra de dependência por cima.</td></tr>
+        <tr><td><a href="24-repository.html">Repository</a></td><td>Um repositório é uma porta de saída para persistência: <code>OrderStore</code> e <code>Inventory</code> aqui, <code>OrderRepository</code> no 24.</td></tr>
+        <tr><td><a href="../structural/14-facade.html">Facade</a></td><td>A porta de entrada parece uma fachada sobre o núcleo, mas é desenhada a partir dos casos de uso, não para esconder subsistemas.</td></tr>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy</a></td><td>Trocar o adaptador do gateway é trocar uma estratégia, escolhida uma vez na raiz de composição.</td></tr>
+        <tr><td><a href="../creational/07-abstract-factory.html">Abstract Factory</a></td><td>O <code>Wiring</code> monta famílias coerentes de adaptadores (produção, teste), como uma fábrica abstrata feita à mão.</td></tr>
+        <tr><td>Onion, Clean Architecture</td><td>A mesma regra de dependência, com mais anéis nomeados (entidades, casos de uso, interface). Ports &amp; Adapters é a versão com menos vocabulário.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Portas e adaptadores no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>SLF4J</td><td><code>org.slf4j.Logger</code> + Logback, Log4j 2 ou JUL por baixo</td><td>A API é a porta; cada binding é um adaptador. O código da aplicação não importa o backend.</td></tr>
+        <tr><td>JDBC</td><td><code>java.sql.Connection</code>, <code>DataSource</code> e um driver por banco</td><td>A porta é do JDK; o driver do Postgres ou do MySQL é o adaptador.</td></tr>
+        <tr><td>Spring</td><td><code>@RestController</code>, <code>@KafkaListener</code>, <code>@Scheduled</code> chamando o mesmo serviço</td><td>Adaptadores de entrada; a configuração <code>@Bean</code> é a raiz de composição.</td></tr>
+        <tr><td>jMolecules</td><td><code>@PrimaryPort</code>, <code>@SecondaryPort</code>, <code>@PrimaryAdapter</code>, <code>@SecondaryAdapter</code></td><td>Anotações que documentam o papel de cada tipo e alimentam verificações.</td></tr>
+        <tr><td>ArchUnit</td><td><code>noClasses().that().resideInAPackage("..core..").should().dependOnClassesThat().resideInAPackage("..adapters..")</code></td><td>A regra de dependência como teste que quebra o build.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que é arquitetura hexagonal?</summary><p>Um jeito de organizar a aplicação com a regra de negócio no centro, falando com o mundo só por portas (interfaces da própria aplicação). Interfaces de usuário, filas, bancos e serviços externos se ligam por adaptadores, e todas as dependências apontam para o centro.</p></details>
+    <details><summary>Qual a diferença entre porta de entrada e de saída?</summary><p>A de entrada (driving, primária) é o que a aplicação oferece: os casos de uso, chamados por adaptadores como um controller ou um consumidor de fila. A de saída (driven, secundária) é o que a aplicação precisa: persistência, pagamento, notificação, implementadas por adaptadores de infraestrutura.</p></details>
+    <details><summary>Qual a diferença para a arquitetura em camadas?</summary><p>Nas camadas a dependência desce até a infraestrutura: o serviço importa o DAO, o SDK, o cliente HTTP. No hexágono a interface da infraestrutura é definida pelo núcleo e implementada fora, então a dependência se inverte. É a inversão de dependência aplicada à arquitetura inteira.</p></details>
+    <details><summary>Como você testa o núcleo?</summary><p>Com adaptadores de teste nas portas de saída (fakes em memória) e chamando a porta de entrada direto. E com testes de contrato que rodam a mesma bateria contra o fake e contra cada adaptador real, para que o fake continue honesto.</p></details>
+    <details><summary>Onde fica a escolha de qual adaptador usar?</summary><p>Na raiz de composição: o <code>main</code>, a configuração do Spring, um módulo de wiring. É o único lugar que conhece núcleo e adaptadores ao mesmo tempo.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=ports</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: a regra no controller e uma cópia velha no job de CSV; frete cobrado errado, estoque preso pela recusa, e um teste de frete que precisa de banco, sandbox e SMTP.</li>
+    <li><b>Cenário 2</b>: um núcleo com duas entradas e quatro saídas; site e CSV dão a mesma resposta, a queda do gateway vira 503, e cinco testes do núcleo rodam com fakes.</li>
+    <li><b>Cenário 3</b>: troca para o PixNow; no antes o job cobra R$ 3,99 por um pedido de R$ 399,70, no depois o contrato da porta barra o adaptador errado e o núcleo não muda.</li>
+    <li><b>Cenário 4</b>: portas como lambdas e desfecho selado; uma regra nova (antifraude acima de R$ 1.000) obriga os dois adaptadores de entrada a tratá-la.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/ports</code>, com os subpacotes <code>before</code>, <code>after</code> (<code>core</code>, <code>adapters</code>, <code>testing</code> e o <code>Wiring</code>) e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const reais = c => (c / 100).toFixed(2);
+  const PRICES = { FONE: 18990, CAPA: 5990, CANECA: 3990, MOCHILA: 19990 };
+  const INITIAL = { FONE: 5, CAPA: 10, CANECA: 3, MOCHILA: 0 };
+  const ORDERS = [
+    { who: "ana", items: [["FONE", 1], ["CAPA", 1]], token: "tok_ok" },
+    { who: "bruno", items: [["CANECA", 2]], token: "tok_ok" },
+    { who: "loja-norte", items: [["FONE", 2]], token: "tok_ok" },
+    { who: "loja-sul", items: [["CANECA", 3]], token: "tok_recusado" },
+    { who: "carla", items: [["MOCHILA", 1]], token: "tok_ok" },
+    { who: "loja-oeste", items: [["FONE", 4], ["CAPA", 6]], token: "tok_ok" },
+  ];
+  const itemsTxt = o => o.items.map(([s, q]) => s + ":" + q).join(",");
+  const subtotalOf = o => o.items.reduce((a, [s, q]) => a + PRICES[s] * q, 0);
+  const totalOf = o => { const s = subtotalOf(o); return s + (s >= 20000 ? 0 : 1990); };
+  const GW = { pagafacil: "PagaFácil", pixnow: "PixNow" };
+
+  let impl = "after", entry = "site", gw = "pagafacil", down = false, world, last;
+
+  function freshWorld() { return { stock: Object.assign({}, INITIAL), held: {}, orders: 0, charged: [], mails: 0, sql: 0 }; }
+
+  // ---------- o provedor de verdade (PagaFacilSdk / PixNowApi) ----------
+  // devolve "approved" | "declined" | "down"; o PagaFácil fora do ar lança, e quem chama decide o que fazer
+  function provider(w, name, token, cents, expected) {
+    if (down) { if (name === "pagafacil") throw new Error("PagaFácil: connection refused"); return "down"; }
+    if (token === "tok_recusado") return "declined";
+    w.charged.push({ gw: name, cents, expected });
+    return "approved";
+  }
+
+  // ---------- antes ----------
+  function controller(o, w, T, isTest) {
+    const who = isTest ? "teste" : o.who, email = who + "@email.com", p = [];
+    T(isTest ? "teste → new CheckoutController(db, sdk, pix, smtp).post(form)" : "CheckoutController.post(form)", "in");
+    let sub = 0;
+    for (const [s, q] of o.items) {
+      w.sql += 2; T("SELECT estoque, preco FROM produtos WHERE sku = '" + s + "'");
+      if (w.stock[s] < q) {
+        if (w.held[s]) p.push("409 para o " + who + ": as " + w.held[s] + " unidades de " + s + " estão na prateleira, presas pela recusa que o job reservou");
+        return { code: 409, resp: "409 Conflict · sem estoque: " + s, p, boom: w.held[s] ? ["b-db"] : [] };
+      }
+      sub += PRICES[s] * q;
+    }
+    const total = sub >= 20000 ? sub : sub + 1990;
+    if (gw === "pixnow") {
+      T("Config.gateway = \"pixnow\" → PixNowApi.cobrar(\"" + o.token + "\", " + total + ")");
+      const r = provider(w, "pixnow", o.token, total, total);
+      if (r === "down") { T("← 503"); return { code: 503, resp: "503 Service Unavailable · tente de novo em instantes", p }; }
+      if (r === "declined") { T("← 402"); return { code: 402, resp: "402 Payment Required · pagamento recusado", p }; }
+      T("← 201");
+    } else {
+      T("Config.gateway = \"pagafacil\" → PagaFacilSdk.charge(\"" + o.token + "\", new BigDecimal(\"" + reais(total) + "\"))");
+      let r;
+      try { r = provider(w, "pagafacil", o.token, total, total); }
+      catch (e) {
+        T("💥 IllegalStateException: " + e.message + " (ninguém tratou)", "bad");
+        p.push(isTest ? "o teste do frete falhou por causa da rede, não da regra" : "a exceção do SDK atravessou o controller: o cliente vê 500");
+        return { code: 500, resp: "500 Internal Server Error · IllegalStateException: " + e.message, p, boom: ["b-pf"] };
+      }
+      if (r === "declined") { T("← {status=DENIED}"); return { code: 402, resp: "402 Payment Required · pagamento recusado", p }; }
+      T("← {status=APPROVED}");
+    }
+    for (const [s, q] of o.items) { w.stock[s] -= q; w.sql++; T("UPDATE produtos SET estoque = estoque - " + q + " WHERE sku = '" + s + "'"); }
+    w.orders++; w.sql++; const id = "P-" + (100 + w.orders);
+    T("INSERT INTO pedidos VALUES ('" + id + "', '" + who + "', " + total + ")");
+    w.mails++; T("MailServer.send(\"" + email + "\", \"Pedido " + id + " confirmado\")");
+    if (isTest) p.push("o teste cobrou no provedor e mandou e-mail de verdade para " + email);
+    return { code: 201, resp: "201 Created · pedido " + id + " · " + brl(total), total, p, mailed: true };
+  }
+
+  function job(o, w, T) {
+    const p = [], reserved = [];
+    T("B2bImportJob.run(csv)", "in");
+    T("linha: " + o.who + ";compras@" + o.who + ".com;" + itemsTxt(o) + ";" + o.token, "out");
+    let sub = 0;
+    for (const [s, q] of o.items) {
+      w.sql++; T("SELECT estoque FROM produtos WHERE sku = '" + s + "'");
+      if (w.stock[s] < q) { hold(reserved, w, p); return { resp: o.who + " · sem estoque", p }; }
+      w.stock[s] -= q; reserved.push([s, q]); w.sql += 2;
+      T("UPDATE produtos SET estoque = estoque - " + q + " WHERE sku = '" + s + "'  (reserva antes de cobrar)", "bad");
+      sub += PRICES[s] * q;
+    }
+    const total = sub + 1990, right = totalOf(o);
+    T("total = " + reais(sub) + " + 19.90  (frete sempre)", total !== right ? "bad" : "");
+    if (total !== right) p.push("frete cobrado: " + brl(sub) + " já passa de R$ 200, o total certo é " + brl(right));
+    let ok;
+    if (gw === "pixnow") {
+      const sent = Math.floor(total / 100);
+      T("PixNowApi.cobrar(\"" + o.token + "\", total.longValue() = " + sent + ")  ← reais lidos como centavos", "bad");
+      const r = provider(w, "pixnow", o.token, sent, total);
+      ok = r === "approved";
+      T("← " + (r === "approved" ? "201" : r === "declined" ? "402" : "503") + (r === "down" ? "  (o job trata como recusado)" : ""));
+      if (ok) p.push("o PixNow cobrou " + brl(sent) + " por um pedido de " + brl(total));
+    } else {
+      T("PagaFacilSdk.charge(\"" + o.token + "\", new BigDecimal(\"" + reais(total) + "\"))");
+      try { ok = provider(w, "pagafacil", o.token, total, total) === "approved"; }
+      catch (e) {
+        T("💥 IllegalStateException: " + e.message + ": o job aborta no meio da rodada", "bad");
+        hold(reserved, w, p);
+        return { resp: o.who + " · 💥 job abortou", p, boom: ["b-pf", "b-db"] };
+      }
+      T("← {status=" + (ok ? "APPROVED" : "DENIED") + "}");
+    }
+    if (!ok) { hold(reserved, w, p); return { resp: o.who + " · recusado", p, boom: ["b-db"] }; }
+    w.orders++; w.sql++; const id = "P-" + (100 + w.orders);
+    T("INSERT INTO pedidos VALUES ('" + id + "', '" + o.who + "', " + total + ")");
+    w.mails++; T("MailServer.send(\"compras@" + o.who + ".com\", \"Pedido " + id + " confirmado: " + brl(total) + "\")");
+    return { resp: o.who + " · " + id + " · " + brl(total), p, mailed: true, boom: gw === "pixnow" ? ["b-px"] : [] };
+  }
+  function hold(reserved, w, p) {
+    if (!reserved.length) return;
+    reserved.forEach(([s, q]) => { w.held[s] = (w.held[s] || 0) + q; });
+    p.push("a reserva ficou sem venda: " + reserved.map(([s, q]) => q + " " + s).join(", ") + " fora da prateleira para sempre");
+  }
+
+  // ---------- depois e moderno: um núcleo, portas e adaptadores ----------
+  function core(o, w, T, test) {
+    const modern = impl === "modern", stock = test ? Object.assign({}, INITIAL) : w.stock;
+    const who = test ? "teste" : o.who, email = (entry === "csv" ? "compras@" + who + ".com" : who + "@email.com");
+    const n = names(test);
+    T(modern ? "Checkout.place(cmd, ports)" : "PlaceOrder.place(cmd)", "in");
+    let sub = 0;
+    for (const [s, q] of o.items) {
+      if (!test) w.sql += 2;
+      T((modern ? "ports.lookup().find(\"" + s + "\")" : "Inventory.available(\"" + s + "\")") + " → " + n.inv + (test ? " → " : ": SELECT … → ") + stock[s], "out");
+      if (stock[s] < q) return { st: "OUT_OF_STOCK", sku: s, has: stock[s], wants: q, used: [] };
+      sub += PRICES[s] * q;
+    }
+    const total = sub + (sub >= 20000 ? 0 : 1990);
+    if (modern && total > 100000) { T("total " + brl(total) + " > R$ 1.000,00 → antifraude antes de cobrar", "out"); return { st: "NEEDS_REVIEW", total, used: [] }; }
+    T((modern ? "ports.charge().charge" : "PaymentGateway.charge") + "(\"" + o.token + "\", " + total + ")", "out");
+    let r;
+    if (test) { r = down ? "down" : o.token === "tok_recusado" ? "declined" : "approved"; T("  " + n.pay + (down ? " offline" : "") + " → " + { approved: "aprova", declined: "recusa", down: "fora do ar" }[r]); }
+    else if (gw === "pixnow") { r = provider(w, "pixnow", o.token, total, total); T("  " + n.pay + ": cobrar(\"" + o.token + "\", " + total + ") → " + (r === "approved" ? 201 : r === "declined" ? 402 : 503)); }
+    else {
+      try { r = provider(w, "pagafacil", o.token, total, total); T("  " + n.pay + ": sdk.charge(…, " + reais(total) + ") → " + (r === "approved" ? "APPROVED" : "DENIED")); }
+      catch (e) { r = "down"; T("  " + n.pay + ": IllegalStateException capturada no adaptador"); }
+    }
+    const back = { approved: modern ? "Payment.Approved" : "APPROVED", declined: modern ? "Payment.Refused" : "DECLINED", down: modern ? "Payment.Down[provider=" + GW[gw] + "]" : "UNAVAILABLE" }[r];
+    T("← " + back, "out");
+    if (r === "declined") return { st: "DECLINED", total, used: ["pay"] };
+    if (r === "down") return { st: "UNAVAILABLE", total, used: ["pay"] };
+    for (const [s, q] of o.items) { stock[s] -= q; if (!test) w.sql++; T((modern ? "ports.reserve().reserve" : "Inventory.reserve") + "(\"" + s + "\", " + q + ") → " + n.inv, "out"); }
+    let id;
+    if (test) id = "T-1"; else { w.orders++; w.sql++; id = "P-" + (100 + w.orders); }
+    T((modern ? "ports.save().save(cmd, " + total + ")" : "OrderStore.save") + " → " + n.ord + " → " + id, "out");
+    if (!test) w.mails++;
+    T((modern ? "ports.notifier().confirmed" : "Notifier.orderConfirmed") + " → " + n.not + (test ? ": anotou " : ": e-mail para ") + email, "out");
+    return { st: "PLACED", id, total, used: ["pay", "ord", "not"] };
+  }
+  function names(test) {
+    if (impl === "modern") return test
+      ? { pay: "λ do teste", inv: "λ em memória", ord: "λ em memória", not: "λ que anota" }
+      : { pay: gw === "pixnow" ? "pixNow(api)" : "pagaFacil(sdk)", inv: "λ sobre Database", ord: "λ sobre Database", not: "λ sobre MailServer" };
+    return test
+      ? { pay: "FakePaymentGateway", inv: "InMemoryInventory", ord: "InMemoryOrderStore", not: "RecordingNotifier" }
+      : { pay: gw === "pixnow" ? "PixNowPaymentAdapter" : "PagaFacilPaymentAdapter", inv: "SqlInventory", ord: "SqlOrderStore", not: "SmtpNotifier" };
+  }
+  function outcomeName(r) {
+    if (impl !== "modern") return "OrderResult " + (r.st === "UNAVAILABLE" ? "PAYMENT_UNAVAILABLE" : r.st);
+    switch (r.st) {
+      case "PLACED": return "Outcome.Placed[orderId=" + r.id + ", totalCents=" + r.total + "]";
+      case "OUT_OF_STOCK": return "Outcome.OutOfStock[sku=" + r.sku + ", available=" + r.has + ", requested=" + r.wants + "]";
+      case "DECLINED": return "Outcome.Declined[totalCents=" + r.total + "]";
+      case "UNAVAILABLE": return "Outcome.Unavailable[provider=" + GW[gw] + "]";
+      case "NEEDS_REVIEW": return "Outcome.NeedsReview[totalCents=" + r.total + "]";
+    }
+  }
+  function http(r) {
+    const m = impl === "modern";
+    switch (r.st) {
+      case "PLACED": return "201 Created · pedido " + r.id + " · " + brl(r.total);
+      case "OUT_OF_STOCK": return "409 Conflict · " + (m ? r.sku + ": " + r.has + " de " + r.wants : "sem estoque: " + r.sku);
+      case "DECLINED": return "402 Payment Required · pagamento recusado";
+      case "UNAVAILABLE": return "503 Service Unavailable · " + (m ? GW[gw] + " fora do ar" : "tente de novo em instantes");
+      case "NEEDS_REVIEW": return "202 Accepted · " + brl(r.total) + " em análise antifraude";
+    }
+  }
+  function csvLine(who, r) {
+    switch (r.st) {
+      case "PLACED": return who + " · " + r.id + " · " + brl(r.total);
+      case "OUT_OF_STOCK": return who + " · " + (impl === "modern" ? "sem estoque de " + r.sku : "sem estoque");
+      case "DECLINED": return who + " · recusado";
+      case "UNAVAILABLE": return who + " · gateway fora, fica para a próxima rodada";
+      case "NEEDS_REVIEW": return who + " · separado para o antifraude";
+    }
+  }
+
+  function send(i) {
+    const o = ORDERS[i], trace = [], T = (t, c) => trace.push({ t, c: c || "" });
+    let res;
+    if (impl === "before") {
+      const r = entry === "csv" ? job(o, world, T) : controller(o, world, T, entry === "test");
+      if (entry === "test") {
+        const want = totalOf(o);
+        const passed = r.code === 201 && r.total === want;
+        r.resp = (passed ? "✓ " : "✗ ") + "teste " + itemsTxt(o) + ": esperado " + (r.code === 201 || r.code === 500 ? brl(want) : "201") + ", veio " + (r.code === 201 ? brl(r.total) : r.resp);
+        if (r.code === 409 || r.code === 402) r.resp = "teste " + itemsTxt(o) + ": " + r.resp.split(", veio ")[1];
+      }
+      res = { resp: r.resp, problems: r.p, trace, boom: r.boom || [], mailed: !!r.mailed, charged: trace.some(x => /cobrar|charge/.test(x.t)),
+        cls: entry === "test" && r.code === 201 ? "warn" : r.p.length ? "bad" : (r.code && r.code >= 400) || /recusado|sem estoque/.test(r.resp) ? "warn" : "ok" };
+    } else {
+      const test = entry === "test";
+      T(entry === "site" ? (impl === "modern" ? "Adapters.fromForm(form) → Command" : "HttpCheckoutAdapter.post(form) → PlaceOrderCommand")
+        : entry === "csv" ? (impl === "modern" ? "linha do CSV → Command" : "CsvImportAdapter: linha " + o.who + ";…;" + itemsTxt(o) + " → PlaceOrderCommand")
+        : (impl === "modern" ? "teste: Checkout.place(cmd, Adapters.inMemory(…))" : "teste: new PlaceOrder(fakes).place(cmd)"), "in");
+      const r = core(o, world, T, test);
+      let resp;
+      if (test) {
+        const expect = { PLACED: "total " + brl(r.total || 0), OUT_OF_STOCK: "sem estoque de " + r.sku, DECLINED: "nada reservado, ninguém avisado", UNAVAILABLE: "nada reservado", NEEDS_REVIEW: "nada cobrado" }[r.st];
+        resp = "✓ teste do núcleo: " + r.st + " · " + expect;
+      } else resp = entry === "site" ? http(r) : csvLine(o.who, r);
+      T(outcomeName(r) + " → " + (entry === "site" ? (impl === "modern" ? "Adapters.http" : "HttpCheckoutAdapter") : entry === "csv" ? (impl === "modern" ? "Adapters.csv" : "CsvImportAdapter") : "assert"), "in");
+      res = { resp, problems: [], trace, r, test, cls: r.st === "PLACED" || test ? "ok" : "warn" };
+    }
+    res.order = i; last = res; render();
+  }
+
+  // ---------- desenho ----------
+  const setCls = (id, base, on, boom) => $(id).setAttribute("class", base + (boom ? " boom" : on ? " on" : ""));
+  function drawHex() {
+    const r = last && last.r, test = entry === "test", n = names(test), used = r ? r.used : [];
+    ["site", "csv", "test"].forEach(k => { setCls("n-" + k, "box", last && entry === k); setCls("e-" + k, "edge", last && entry === k); });
+    setCls("n-core", "hex", !!last);
+    [["pay", used.indexOf("pay") >= 0], ["inv", !!last], ["ord", used.indexOf("ord") >= 0], ["not", used.indexOf("not") >= 0]]
+      .forEach(([k, on]) => { setCls("n-" + k, "box", on); setCls("e-" + k, "edge", on); $("t-" + k).textContent = short(n[k]); });
+    $("t-core").textContent = impl === "modern" ? "Checkout.place" : "PlaceOrder";
+    $("t-port").textContent = impl === "modern" ? "record Ports" : "CheckoutUseCase";
+  }
+  const short = s => s.replace("PaymentAdapter", "Adapter").replace("PaymentGateway", "Payment");
+  function drawBefore() {
+    const src = entry === "csv" ? "job" : "ctl", boom = last ? last.boom : [];
+    setCls("b-ctl", "box", last && src === "ctl"); setCls("b-job", "box", last && src === "job");
+    setCls("b-test", "box", last && entry === "test"); setCls("be-test", "edge", last && entry === "test");
+    ["pf", "px", "db", "mail"].forEach(k => {
+      const on = last && (k === "db" || (k === "mail" && last.mailed) || (k === "pf" && gw === "pagafacil" && last.charged) || (k === "px" && gw === "pixnow" && last.charged));
+      setCls("b-" + k, "box", on, boom.indexOf("b-" + k) >= 0);
+      setCls("be-ctl-" + k, "edge", on && src === "ctl"); setCls("be-job-" + k, "edge", on && src === "job");
+    });
+  }
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", b.dataset.impl === impl));
+    document.querySelectorAll("[data-entry]").forEach(b => b.setAttribute("aria-pressed", b.dataset.entry === entry));
+    document.querySelectorAll("[data-gw]").forEach(b => b.setAttribute("aria-pressed", b.dataset.gw === gw));
+    $("svg-before").style.display = impl === "before" ? "" : "none";
+    $("svg-hex").style.display = impl === "before" ? "none" : "";
+    if (impl === "before") drawBefore(); else drawHex();
+
+    const ob = $("orders"); ob.replaceChildren();
+    ORDERS.forEach((o, i) => {
+      const b = document.createElement("button"); b.type = "button";
+      if (last && last.order === i) b.setAttribute("aria-pressed", "true");
+      const h = document.createElement("b"); h.textContent = o.who + (o.token === "tok_recusado" ? " · cartão recusado" : "");
+      const s = document.createElement("span"); s.textContent = itemsTxt(o) + " · " + brl(totalOf(o));
+      b.append(h, s); b.addEventListener("click", () => send(i)); ob.append(b);
+    });
+
+    const m = $("msg"), tr = $("trace");
+    tr.replaceChildren();
+    $("resh").textContent = entry === "site" ? "Resposta HTTP" : entry === "csv" ? "Linha do relatório do CSV" : "Resultado do teste";
+    if (!last) { m.className = "msg"; m.textContent = "Envie um pedido."; }
+    else {
+      m.className = "msg " + last.cls; m.textContent = last.resp;
+      last.trace.forEach(x => { const li = document.createElement("li"); li.textContent = x.t; if (x.c) li.className = x.c; tr.append(li); });
+    }
+
+    const wd = $("world"); wd.replaceChildren();
+    const chip = (box, t, bad) => { const s = document.createElement("span"); s.textContent = t; if (bad) s.className = "bad"; box.append(s); };
+    Object.keys(INITIAL).forEach(k => chip(wd, k + " " + world.stock[k] + (world.held[k] ? " (" + world.held[k] + " presas)" : ""), !!world.held[k]));
+    chip(wd, "pedidos " + world.orders); chip(wd, "e-mails reais " + world.mails); chip(wd, "SQL " + world.sql);
+    const cd = $("charges"); cd.replaceChildren();
+    if (!world.charged.length) chip(cd, "nenhuma cobrança nos provedores");
+    world.charged.forEach(c => chip(cd, GW[c.gw] + " cobrou " + brl(c.cents) + (c.cents !== c.expected ? " de " + brl(c.expected) + " 💥" : ""), c.cents !== c.expected));
+
+    const v = $("verdict");
+    if (!last) { v.className = "verdict"; v.textContent = impl === "before" ? "Regra no controller e uma cópia no job. Envie pedidos pelas duas entradas." : "Um núcleo; site, CSV e teste entram pela mesma porta."; return; }
+    if (impl === "before") {
+      if (last.problems.length) { v.className = "verdict bad"; v.textContent = "💥 " + last.problems.join("; ") + "."; }
+      else { v.className = "verdict"; v.textContent = "Este pedido passou. Tente a loja-sul pelo CSV e depois o Bruno pelo site; ou o PixNow com a loja-norte pelo CSV; ou um teste com o gateway fora."; }
+      return;
+    }
+    const r = last.r, notes = [];
+    if (last.test) notes.push("Teste com adaptadores em memória: o mundo lá fora não mudou");
+    else notes.push("A mesma regra para o site e para o CSV: o total, a ordem cobrar-depois-reservar e o frete vêm do núcleo");
+    if (r.st === "UNAVAILABLE") notes.push("a queda do gateway virou " + (impl === "modern" ? "Payment.Down" : "UNAVAILABLE") + " no adaptador, e nada foi reservado");
+    if (r.st === "DECLINED") notes.push("recusado: nada reservado, ninguém avisado");
+    if (r.st === "NEEDS_REVIEW") notes.push("NeedsReview: nada cobrado, nada reservado. HTTP e CSV tratam o caso porque o switch sobre o sealed não tem default");
+    if (!last.test && r.st === "PLACED" && gw === "pixnow") notes.push("o PixNow entrou por um adaptador novo; o núcleo não mudou");
+    v.className = "verdict ok"; v.textContent = notes.join("; ") + ".";
+  }
+
+  function reset() { world = freshWorld(); last = null; render(); }
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-entry]").forEach(b => b.addEventListener("click", () => { entry = b.dataset.entry; last = null; render(); }));
+  document.querySelectorAll("[data-gw]").forEach(b => b.addEventListener("click", () => { gw = b.dataset.gw; last = null; render(); }));
+  $("down").addEventListener("change", () => { down = $("down").checked; last = null; render(); });
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
