@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Single Responsibility (SRP)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F4EF; --surface: #FFFFFF; --fg: #1E2116; --muted: #5E6450; --line: #D9DCCD;
+  --accent: #5B6E1F; --accent-soft: #EBF0DA;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EBEDE3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+    --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+  --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: pedidos do dia, arquivos tocados pelo ticket e atores afetados. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.72rem; white-space: nowrap; }
+.orders td, .orders th { padding: 7px 6px; }
+.orders td.bad { color: var(--bad); font-weight: 600; background: var(--bad-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 13em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.actors { display: flex; flex-wrap: wrap; gap: 6px; }
+.actors span { font: 500 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.actors span.asked { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+.actors span.hit { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.actors span.calm { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+<nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="33-srp.html" aria-current="page">33 SRP</a>
+    <a href="34-ocp.html">34 OCP</a>
+    <a href="35-lsp.html">35 LSP</a>
+    <a href="36-isp.html">36 ISP</a>
+    <a href="37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">33 · Princípios · SOLID</span>
+  <h1>Single Responsibility (SRP)</h1>
+  <p class="lede">"Um módulo deve ter um, e apenas um, motivo para mudar." Robert Martin explica o motivo como um <b>ator</b>: a equipe ou pessoa que pede a mudança.
+    Quando três equipes pedem mudanças no mesmo arquivo, a mudança de uma quebra o trabalho das outras. O exemplo é o fechamento de pedidos da loja,
+    numa classe que calcula o imposto para o fiscal, a receita para o financeiro e o e-mail para o marketing.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Aplique o ticket do fiscal e veja quem mais muda</h2>
+  <p class="hint">Roteiro: no "antes", feche o dia e confira receita e e-mails. Aplique o FISCAL-482 e feche de novo: o fiscal recebe o imposto que pediu,
+    e olhe o que acontece com o financeiro e o marketing. Repita no "depois". No moderno, ligue o exagero e compare o tamanho da mudança do marketing.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: OrderProcessor</button>
+          <button type="button" data-impl="after" aria-pressed="false">uma classe por ator</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: records e módulos</button>
+        </div>
+      </div>
+      <button type="button" id="ticket" aria-pressed="false">aplicar FISCAL-482</button>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pedidos do dia <span>os 8 primeiros de 200 · 50 com cupom</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>pedido</th><th>cupom</th><th>ICMS na nota</th><th>e-mail: pagou · economizou</th><th>total gravado</th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="day">fechar o dia (200 pedidos)</button>
+          <button type="button" data-act="test">testar o imposto do P-3004</button>
+          <button type="button" data-act="overkill" id="overkill-btn" hidden>exagero: uma classe por método</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-tax"><span>ICMS do dia</span><b id="tax">—</b></div>
+          <div class="kpi" id="k-rev"><span>receita no relatório</span><b id="rev">—</b></div>
+          <div class="kpi"><span>cobrado no gateway</span><b id="gw">—</b></div>
+          <div class="kpi" id="k-mail"><span>e-mails errados</span><b id="mails">—</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que o FISCAL-482 tocou</h3>
+        <ul class="files" id="files"></ul>
+        <h3>Atores</h3>
+        <div class="actors" id="actors"></div>
+        <h3>Log</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: um helper compartilhado por três equipes</h2>
+  <p>O <code>OrderProcessor</code> tem um método para cada equipe e um helper, <code>netAmount</code>, que os três usam: o imposto como base de cálculo,
+    o financeiro como receita, o marketing como "você pagou". O ticket FISCAL-482 diz que o cupom é desconto condicionado e não reduz a base do ICMS.
+    Quem atende o ticket muda o helper que parecia ser do imposto.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">srp/before/OrderProcessor.java</span>
+<pre><span class="c">// usado pelo imposto, pela receita e pelo e-mail</span>
+<span class="k">protected long</span> netAmount(RawLine l) {
+  <span class="k">return</span> l.qty() * l.priceCents() - l.couponCents();
+}
+<span class="k">public long</span> taxCents() { ... netAmount ... }        <span class="c">// fiscal</span>
+<span class="k">public long</span> revenueCents() { ... netAmount ... }    <span class="c">// financeiro</span>
+<span class="k">public</span> String marketingEmail() { ... netAmount ... } <span class="c">// marketing</span>
+<span class="k">public void</span> process() { db.insert(...); mail.send(...); }</pre>
+      <span class="file-tag">srp/before/OrderProcessorV2.java · o mesmo arquivo depois do FISCAL-482</span>
+<pre><span class="c">// FISCAL-482: a base do imposto ignora o cupom</span>
+<span class="bad"><span class="k">protected long</span> netAmount(RawLine l) {
+  <span class="k">return</span> l.qty() * l.priceCents();
+}</span>
+<span class="c">// FISCAL-482: arredonda por item e soma</span>
+<span class="k">public long</span> taxCents() {
+  <span class="k">return</span> order.lines().stream()
+      .mapToLong(l -> (netAmount(l) * 18 + 50) / 100).sum();
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>O que o fiscal pediu
+  ICMS do dia: R$ 20.629,80 → R$ 21.151,81 (+R$ 522,01) ✓
+
+O que mudou sem ninguém pedir
+<span class="bad">  💥 receita no relatório: R$ 114.609,77 → R$ 117.509,88;
+     o gateway cobrou R$ 114.609,77 (+R$ 2.900,11 que não existem)
+  💥 total gravado errado em 50 de 200 pedidos
+  💥 e-mails errados: 50 de 200 (todos os pedidos com cupom)</span>
+    P-3004 antes:  Você pagou R$ 499,51 e economizou R$ 55,49 com o cupom.
+<span class="bad">    P-3004 depois: Você pagou R$ 555,00 e economizou R$ 0,00 com o cupom.</span>
+  O marketing e o financeiro não pediram nada,
+  e os testes do fiscal passaram.</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Um helper, três donos</h3><p><code>netAmount</code> parecia uma conta neutra, mas significava coisas diferentes para cada equipe. Quando o fiscal mudou o significado, mudou para todas.</p></div>
+    <div class="note bad"><h3>Os testes certos passam</h3><p>Quem atendeu o ticket rodou os testes do imposto, e eles passaram. Ninguém pensa em rodar os testes do e-mail para um ticket fiscal.</p></div>
+    <div class="note bad"><h3>Infra para testar uma conta</h3><p>Para testar <code>taxCents()</code>, o construtor exige um banco e um servidor de e-mail. Para ver o texto do e-mail, o teste chama <code>process()</code>, que grava 2 linhas e envia 1 e-mail.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Separe pelo ator, não pelo tamanho</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: antes, fiscal, financeiro e marketing apontam para a mesma classe OrderProcessor, cujos métodos dependem do helper netAmount. Depois, cada ator aponta para a sua classe (TaxCalculator e InvoiceGenerator, RevenueReport, MarketingEmail), todas lendo os fatos de Order e Line; OrderCompletion coordena e OrderStore grava.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="20" y="28" class="t-accent">ANTES · um arquivo, três motivos para mudar</text>
+        <rect x="20" y="44" width="120" height="34" rx="17" class="box-soft"/><text x="80" y="66" text-anchor="middle" class="t-mono">fiscal</text>
+        <rect x="160" y="44" width="120" height="34" rx="17" class="box-soft"/><text x="220" y="66" text-anchor="middle" class="t-mono">financeiro</text>
+        <rect x="300" y="44" width="120" height="34" rx="17" class="box-soft"/><text x="360" y="66" text-anchor="middle" class="t-mono">marketing</text>
+        <path d="M80 78 V116" class="edge" marker-end="url(#arr)"/><path d="M220 78 V116" class="edge" marker-end="url(#arr)"/><path d="M360 78 V116" class="edge" marker-end="url(#arr)"/>
+        <rect x="20" y="118" width="400" height="232" rx="8" class="box"/>
+        <text x="220" y="140" text-anchor="middle" class="t-title">OrderProcessor</text>
+        <text x="36" y="166" class="t-mono">taxCents() · invoice()</text><text x="404" y="166" text-anchor="end" class="t-small">fiscal</text>
+        <text x="36" y="188" class="t-mono">revenueCents()</text><text x="404" y="188" text-anchor="end" class="t-small">financeiro</text>
+        <text x="36" y="210" class="t-mono">marketingEmail()</text><text x="404" y="210" text-anchor="end" class="t-small">marketing</text>
+        <text x="36" y="232" class="t-mono">process(): db.insert, mail.send</text><text x="404" y="232" text-anchor="end" class="t-small">banco e e-mail</text>
+        <line x1="36" y1="248" x2="404" y2="248" class="divider"/>
+        <rect x="60" y="268" width="320" height="56" rx="6" class="box-bad"/>
+        <text x="220" y="290" text-anchor="middle" class="t-mono">netAmount(line)</text>
+        <text x="220" y="310" text-anchor="middle" class="t-bad">usado pelos três: o ticket fiscal muda os três</text>
+
+        <line x1="445" y1="20" x2="445" y2="380" class="divider"/>
+
+        <text x="465" y="28" class="t-accent">DEPOIS · uma classe por ator</text>
+        <rect x="465" y="44" width="130" height="34" rx="17" class="box-soft"/><text x="530" y="66" text-anchor="middle" class="t-mono">fiscal</text>
+        <rect x="612" y="44" width="130" height="34" rx="17" class="box-soft"/><text x="677" y="66" text-anchor="middle" class="t-mono">financeiro</text>
+        <rect x="759" y="44" width="130" height="34" rx="17" class="box-soft"/><text x="824" y="66" text-anchor="middle" class="t-mono">marketing</text>
+        <path d="M530 78 V106" class="edge" marker-end="url(#arr)"/><path d="M677 78 V106" class="edge" marker-end="url(#arr)"/><path d="M824 78 V106" class="edge" marker-end="url(#arr)"/>
+        <rect x="465" y="108" width="130" height="62" rx="6" class="box-accent"/><text x="530" y="128" text-anchor="middle" class="t-mono">TaxCalculator</text><text x="530" y="144" text-anchor="middle" class="t-mono">InvoiceGenerator</text><text x="530" y="162" text-anchor="middle" class="t-small">base(line) é fiscal</text>
+        <rect x="612" y="108" width="130" height="62" rx="6" class="box-accent"/><text x="677" y="136" text-anchor="middle" class="t-mono">RevenueReport</text><text x="677" y="154" text-anchor="middle" class="t-small">receita = cobrado</text>
+        <rect x="759" y="108" width="130" height="62" rx="6" class="box-accent"/><text x="824" y="136" text-anchor="middle" class="t-mono">MarketingEmail</text><text x="824" y="154" text-anchor="middle" class="t-small">pagou · economizou</text>
+        <path d="M530 170 V216" class="edge-dash" marker-end="url(#arr)"/><path d="M677 170 V216" class="edge-dash" marker-end="url(#arr)"/><path d="M824 170 V216" class="edge-dash" marker-end="url(#arr)"/>
+        <rect x="465" y="218" width="424" height="50" rx="6" class="box"/>
+        <text x="677" y="238" text-anchor="middle" class="t-title">Order · Line</text>
+        <text x="677" y="256" text-anchor="middle" class="t-mono">chargedCents() · couponCents(): fatos do checkout</text>
+        <rect x="465" y="300" width="220" height="50" rx="6" class="box-soft"/>
+        <text x="575" y="320" text-anchor="middle" class="t-mono">OrderCompletion</text>
+        <text x="575" y="338" text-anchor="middle" class="t-small">fachada fina: chama cada um, sem regra</text>
+        <rect x="739" y="300" width="150" height="50" rx="6" class="box-soft"/>
+        <text x="814" y="320" text-anchor="middle" class="t-mono">OrderStore</text>
+        <text x="814" y="338" text-anchor="middle" class="t-small">grava pedido e nota</text>
+        <path d="M685 325 H737" class="edge" marker-end="url(#arr)"/>
+        <text x="465" y="376" class="t-small">As setas cheias são quem pede mudança; as tracejadas, quem lê de quem.</text>
+      </svg>
+    </div>
+    <figcaption>As três classes do "depois" leem os mesmos fatos do pedido (quanto foi cobrado, quanto o cupom tirou), mas cada uma tem a sua política.
+      A base do ICMS virou um método do <code>TaxCalculator</code>: começa igual ao valor cobrado, mas é um conceito do fiscal, e só o fiscal a edita.
+      Martin resume: <b>junte o que muda pelas mesmas razões e separe o que muda por razões diferentes</b>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Fechar o P-3004 depois do FISCAL-482: cada um pergunta ao seu dono</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: OrderCompletion pede a nota ao InvoiceGenerator, que pede o imposto ao TaxCalculatorV2, que lê as linhas do Order sem o cupom e devolve R$ 99,90; OrderCompletion grava no OrderStore; depois pede o texto ao MarketingEmail, que lê chargedCents e couponCents do Order e devolve pagou R$ 499,51 e economizou R$ 55,49. O e-mail nunca passa pelo TaxCalculator.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="16" y="16" width="130" height="38" rx="6" class="box-soft"/><text x="81" y="40" text-anchor="middle" class="t-title">OrderCompletion</text>
+        <rect x="166" y="16" width="130" height="38" rx="6" class="box"/><text x="231" y="40" text-anchor="middle" class="t-title">InvoiceGenerator</text>
+        <rect x="316" y="16" width="140" height="38" rx="6" class="box-accent"/><text x="386" y="40" text-anchor="middle" class="t-title">TaxCalculatorV2</text>
+        <rect x="476" y="16" width="130" height="38" rx="6" class="box"/><text x="541" y="40" text-anchor="middle" class="t-title">MarketingEmail</text>
+        <rect x="626" y="16" width="120" height="38" rx="6" class="box"/><text x="686" y="40" text-anchor="middle" class="t-title">P-3004 : Order</text>
+        <rect x="766" y="16" width="118" height="38" rx="6" class="box-soft"/><text x="825" y="40" text-anchor="middle" class="t-title">OrderStore</text>
+        <line x1="81" y1="54" x2="81" y2="300" class="life"/><line x1="231" y1="54" x2="231" y2="300" class="life"/><line x1="386" y1="54" x2="386" y2="300" class="life"/>
+        <line x1="541" y1="54" x2="541" y2="300" class="life"/><line x1="686" y1="54" x2="686" y2="300" class="life"/><line x1="825" y1="54" x2="825" y2="300" class="life"/>
+        <path d="M81 82 H229" class="edge" marker-end="url(#a2)"/><text x="156" y="76" text-anchor="middle" class="t-mono">invoice(o)</text>
+        <path d="M231 106 H384" class="edge" marker-end="url(#a2)"/><text x="308" y="100" text-anchor="middle" class="t-mono">taxCents(o)</text>
+        <path d="M386 130 H684" class="edge" marker-end="url(#a2)"/><text x="536" y="124" text-anchor="middle" class="t-mono">lines(): base = preço cheio, por item</text>
+        <path d="M386 154 H233" class="edge-dash" marker-end="url(#a2)"/><text x="308" y="170" text-anchor="middle" class="t-small">R$ 99,90</text>
+        <path d="M231 184 H83" class="edge-dash" marker-end="url(#a2)"/><text x="156" y="200" text-anchor="middle" class="t-small">NF · ICMS R$ 99,90</text>
+        <path d="M81 214 H823" class="edge" marker-end="url(#a2)"/><text x="611" y="208" text-anchor="middle" class="t-mono">save(o, nf)</text>
+        <path d="M81 240 H539" class="edge" marker-end="url(#a2)"/><text x="311" y="234" text-anchor="middle" class="t-mono">body(o)</text>
+        <path d="M541 262 H684" class="edge" marker-end="url(#a2)"/><text x="612" y="256" text-anchor="middle" class="t-mono">charged · coupon</text>
+        <path d="M541 286 H83" class="edge-dash" marker-end="url(#a2)"/><text x="311" y="302" text-anchor="middle" class="t-small">"Você pagou R$ 499,51 e economizou R$ 55,49"</text>
+        <text x="16" y="330" class="t-ok">O e-mail nunca passa pelo TaxCalculator: o ticket fiscal não tem caminho até ele.</text>
+      </svg>
+    </div>
+    <figcaption>A fachada <code>OrderCompletion</code> só decide a ordem: nota, gravação, e-mail. Quem calcula é sempre o dono do assunto,
+      e a única coisa que as classes compartilham são os fatos do pedido, que nenhum dos três atores edita.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O ticket fiscal muda dois métodos, os dois do fiscal</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">srp/after/TaxCalculator.java</span>
+<pre><span class="c">// do fiscal, e só do fiscal</span>
+<span class="k">public class</span> TaxCalculator {
+<span class="hl">  <span class="k">protected long</span> base(Line l) { <span class="k">return</span> l.chargedCents(); }</span>
+  <span class="k">public long</span> taxCents(Order o) {
+    <span class="k">long</span> base = o.lines().stream().mapToLong(<span class="k">this</span>::base).sum();
+    <span class="k">return</span> (base * 18 + 50) / 100;
+  }
+}</pre>
+      <span class="file-tag">srp/after/TaxCalculatorV2.java · o mesmo arquivo depois do FISCAL-482</span>
+<pre><span class="hl"><span class="k">protected long</span> base(Line l) { <span class="k">return</span> l.grossCents(); }</span>
+<span class="k">public long</span> taxCents(Order o) {
+  <span class="k">return</span> o.lines().stream().mapToLong(l -> (base(l) * 18 + 50) / 100).sum();
+}</pre>
+      <span class="file-tag">srp/after/MarketingEmail.java</span>
+<pre><span class="k">public</span> String body(Order o) {
+  <span class="k">return</span> "Você pagou " + brl(o.chargedCents())
+      + " e economizou " + brl(o.couponCents()) + " com o cupom.";
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>ator         classe                               muda quando
+fiscal       TaxCalculator, InvoiceGenerator      a lei ou o contador mudam a regra
+financeiro   RevenueReport                        muda o critério de receita
+marketing    MarketingEmail                       muda a comunicação
+(fatos)      Order, Line: cobrado, cupom          muda o checkout
+banco        OrderStore                           muda o esquema
+
+O mesmo ticket FISCAL-482, agora só no TaxCalculator
+<span class="hl">  ICMS do dia: R$ 20.629,80 → R$ 21.151,81 (+R$ 522,01) ✓</span>
+  receita no relatório: R$ 114.609,77 · gateway: R$ 114.609,77 ✓
+<span class="hl">  e-mails diferentes do original: 0 de 200</span>
+    P-3004: Você pagou R$ 499,51 e economizou R$ 55,49 com o cupom.
+    NF P-3004 · base R$ 555,00 · ICMS R$ 99,90
+
+Testar a conta do imposto
+  new TaxCalculatorV2().taxCents(pedido) → R$ 99,90,
+  sem banco e sem e-mail
+
+Fechar os 200 pedidos pela fachada fina
+  OrderCompletion: 400 linhas gravadas, 200 e-mails;
+  nenhuma regra dentro dela.</pre>
+    </div>
+  </div>
+  <p>Repare no que <b>não</b> foi separado: <code>RevenueReport</code> e <code>MarketingEmail</code> usam o mesmo <code>chargedCents()</code>, e está certo.
+    Quanto o cliente pagou é um fato do checkout, que nenhum dos dois atores tem autoridade para mudar. A base do ICMS parecia o mesmo número,
+    mas era uma política do fiscal. A pergunta que separa um do outro é: <i>quem pode pedir para isso mudar?</i></p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">O pedido como record, um módulo por ator, e o exagero</h2>
+  <p>Com o pedido como record imutável, as responsabilidades viram funções puras em módulos separados (<code>Fiscal</code>, <code>Finance</code>, <code>Marketing</code>).
+    A regra do imposto vira um dado selado: o FISCAL-482 é um valor novo de <code>TaxRule</code>, e o <code>switch</code> exaustivo obriga a tratar as duas regras.
+    O cenário 4 também mostra o erro contrário: o mesmo e-mail quebrado em uma classe por método.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">srp/modern/Fiscal.java</span>
+<pre><span class="k">public sealed interface</span> TaxRule {
+  <span class="k">record</span> OnChargedTotal(<span class="k">int</span> ratePct) <span class="k">implements</span> TaxRule { }
+  <span class="k">record</span> PerItemOnGross(<span class="k">int</span> ratePct) <span class="k">implements</span> TaxRule { }
+}
+<span class="k">public static final</span> TaxRule CURRENT    = <span class="k">new</span> OnChargedTotal(18);
+<span class="hl"><span class="k">public static final</span> TaxRule FISCAL_482 = <span class="k">new</span> PerItemOnGross(18);</span>
+
+<span class="k">public static long</span> tax(Order o, TaxRule rule) {
+  <span class="k">return switch</span> (rule) {
+    <span class="k">case</span> OnChargedTotal(<span class="k">int</span> rate) -> (o.charged() * rate + 50) / 100;
+    <span class="k">case</span> PerItemOnGross(<span class="k">int</span> rate) -> o.lines().stream()
+        .mapToLong(l -> (l.gross() * rate + 50) / 100).sum();
+  };
+}</pre>
+      <span class="file-tag">srp/modern/Overkill.java · o exagero</span>
+<pre><span class="bad">PaidCalculator · SavingsCalculator · MoneyFormatter
+SubjectBuilder · PaidSentenceBuilder · SavingsSentenceBuilder
+BodyAssembler · RecipientResolver · EmailFactory</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Fiscal.tax(pedido, CURRENT)    → R$ 20.629,80 no dia
+Fiscal.tax(pedido, FISCAL_482) → R$ 21.151,81 no dia
+Finance.dailyRevenue → R$ 114.609,77
+  NF P-3004 · base R$ 555,00 · ICMS R$ 99,90
+  Você pagou R$ 499,51 e economizou R$ 55,49 com o cupom.
+
+O exagero: uma classe por método
+  Overkill: 9 classes para o mesmo e-mail;
+  resultado igual em 200 de 200 pedidos.
+  Pedido do marketing: "mostre também o frete grátis
+  que o cliente economizou".
+<span class="hl">    Marketing.email: 1 função muda.</span>
+<span class="bad">    Overkill: 2 classes novas (FreightSavingsCalculator,
+    FreightSentenceBuilder), BodyAssembler e EmailFactory mudam.
+  💥 Todas as peças respondem ao mesmo ator e mudam juntas:
+     separar não isolou mudança nenhuma, só a espalhou.</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Ticket do fiscal</th><th>Quem mais muda</th><th>Testar o imposto</th><th>Mudança do marketing</th></tr></thead>
+      <tbody>
+        <tr><td>OrderProcessor (before)</td><td>2 métodos num arquivo de 3 equipes</td><td>receita (+R$ 2.900,11) e 50 e-mails</td><td>banco e e-mail falsos</td><td>no mesmo arquivo do fiscal</td></tr>
+        <tr class="us"><td>Uma classe por ator (after)</td><td>2 métodos do TaxCalculator</td><td>ninguém</td><td><code>new TaxCalculator()</code></td><td>só MarketingEmail</td></tr>
+        <tr class="us"><td>Records e módulos (modern)</td><td>um valor novo de TaxRule</td><td>ninguém</td><td>função pura</td><td>1 função</td></tr>
+        <tr><td>Uma classe por método (exagero)</td><td>—</td><td>—</td><td>—</td><td>4 arquivos, 2 deles novos</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os exageros do princípio</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Uma classe por método</h3><p>"Faça uma coisa só" vale para funções. Para módulos, o critério é o ator: nove classes que sempre mudam juntas são um módulo espalhado em nove arquivos.</p></div>
+    <div class="note warn"><h3>Separar antes de existir o segundo ator</h3><p>Se só o marketing pede mudanças, uma classe com o e-mail e o cálculo dele está certa. Separe quando aparecer o segundo motivo para mudar, não antes.</p></div>
+    <div class="note warn"><h3>Duplicação que não é duplicação</h3><p>Dois números iguais hoje (base fiscal e valor cobrado) podem ter donos diferentes. Juntá-los num helper "para não repetir" foi o que causou o bug do antes.</p></div>
+    <div class="note warn"><h3>A fachada que engorda</h3><p>O <code>OrderCompletion</code> só chama os outros. Quando ele começa a ganhar <code>if</code> de regra, o faz-tudo está voltando com outro nome.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O <code>git log</code> de um arquivo mostra tickets de equipes diferentes, conflitos de merge entre elas, ou testes que precisam de banco para testar uma conta.</p></div>
+    <div class="note ok"><h3>Nomes ajudam</h3><p><code>OrderProcessor</code>, <code>Manager</code>, <code>Helper</code>, <code>Utils</code> não dizem a quem respondem. Um nome que cita o ator (<code>TaxCalculator</code>, <code>MarketingEmail</code>) é um bom teste.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">SRP e os patterns do caderno</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com SRP</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/14-facade.html">Facade (14)</a></td><td>O <code>OrderCompletion</code> é uma fachada: dá um ponto de entrada único sem juntar as responsabilidades numa classe só.</td></tr>
+        <tr><td><a href="../architecture/30-service-layer.html">Service Layer (30)</a></td><td>A camada de serviço orquestra; as regras ficam com os donos. Um serviço que calcula tudo é o <code>OrderProcessor</code> de novo.</td></tr>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy (01)</a></td><td><code>TaxRule</code> é uma estratégia do fiscal: trocar a regra não toca em quem a usa.</td></tr>
+        <tr><td><a href="../behavioral/22-visitor.html">Visitor (22)</a></td><td>Tira operações de equipes diferentes (imposto, caixa, e-mail) de dentro da estrutura dos itens, cada uma num visitante.</td></tr>
+        <tr><td><a href="../architecture/31-dto.html">DTO (31)</a></td><td>Dados sem comportamento, como o record do moderno: quem calcula fica fora.</td></tr>
+        <tr><td><a href="34-ocp.html">OCP (34, próximo)</a></td><td>Com uma classe por ator, a regra nova do fiscal entra como extensão (<code>TaxCalculatorV2</code>, um <code>TaxRule</code> novo) sem editar o que as outras equipes usam.</td></tr>
+        <tr><td><a href="36-isp.html">ISP (36)</a></td><td>O mesmo raciocínio aplicado a interfaces: cada cliente depende só do pedaço que usa.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">SRP no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>LocalDate</code> × <code>DateTimeFormatter</code></td><td>A data não sabe se formatar: o formato muda por país e por tela, e o valor da data não.</td></tr>
+        <tr><td>JDK</td><td><code>BigDecimal</code> × <code>NumberFormat</code></td><td>Mesma separação para dinheiro: o cálculo e a exibição têm donos diferentes.</td></tr>
+        <tr><td>Spring</td><td><code>@Controller</code>, <code>@Service</code>, <code>@Repository</code></td><td>Os estereótipos separam por camada, que é uma aproximação; dentro da camada de serviço, o corte por ator ainda é seu.</td></tr>
+        <tr><td>Jackson</td><td><code>ObjectMapper</code> fora do record</td><td>A serialização é do contrato da API; o record não precisa saber de JSON.</td></tr>
+        <tr><td>Arquitetura</td><td>bounded contexts do DDD, lei de Conway</td><td>O SRP em escala de sistema: módulos e serviços desenhados pelas equipes que os mudam.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que diz o SRP?</summary><p>Que um módulo deve ter um único motivo para mudar. Na formulação mais recente do Robert Martin, um módulo deve responder a um único ator: a pessoa ou equipe que pede as mudanças nele.</p></details>
+    <details><summary>SRP quer dizer que a classe faz uma coisa só?</summary><p>Não. "Fazer uma coisa só" é um conselho para funções. O SRP fala de motivos para mudar: uma classe com dez métodos que sempre mudam pelo mesmo pedido cumpre o princípio, e duas classes que um mesmo pedido sempre obriga a mudar juntas não ganharam nada.</p></details>
+    <details><summary>Como você identifica uma violação?</summary><p>Pelo histórico: tickets de equipes diferentes no mesmo arquivo, conflitos de merge entre elas, uma mudança que quebra uma funcionalidade sem relação. No código: nomes genéricos (<code>Manager</code>, <code>Processor</code>), helpers usados por partes que não se conhecem, e testes de conta que precisam de banco.</p></details>
+    <details><summary>Dois trechos iguais devem virar um só?</summary><p>Só se mudarem pelo mesmo motivo. Se têm donos diferentes, a igualdade é acidental: juntá-los cria um acoplamento que vai doer na primeira mudança de um dos donos, como no <code>netAmount</code> deste exemplo.</p></details>
+    <details><summary>Qual a relação entre SRP e coesão?</summary><p>O SRP é um jeito de medir coesão: elementos que mudam pelas mesmas razões ficam juntos (alta coesão), elementos que mudam por razões diferentes ficam separados (baixo acoplamento entre atores).</p></details>
+    <details><summary>Como o SRP aparece em arquitetura?</summary><p>No corte de módulos e serviços: cada um com um dono e uma linguagem (os bounded contexts do DDD). Microsserviços que mudam sempre juntos são o exagero do SRP em escala: um módulo espalhado pela rede.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=srp</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o <code>OrderProcessor</code> com três atores, o teste do imposto que exige banco e e-mail falsos, e o dia fechado certo.</li>
+    <li><b>Cenário 2</b>: o FISCAL-482 muda o helper compartilhado; o fiscal recebe +R$ 522,01 de ICMS, a receita ganha R$ 2.900,11 que não existem e 50 e-mails dizem que o cupom não economizou nada.</li>
+    <li><b>Cenário 3</b>: uma classe por ator; o mesmo ticket só no <code>TaxCalculator</code>, receita e e-mails intactos, teste sem infraestrutura e a fachada fina.</li>
+    <li><b>Cenário 4</b>: record, módulos e <code>TaxRule</code> selado; e o exagero com 9 classes para um e-mail.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/principles/srp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---------- Sample.java ----------
+  const ORDERS = (() => {
+    const out = [];
+    for (let i = 1; i <= 200; i++) {
+      const lines = [], n = 1 + i % 3;
+      for (let j = 1; j <= n; j++) {
+        const qty = 1 + (i + j) % 3, price = 1990 + (i * j * 2377) % 25000;
+        const coupon = i % 4 === 0 ? Math.floor(qty * price * 10 / 100) : 0;
+        lines.push({ qty, price, coupon });
+      }
+      out.push({ id: "P-" + (3000 + i), lines });
+    }
+    return out;
+  })();
+  const gross = l => l.qty * l.price;
+  const charged = l => gross(l) - l.coupon;
+  const sum = (o, f) => o.lines.reduce((a, l) => a + f(l), 0);
+  const gateway = o => sum(o, charged);
+
+  let impl = "before", ticket = false, overkill = false, day = null, log = [], last = null;
+
+  // ---------- as três implementações ----------
+  // imposto: o fiscal recebe o que pediu nas três
+  const tax = o => ticket ? sum(o, l => Math.floor((gross(l) * 18 + 50) / 100)) : Math.floor((sum(o, charged) * 18 + 50) / 100);
+  // antes: netAmount muda junto com o ticket; depois e moderno: o cobrado é um fato do pedido
+  const net = l => impl === "before" && ticket ? gross(l) : charged(l);
+  const paid = o => sum(o, net);
+  const saved = o => sum(o, gross) - paid(o);
+  const stored = o => paid(o);
+  const okEmail = o => [gateway(o), sum(o, l => l.coupon)];
+
+  function closeDay() {
+    log = []; last = "day";
+    let t = 0, rev = 0, gw = 0, wrong = 0, wrongStored = 0;
+    ORDERS.forEach(o => {
+      t += tax(o); rev += paid(o); gw += gateway(o);
+      const [p, s] = okEmail(o);
+      if (paid(o) !== p || saved(o) !== s) wrong++;
+      if (stored(o) !== gateway(o)) wrongStored++;
+    });
+    day = { t, rev, gw, wrong, wrongStored };
+    const who = impl === "before" ? "OrderProcessor" + (ticket ? "V2" : "") + ".process() × 200"
+      : impl === "after" ? "OrderCompletion.complete() × 200 com " + (ticket ? "TaxCalculatorV2" : "TaxCalculator")
+      : "Fiscal.tax(o, " + (ticket ? "FISCAL_482" : "CURRENT") + "), Finance.dailyRevenue, Marketing.email";
+    log.push({ c: "", t: who });
+    log.push({ c: "", t: "ICMS do dia: " + brl(t) });
+    log.push({ c: rev === gw ? "ok" : "bad", t: "receita no relatório: " + brl(rev) + (rev === gw ? " = gateway ✓" : "   💥 gateway cobrou " + brl(gw) + " (+" + brl(rev - gw) + ")") });
+    log.push({ c: wrong ? "bad" : "ok", t: wrong ? "💥 " + wrong + " de 200 e-mails errados; total gravado errado em " + wrongStored + " pedidos" : "0 e-mails diferentes do original" });
+  }
+
+  function testTax() {
+    log = []; last = "test";
+    const o = ORDERS.find(x => x.id === "P-3004");
+    if (impl === "before") {
+      log.push({ c: "", t: "new " + (ticket ? "OrderProcessorV2" : "OrderProcessor") + "(pedido, new Database(), new MailServer()).taxCents() → " + brl(tax(o)) });
+      log.push({ c: "bad", t: "💥 o construtor exige um banco e um servidor de e-mail para fazer uma multiplicação" });
+      log.push({ c: "", t: "para ver o texto do e-mail, o teste chama process(): 2 linhas gravadas, 1 e-mail enviado" });
+    } else if (impl === "after") {
+      log.push({ c: "", t: "new " + (ticket ? "TaxCalculatorV2" : "TaxCalculator") + "().taxCents(pedido) → " + brl(tax(o)) });
+      log.push({ c: "ok", t: "sem banco e sem e-mail: a classe só conhece o pedido" });
+    } else {
+      log.push({ c: "", t: "Fiscal.tax(pedido, " + (ticket ? "FISCAL_482" : "CURRENT") + ") → " + brl(tax(o)) });
+      log.push({ c: "ok", t: "função pura sobre um record: nem construtor tem" });
+    }
+  }
+
+  function toggleOverkill() {
+    overkill = !overkill; log = []; last = "overkill";
+    if (overkill) {
+      log.push({ c: "", t: "Overkill.EmailFactory: 9 classes, resultado igual em 200 de 200 pedidos" });
+      log.push({ c: "", t: "marketing pede: \"mostre também o frete grátis que o cliente economizou\"" });
+      log.push({ c: "ok", t: "Marketing.email: 1 função muda" });
+      log.push({ c: "bad", t: "💥 Overkill: FreightSavingsCalculator e FreightSentenceBuilder novas; BodyAssembler e EmailFactory mudam" });
+    } else {
+      log.push({ c: "", t: "de volta ao módulo Marketing: uma função coesa" });
+    }
+  }
+
+  function reset() { ticket = false; overkill = false; day = null; log = []; last = null; render(); }
+
+  // ---------- tela ----------
+  function li(parent, cls, tag, text) {
+    const el = document.createElement("li");
+    if (tag) { const t = document.createElement("span"); t.className = "tag " + tag[0]; t.textContent = tag[1]; el.append(t); }
+    const s = document.createElement("span"); s.textContent = text; if (cls) s.className = cls; el.append(s);
+    parent.append(el);
+  }
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    $("ticket").setAttribute("aria-pressed", String(ticket));
+    $("ticket").textContent = ticket ? "FISCAL-482 aplicado" : "aplicar FISCAL-482";
+    $("overkill-btn").hidden = impl !== "modern";
+    $("overkill-btn").setAttribute("aria-pressed", String(overkill));
+
+    const tb = $("orders"); tb.replaceChildren();
+    ORDERS.slice(0, 8).forEach(o => {
+      const tr = document.createElement("tr");
+      const td = (t, cls) => { const d = document.createElement("td"); d.textContent = t; d.className = cls; tr.append(d); };
+      const [p, s] = okEmail(o);
+      const badMail = paid(o) !== p || saved(o) !== s;
+      td(o.id, "mono");
+      td(sum(o, l => l.coupon) ? brl(sum(o, l => l.coupon)) : "—", "mono");
+      td(brl(tax(o)), "mono");
+      td(brl(paid(o)) + " · " + brl(saved(o)), "mono" + (badMail ? " bad" : ""));
+      td(brl(stored(o)), "mono" + (stored(o) !== gateway(o) ? " bad" : ""));
+      tb.append(tr);
+    });
+
+    $("tax").textContent = day ? brl(day.t) : "—";
+    $("rev").textContent = day ? brl(day.rev) : "—";
+    $("gw").textContent = day ? brl(day.gw) : "—";
+    $("mails").textContent = day ? day.wrong + " de 200" : "—";
+    $("k-tax").className = "kpi" + (day && ticket ? " ok" : "");
+    $("k-rev").className = "kpi" + (day ? (day.rev !== day.gw ? " bad" : " ok") : "");
+    $("k-mail").className = "kpi" + (day ? (day.wrong ? " bad" : " ok") : "");
+
+    const files = $("files"); files.replaceChildren();
+    if (!ticket) li(files, "", ["same", "—"], "nada ainda: aplique o ticket");
+    else if (impl === "before") {
+      li(files, "", ["mod", "mod"], "OrderProcessor.netAmount()   ← helper de três equipes");
+      li(files, "", ["mod", "mod"], "OrderProcessor.taxCents()");
+      li(files, "boomtxt", ["same", "lê"], "revenueCents() e marketingEmail() leem o netAmount novo");
+    } else if (impl === "after") {
+      li(files, "", ["mod", "mod"], "TaxCalculator.base()");
+      li(files, "", ["mod", "mod"], "TaxCalculator.taxCents()");
+      li(files, "", ["same", "igual"], "RevenueReport · MarketingEmail · OrderStore · Order");
+    } else {
+      li(files, "", ["new", "novo"], "Fiscal.FISCAL_482 = new PerItemOnGross(18)");
+      li(files, "", ["same", "igual"], "Fiscal.tax() · Finance · Marketing · Orders");
+    }
+    if (impl === "modern" && overkill) {
+      li(files, "boomtxt", ["new", "+2"], "FreightSavingsCalculator, FreightSentenceBuilder (mudança do marketing)");
+      li(files, "boomtxt", ["mod", "mod"], "BodyAssembler, EmailFactory");
+    }
+
+    const broken = impl === "before" && ticket;
+    const ac = $("actors"); ac.replaceChildren();
+    [["fiscal", ticket ? "asked" : "calm", ticket ? "fiscal: pediu e recebeu ✓" : "fiscal"],
+     ["financeiro", broken ? "hit" : "calm", broken ? "financeiro: receita errada 💥" : "financeiro"],
+     ["marketing", broken ? "hit" : "calm", broken ? "marketing: 50 e-mails errados 💥" : "marketing"]].forEach(([, cls, t]) => {
+      const s = document.createElement("span"); s.className = cls; s.textContent = t; ac.append(s);
+    });
+
+    const lg = $("log"); lg.replaceChildren();
+    if (!log.length) li(lg, "", null, "nenhuma ação ainda");
+    log.forEach(l => li(lg, "", null, l.t));
+    [...lg.children].forEach((el, i) => { if (log[i]) el.className = log[i].c; });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (last === "overkill" && overkill) set("bad", "💥 Nove classes que respondem ao mesmo ator: a mudança do marketing toca quatro arquivos em vez de uma função. SRP é um motivo para mudar por módulo, não um método por classe.");
+    else if (last === "test") set(impl === "before" ? "bad" : "ok", impl === "before" ? "💥 Testar uma multiplicação exige banco e e-mail, porque a mesma classe também grava e envia." : "A conta do fiscal se testa sozinha: a classe não conhece banco nem e-mail.");
+    else if (broken) set("bad", "💥 O fiscal recebeu o imposto que pediu, mas o netAmount que ele mudou também é a receita e o \"você pagou\". O financeiro e o marketing não pediram nada e mudaram mesmo assim." + (day ? "" : " Feche o dia para ver os números."));
+    else if (ticket) set("ok", impl === "after" ? "O ticket mexeu em dois métodos do TaxCalculator. Receita e e-mail leem o cobrado, que é um fato do pedido, e não mudaram." : "O ticket virou um valor novo de TaxRule. Os outros módulos nem sabem que existe uma regra fiscal.");
+    else set("", impl === "before" ? "Três equipes, um arquivo e um helper compartilhado. Feche o dia, depois aplique o FISCAL-482." : impl === "after" ? "Cada ator tem a sua classe; todas leem os fatos do Order. Aplique o FISCAL-482 e feche o dia." : "Records e módulos por ator. Aplique o FISCAL-482, e depois ligue o exagero.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; day = null; log = []; last = null; overkill = false; render(); }));
+  $("ticket").addEventListener("click", () => { ticket = !ticket; day = null; log = []; last = "ticket"; render(); });
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { ({ day: closeDay, test: testTax, overkill: toggleOverkill })[b.dataset.act](); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

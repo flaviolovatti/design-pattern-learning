@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liskov Substitution (LSP)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F4EF; --surface: #FFFFFF; --fg: #1E2116; --muted: #5E6450; --line: #D9DCCD;
+  --accent: #5B6E1F; --accent-soft: #EBF0DA;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EBEDE3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+    --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+  --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: o carrinho, o log do checkout e a tabela do contrato. */
+.cartt td, .cartt th { font-size: 0.8rem; }
+.cartt td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.cartt tr.off td { color: var(--muted); text-decoration: line-through; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 16em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.contract td, .contract th { font-size: 0.74rem; padding: 5px 7px; }
+.contract td.m { font-family: var(--font-mono); text-align: center; }
+.contract td.m.y { color: var(--ok); font-weight: 600; }
+.contract td.m.n { color: var(--bad); font-weight: 600; background: var(--bad-soft); }
+.contract td.m.na { color: var(--muted); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="33-srp.html">33 SRP</a>
+    <a href="34-ocp.html">34 OCP</a>
+    <a href="35-lsp.html" aria-current="page">35 LSP</a>
+    <a href="36-isp.html">36 ISP</a>
+    <a href="37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">35 · Princípios · SOLID</span>
+  <h1>Liskov Substitution (LSP)</h1>
+  <p class="lede">Quem recebe um tipo base precisa poder receber qualquer subtipo sem saber qual é. Não basta o subtipo "ser um" no mundo real:
+    ele precisa cumprir o contrato da base, sem exigir mais na entrada, sem entregar menos na saída e sem exceções que a base não prevê.
+    O exemplo é o carrinho da loja, escrito contra <code>Product</code>, recebendo e-book, vale-presente e console em pré-venda.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte o carrinho e feche o pedido</h2>
+  <p class="hint">Roteiro: no "antes", ponha o e-book no carrinho e feche; tire o e-book e ponha o vale-presente com o cupom; depois os dois consoles.
+    Passe para "antes + instanceof", feche tudo e rode o dia da pré-venda. Compare com as capacidades e o moderno, e rode o contrato em cada um.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: herança</button>
+          <button type="button" data-impl="patched" aria-pressed="false">antes + instanceof</button>
+          <button type="button" data-impl="after" aria-pressed="false">capacidades</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: sealed</button>
+        </div>
+      </div>
+      <div class="checks" role="group" aria-label="Carrinho">
+        <label><input type="checkbox" data-item="ebook"> e-book</label>
+        <label><input type="checkbox" data-item="vale"> vale-presente</label>
+        <label><input type="checkbox" data-item="console"> 2 consoles (pré-venda)</label>
+        <label><input type="checkbox" id="coupon" checked> cupom de 10%</label>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Carrinho <span>o fone está sempre lá</span></h3>
+        <div class="table-wrap">
+          <table class="t cartt">
+            <thead><tr><th>item</th><th>tipo</th><th>qtd</th><th>preço</th></tr></thead>
+            <tbody id="cart"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="checkout">fechar pedido</button>
+          <button type="button" data-act="preorder">dia da pré-venda: 63 clientes</button>
+          <button type="button" data-act="contract">rodar o contrato</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-total"><span>total do pedido</span><b id="total">—</b></div>
+          <div class="kpi" id="k-inst"><span>instanceof de classe concreta</span><b id="inst">0</b></div>
+          <div class="kpi" id="k-sold"><span>consoles vendidos / lote</span><b id="sold">0 / 50</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que aconteceu</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="table-wrap" id="contract-wrap" hidden>
+          <table class="t contract">
+            <thead id="contract-head"></thead>
+            <tbody id="contract-body"></tbody>
+          </table>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: três subtipos que "são um produto" e quebram o carrinho</h2>
+  <p>O <code>Cart</code> foi escrito contra <code>Product</code> e confia no contrato dele: todo produto tem peso, aceita cupom e reserva qualquer quantidade.
+    Cada subtipo novo resolveu a sua diferença sobrescrevendo um método, e cada sobrescrita quebra uma dessas promessas.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">lsp/before/Product.java</span>
+<pre><span class="c">/** Peso para o frete. Contrato: maior que zero e nunca lança. */</span>
+<span class="k">public int</span> weightGrams() { ... }
+
+<span class="c">/** Pré: qty ≥ 1. Pós: true e o estoque cai qty, ou false e nada muda. */</span>
+<span class="k">public boolean</span> reserveStock(<span class="k">int</span> qty) { ... }</pre>
+      <span class="file-tag">DigitalProduct · GiftCard · PreorderProduct</span>
+<pre><span class="bad"><span class="k">public int</span> weightGrams() {            <span class="c">// exceção nova</span>
+  <span class="k">throw new</span> UnsupportedOperationException("e-book não tem peso");
+}</span>
+<span class="bad"><span class="k">public long</span> applyDiscount(<span class="k">int</span> percent) { <span class="c">// exceção nova</span>
+  <span class="k">throw new</span> UnsupportedOperationException("vale-presente ...");
+}</span>
+<span class="bad"><span class="k">public boolean</span> reserveStock(<span class="k">int</span> qty) {
+  <span class="k">if</span> (qty != 1) <span class="k">throw</span> ...;   <span class="c">// pré-condição mais forte</span>
+  <span class="k">return true</span>;                  <span class="c">// pós-condição mais fraca</span>
+}</span></pre>
+      <span class="file-tag">lsp/before/PatchedCart.java</span>
+<pre><span class="bad"><span class="k">if</span> (!(p <span class="k">instanceof</span> DigitalProduct)) grams += ...;</span>
+<span class="bad"><span class="k">long</span> unit = coupon &gt; 0 &amp;&amp; !(p <span class="k">instanceof</span> GiftCard) ? ...;</span>
+<span class="bad"><span class="k">if</span> (p <span class="k">instanceof</span> PreorderProduct) { <span class="c">/* reserva de 1 em 1 */</span> }</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>Entra o e-book
+<span class="bad">  💥 UnsupportedOperationException: e-book não tem peso</span>
+Vale-presente com o cupom de 10%
+<span class="bad">  💥 UnsupportedOperationException: vale-presente não aceita desconto</span>
+Dois consoles na pré-venda
+<span class="bad">  💥 IllegalArgumentException: pré-venda: uma unidade por vez</span>
+
+O conserto de sempre: instanceof
+  subtotal R$ 8.507,80 · desconto −R$ 840,78 · frete R$ 87,00
+  · total R$ 7.754,02
+<span class="bad">  💥 4 instanceof de classe concreta: 3 no PatchedCart
+     e 1 no ShippingLabels</span>
+
+Pré-venda: 63 clientes, lote de 50
+  pedidos pagos: 63 · lote do fornecedor: 50 · estoque no sistema: 50
+<span class="bad">  💥 13 clientes pagaram R$ 3.999,00 por um console que não existe.</span></pre>
+      <span class="file-tag">saída do cenário 2: o contrato de Product</span>
+<pre>verificação                             Product Digital Gift Pre
+weightGrams() &gt; 0, sem exceção           ✓       <span class="bad">✗</span>       ✓    ✓
+applyDiscount(10) = 90% do preço         ✓       ✓       <span class="bad">✗</span>    ✓
+reserveStock(2) é aceito                 ✓       ✓       ✓    <span class="bad">✗</span>
+reserveStock(1) baixa o estoque em 1     ✓       ✓       ✓    <span class="bad">✗</span>
+reserveStock(2) baixa o estoque em 2     ✓       ✓       ✓    <span class="bad">✗</span>
+reserva acima do estoque devolve false   ✓       ✓       ✓    <span class="bad">✗</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Exceção que a base não prevê</h3><p>O frete chama <code>weightGrams()</code> em todo item. Um único e-book derruba o checkout inteiro, e o vale-presente faz o mesmo assim que alguém usa cupom.</p></div>
+    <div class="note bad"><h3>Pré mais forte, pós mais fraca</h3><p>A pré-venda exige quantidade 1, onde a base aceita qualquer uma, e diz que reservou sem reservar. Essa segunda quebra é silenciosa: 13 consoles vendidos que não existem.</p></div>
+    <div class="note bad"><h3>instanceof se espalhando</h3><p>O conserto pergunta a classe concreta em 3 lugares do carrinho e em mais 1 na expedição. Cada subtipo novo pede mais, e nenhum deles pega a reserva que mente.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">De "é um produto" para "promete isto e cumpre"</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 390" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: à esquerda, DigitalProduct, GiftCard e PreorderProduct herdam de Product e cada um quebra um método do contrato; à direita, Shippable, Discountable e Reservable estendem Sellable, e uma grade mostra que capacidades cada tipo declara</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+        </defs>
+        <rect x="10" y="10" width="420" height="370" rx="10" class="box-soft"/>
+        <text x="24" y="32" class="t-accent">ANTES · herança por "é um"</text>
+        <rect x="100" y="48" width="240" height="100" rx="8" class="box"/>
+        <text x="220" y="68" text-anchor="middle" class="t-stereo">classe base</text>
+        <text x="220" y="86" text-anchor="middle" class="t-title">Product</text>
+        <text x="112" y="108" class="t-mono">int weightGrams()  &gt; 0</text>
+        <text x="112" y="124" class="t-mono">long applyDiscount(p)</text>
+        <text x="112" y="140" class="t-mono">boolean reserveStock(qty)</text>
+        <path d="M85 220 V190 H220 V150" class="edge" marker-end="url(#tri)"/>
+        <path d="M220 220 V190"  class="edge"/><path d="M355 220 V190 H220" class="edge"/>
+        <rect x="20" y="220" width="130" height="58" rx="6" class="box-bad"/>
+        <text x="85" y="243" text-anchor="middle" class="t-mono">DigitalProduct</text>
+        <text x="85" y="264" text-anchor="middle" class="t-bad">lança no peso</text>
+        <rect x="155" y="220" width="130" height="58" rx="6" class="box-bad"/>
+        <text x="220" y="243" text-anchor="middle" class="t-mono">GiftCard</text>
+        <text x="220" y="264" text-anchor="middle" class="t-bad">lança no cupom</text>
+        <rect x="290" y="220" width="130" height="58" rx="6" class="box-bad"/>
+        <text x="355" y="243" text-anchor="middle" class="t-mono">PreorderProduct</text>
+        <text x="355" y="264" text-anchor="middle" class="t-bad">só 1, sempre true</text>
+        <text x="24" y="312" class="t-small">O carrinho chama os três métodos em todo Product,</text>
+        <text x="24" y="328" class="t-small">e cada subtipo quebra um deles.</text>
+        <text x="24" y="356" class="t-bad">PatchedCart + ShippingLabels: 4 instanceof</text>
+
+        <rect x="450" y="10" width="440" height="370" rx="10" class="box-soft"/>
+        <text x="464" y="32" class="t-accent">DEPOIS · uma interface por capacidade</text>
+        <rect x="630" y="46" width="200" height="52" rx="8" class="box-accent"/>
+        <text x="730" y="66" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="730" y="84" text-anchor="middle" class="t-title">Sellable</text>
+        <path d="M625 130 V114 H730 V100" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M730 130 V114" class="edge-dash"/><path d="M835 130 V114 H730" class="edge-dash"/>
+        <rect x="576" y="130" width="98" height="36" rx="6" class="box"/><text x="625" y="153" text-anchor="middle" class="t-mono">Shippable</text>
+        <rect x="681" y="130" width="98" height="36" rx="6" class="box"/><text x="730" y="153" text-anchor="middle" class="t-mono">Discountable</text>
+        <rect x="786" y="130" width="98" height="36" rx="6" class="box"/><text x="835" y="153" text-anchor="middle" class="t-mono">Reservable</text>
+        <line x1="466" y1="182" x2="884" y2="182" class="divider"/>
+        <text x="466" y="204" class="t-small">PhysicalProduct</text>
+        <text x="625" y="204" text-anchor="middle" class="t-ok">✓</text><text x="730" y="204" text-anchor="middle" class="t-ok">✓</text><text x="835" y="204" text-anchor="middle" class="t-ok">✓</text>
+        <text x="466" y="230" class="t-small">DigitalProduct</text>
+        <text x="625" y="230" text-anchor="middle" class="t-small">—</text><text x="730" y="230" text-anchor="middle" class="t-ok">✓</text><text x="835" y="230" text-anchor="middle" class="t-small">—</text>
+        <text x="466" y="256" class="t-small">GiftCard</text>
+        <text x="625" y="256" text-anchor="middle" class="t-ok">✓</text><text x="730" y="256" text-anchor="middle" class="t-small">—</text><text x="835" y="256" text-anchor="middle" class="t-ok">✓</text>
+        <text x="466" y="282" class="t-small">PreorderProduct</text>
+        <text x="625" y="282" text-anchor="middle" class="t-ok">✓</text><text x="730" y="282" text-anchor="middle" class="t-ok">✓</text><text x="835" y="282" text-anchor="middle" class="t-ok">✓</text>
+        <text x="466" y="308" class="t-small">ExtendedWarranty</text>
+        <text x="625" y="308" text-anchor="middle" class="t-small">—</text><text x="730" y="308" text-anchor="middle" class="t-small">—</text><text x="835" y="308" text-anchor="middle" class="t-small">—</text>
+        <text x="466" y="340" class="t-small">O Cart pergunta a capacidade (instanceof Shippable),</text>
+        <text x="466" y="356" class="t-small">nunca a classe. "—" não é falha: o tipo não promete.</text>
+      </svg>
+    </div>
+    <figcaption>Barbara Liskov (1987) e depois Liskov e Wing (1994) definem a substituição pelo comportamento: o que vale para os objetos da base precisa valer para os do subtipo.
+      A herança da esquerda modela o mundo ("o e-book é um produto"); a da direita modela promessas. Cada tipo declara só o que cumpre, e o teste de contrato de cada capacidade
+      roda contra todos que a declaram.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Fechar o carrinho inteiro: o carrinho pergunta o que cada item promete</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 310" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o Cart pede o peso ao fone, que é Shippable; não pede peso ao e-book, que não é; pede o preço com cupom ao e-book; pede o peso e a reserva de 2 ao console, que devolve true e baixa o lote para 48</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="30" y="16" width="140" height="40" rx="6" class="box-accent"/><text x="100" y="41" text-anchor="middle" class="t-title">Cart</text>
+        <rect x="260" y="16" width="160" height="40" rx="6" class="box"/><text x="340" y="41" text-anchor="middle" class="t-title">fone : Physical</text>
+        <rect x="480" y="16" width="160" height="40" rx="6" class="box"/><text x="560" y="41" text-anchor="middle" class="t-title">e-book : Digital</text>
+        <rect x="700" y="16" width="180" height="40" rx="6" class="box"/><text x="790" y="41" text-anchor="middle" class="t-title">console : Preorder</text>
+        <line x1="100" y1="56" x2="100" y2="300" class="life"/><line x1="340" y1="56" x2="340" y2="300" class="life"/>
+        <line x1="560" y1="56" x2="560" y2="300" class="life"/><line x1="790" y1="56" x2="790" y2="300" class="life"/>
+        <path d="M100 82 H338" class="edge" marker-end="url(#a2)"/><text x="220" y="76" text-anchor="middle" class="t-mono">weightGrams()</text>
+        <path d="M340 100 H102" class="edge-dash" marker-end="url(#a2)"/><text x="220" y="114" text-anchor="middle" class="t-small">300 g</text>
+        <text x="110" y="140" class="t-small">e-book não é Shippable: nenhuma pergunta de peso</text>
+        <path d="M100 162 H558" class="edge" marker-end="url(#a2)"/><text x="330" y="156" text-anchor="middle" class="t-mono">discountedCents(10)</text>
+        <path d="M560 180 H102" class="edge-dash" marker-end="url(#a2)"/><text x="330" y="194" text-anchor="middle" class="t-small">R$ 53,91</text>
+        <path d="M100 218 H788" class="edge" marker-end="url(#a2)"/><text x="445" y="212" text-anchor="middle" class="t-mono">weightGrams() · reserve(2)</text>
+        <path d="M790 236 H102" class="edge-dash" marker-end="url(#a2)"/><text x="445" y="250" text-anchor="middle" class="t-small">4.200 g · true (lote 50 → 48)</text>
+        <text x="110" y="284" class="t-ok">total R$ 7.754,02, e nenhum instanceof de classe concreta</text>
+      </svg>
+    </div>
+    <figcaption>O vale-presente não aparece no desenho porque não recebe <code>discountedCents</code>: ele não é <code>Discountable</code>. A pergunta "isto aceita cupom?" deixou de ser
+      um <code>instanceof GiftCard</code> escondido e virou parte do tipo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Capacidades com contrato, e o carrinho perguntando por elas</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">lsp/after/Reservable.java</span>
+<pre><span class="c">/** Pré: qty ≥ 1, qualquer valor.
+ *  Pós: true e available() cai qty, ou false e nada muda. */</span>
+<span class="k">public interface</span> Reservable <span class="k">extends</span> Sellable {
+  <span class="k">int</span> available();
+  <span class="k">boolean</span> reserve(<span class="k">int</span> qty);
+}</pre>
+      <span class="file-tag">lsp/after/GiftCard.java</span>
+<pre><span class="hl"><span class="k">public final class</span> GiftCard <span class="k">implements</span> Shippable, Reservable {</span>
+  <span class="c">// não é Discountable: a regra fiscal virou ausência de método</span>
+}</pre>
+      <span class="file-tag">lsp/after/Cart.java</span>
+<pre><span class="hl"><span class="k">if</span> (s <span class="k">instanceof</span> Shippable sh) grams += sh.weightGrams() * qty;</span>
+<span class="k">long</span> unit = coupon &gt; 0 &amp;&amp; s <span class="k">instanceof</span> Discountable d
+    ? d.discountedCents(coupon) : s.priceCents();
+...
+<span class="k">if</span> (l.item() <span class="k">instanceof</span> Reservable r &amp;&amp; !r.reserve(l.qty()))
+  <span class="k">throw new</span> SoldOutException(r.name());</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>O mesmo carrinho
+  subtotal R$ 8.507,80 · desconto −R$ 840,78 · frete R$ 87,00
+  · total R$ 7.754,02
+
+tipo               Shippable  Discountable  Reservable
+PhysicalProduct    ✓          ✓             ✓
+DigitalProduct     —          ✓             —
+GiftCard           ✓          —             ✓
+<span class="hl">PreorderProduct    ✓          ✓             ✓</span>
+ExtendedWarranty   —          —             —
+
+Pré-venda: 63 clientes, lote de 50
+<span class="hl">  pedidos pagos: 50 · recusados com "esgotado": 13 · lote restante: 0</span>
+
+Tipo novo: garantia estendida
+  subtotal R$ 548,90 · desconto −R$ 34,99 · frete R$ 23,00
+  · total R$ 536,91
+  O Cart não mudou uma linha.</pre>
+    </div>
+  </div>
+  <p>Os <code>instanceof</code> continuam lá, mas perguntam por uma interface com contrato, não por uma classe concreta. A diferença aparece quando entra um tipo novo:
+    a garantia estendida declara só <code>Sellable</code> e o carrinho a recebe sem mudança. A pré-venda deixou de mentir porque passou a implementar o contrato de verdade:
+    o lote é o estoque, e a conversa de uma unidade por vez com o fornecedor ficou na integração, longe do carrinho.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">sealed + records: não sobra método para sobrescrever errado</h2>
+  <p>Com um conjunto fechado de tipos, a variação vira dado. Cada regra é um <code>switch</code> exaustivo num lugar só, e não existe método herdado que um subtipo possa
+    enfraquecer. A contrapartida é o outro eixo da extensão: um tipo novo obriga a mexer em todos os <code>switch</code>, e é o compilador que lembra de cada um.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">lsp/modern/Items.java</span>
+<pre><span class="k">public sealed interface</span> Item <span class="k">permits</span> Physical, Digital, GiftCard, Preorder { ... }
+<span class="k">public record</span> Digital(String sku, String name, <span class="k">long</span> priceCents) <span class="k">implements</span> Item { }
+...
+<span class="k">public static int</span> grams(Item item) {
+  <span class="k">return switch</span> (item) {
+    <span class="k">case</span> Physical p -&gt; p.weightGrams();
+    <span class="k">case</span> GiftCard g -&gt; g.weightGrams();
+    <span class="k">case</span> Preorder p -&gt; p.weightGrams();
+<span class="hl">    <span class="k">case</span> Digital d  -&gt; 0;</span>
+  };
+}
+
+<span class="k">public sealed interface</span> Outcome {
+  <span class="k">record</span> Paid(Receipt receipt) <span class="k">implements</span> Outcome { }
+  <span class="k">record</span> SoldOut(String name, <span class="k">int</span> wanted, <span class="k">int</span> left) <span class="k">implements</span> Outcome { }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>O mesmo carrinho
+  subtotal R$ 8.507,80 · desconto −R$ 840,78 · frete R$ 87,00
+  · total R$ 7.754,02
+  grams(ebook) = 0 · unitPrice(vale, 10) = R$ 100,00 · counted(ebook) = false
+
+Pré-venda: 63 clientes, lote de 50
+<span class="hl">  Paid: 50 · SoldOut: 13 · último: SoldOut(Console XR (pré-venda),
+  queria 1, restam 0)</span>
+
+O JDK também negocia o contrato
+  List.of(1, 2).add(3) → UnsupportedOperationException
+  List documenta add como "optional operation": a exceção está
+  no contrato, então não é violação do LSP.</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Exceções surpresa</th><th>Pré-venda (63 × lote 50)</th><th>Tipo novo</th><th>Quem cobra o contrato</th></tr></thead>
+      <tbody>
+        <tr><td>Herança por "é um" (before)</td><td>e-book, vale com cupom, 2 consoles</td><td>63 pagos, 13 sem console</td><td>sobrescreve e torce</td><td>ninguém; descobre em produção</td></tr>
+        <tr><td>+ instanceof (before)</td><td>nenhuma</td><td>63 pagos, 13 sem console</td><td>mais instanceof em cada chamador</td><td>quem lembrar</td></tr>
+        <tr class="us"><td>Capacidades (after)</td><td>nenhuma</td><td>50 pagos, 13 recusados</td><td>declara o que cumpre; carrinho igual</td><td>teste de contrato por capacidade</td></tr>
+        <tr class="us"><td>sealed + records (modern)</td><td>nenhuma</td><td>50 Paid, 13 SoldOut</td><td>todo switch precisa do caso novo</td><td>o compilador</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os exageros do princípio</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Poeira de interfaces</h3><p>Uma interface por método não é o objetivo. Agrupe capacidades que andam juntas e que algum cliente usa; o equilíbrio é o assunto do <a href="36-isp.html">ISP (36)</a>.</p></div>
+    <div class="note warn"><h3>Sobrescrever não é pecado</h3><p>O subtipo pode aceitar mais (pré-condição mais fraca) e entregar mais (pós-condição mais forte). O que não pode é o contrário, nem lançar o que a base não prevê.</p></div>
+    <div class="note warn"><h3>Exceção documentada</h3><p>Se a base declara a operação como opcional, como <code>List.add</code>, lançar está no contrato. É legal, mas empurra a checagem para o runtime: use com parcimônia.</p></div>
+    <div class="note warn"><h3>Herança só para reaproveitar código</h3><p><code>Stack extends Vector</code> herdou <code>add(index, x)</code> e deixa inserir no meio da pilha. Quando a relação é "uso o código de", prefira composição.</p></div>
+    <div class="note ok"><h3>Sinais de violação</h3><p><code>instanceof</code> de classe concreta perto de uma chamada polimórfica, sobrescrita que lança ou não faz nada, e javadoc do tipo "não chame isto quando for um X".</p></div>
+    <div class="note ok"><h3>Torne verificável</h3><p>Escreva o teste de contrato da base uma vez e rode contra cada subtipo. É o que transforma o LSP de conselho em checagem, como no <a href="../architecture/24-repository.html">Repository (24)</a>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Patterns do caderno que dependem do LSP</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com o LSP</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/13-composite.html">Composite (13)</a></td><td>Kit e produto têm a mesma interface. Se o kit lançar em <code>price()</code> ou o produto em <code>children()</code>, a árvore deixa de ser percorrível sem perguntar o tipo.</td></tr>
+        <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>O algoritmo da base chama os ganchos da subclasse confiando no contrato deles; um gancho que devolve <code>null</code> onde a base espera lista vazia quebra o algoritmo inteiro.</td></tr>
+        <tr><td><a href="../behavioral/22-visitor.html">Visitor (22)</a></td><td>A alternativa quando os tipos são fixos e as operações crescem, como o <code>switch</code> sobre o sealed do moderno.</td></tr>
+        <tr><td><a href="../structural/11-adapter.html">Adapter (11)</a></td><td>Cada adaptador é um subtipo da porta: o teste de contrato do gateway de pagamento é LSP aplicado.</td></tr>
+        <tr><td><a href="../architecture/24-repository.html">Repository (24)</a> e <a href="../architecture/26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>A implementação em memória só pode substituir a de banco nos testes porque as duas passam no mesmo teste de contrato.</td></tr>
+        <tr><td><a href="../idioms/39-null-object.html">Null Object (39)</a></td><td>Um objeto que "não faz nada" precisa cumprir o contrato mesmo assim: devolver valores neutros, não lançar.</td></tr>
+        <tr><td><a href="34-ocp.html">OCP (34)</a> e <a href="36-isp.html">ISP (36)</a></td><td>O OCP depende de subtipos substituíveis para estender sem mudar o chamador; o ISP é o que impede a base de prometer demais.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">LSP no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>List.of</code>, <code>Collections.unmodifiableList</code></td><td>Lançam em <code>add</code>, e a interface <code>List</code> chama isso de "optional operation". O contrato admite, mas o tipo não avisa.</td></tr>
+        <tr><td>JDK</td><td><code>java.sql.Timestamp extends Date</code></td><td>O próprio javadoc recomenda não tratar um <code>Timestamp</code> como <code>Date</code>: a herança é de implementação, não de tipo, e o <code>equals</code> não é simétrico.</td></tr>
+        <tr><td>JDK</td><td><code>Stack extends Vector</code></td><td>Herda operações que furam a pilha. O javadoc indica <code>Deque</code> no lugar.</td></tr>
+        <tr><td>Kotlin</td><td><code>List</code> × <code>MutableList</code></td><td>O desenho por capacidade que o JDK não fez: quem recebe <code>List</code> sabe que não pode adicionar.</td></tr>
+        <tr><td>JUnit 5</td><td>interfaces de teste com métodos <code>default</code></td><td>O jeito idiomático de escrever um teste de contrato e rodá-lo contra cada implementação.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que diz o LSP em uma frase?</summary><p>Todo código que funciona com o tipo base precisa continuar funcionando com qualquer subtipo, sem saber qual é. O subtipo é substituível quando cumpre o contrato da base, não quando "é um" no mundo real.</p></details>
+    <details><summary>Quais regras o subtipo precisa respeitar?</summary><p>Pré-condições iguais ou mais fracas, pós-condições iguais ou mais fortes, invariantes da base preservadas, nenhuma exceção nova fora do contrato, e a regra do histórico: não permitir mudanças de estado que a base não permite.</p></details>
+    <details><summary>Por que o quadrado e o retângulo são o exemplo clássico?</summary><p>Um quadrado "é um" retângulo na geometria, mas um <code>Square extends Rectangle</code> mutável quebra quem faz <code>setWidth(5); setHeight(4)</code> e espera área 20. A relação do mundo não garante a relação de comportamento; com objetos imutáveis o problema some.</p></details>
+    <details><summary>Como reconhecer uma violação no código?</summary><p><code>instanceof</code> de classe concreta antes de chamar um método polimórfico, sobrescritas que lançam <code>UnsupportedOperationException</code> ou não fazem nada, e testes da base que só passam para alguns subtipos.</p></details>
+    <details><summary><code>List.add</code> lançando em <code>List.of</code> viola o LSP?</summary><p>Formalmente não, porque a interface declara <code>add</code> como operação opcional: a exceção está no contrato. Na prática é um contrato fraco, que obriga quem recebe uma <code>List</code> a saber de onde ela veio. Kotlin resolveu separando <code>List</code> e <code>MutableList</code>.</p></details>
+    <details><summary>Como testar se uma hierarquia respeita o LSP?</summary><p>Com um teste de contrato escrito contra a base e rodado para cada subtipo, como o <code>ProductContract</code> deste exemplo. Em JUnit 5, uma interface de teste com métodos <code>default</code> que cada classe de teste implementa.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=lsp</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o carrinho contra <code>Product</code> quebrando no e-book, no vale-presente com cupom e nos dois consoles; o conserto com 4 <code>instanceof</code> e os 13 consoles vendidos que não existem.</li>
+    <li><b>Cenário 2</b>: o teste de contrato de <code>Product</code> contra cada subtipo, e por que cada um falha.</li>
+    <li><b>Cenário 3</b>: as capacidades, o contrato por capacidade, a pré-venda que recusa 13 e a garantia estendida que entra sem mudar o carrinho.</li>
+    <li><b>Cenário 4</b>: sealed + records com <code>switch</code> exaustivo, <code>Paid | SoldOut</code> e o <code>List.of(...).add</code> do JDK.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/principles/lsp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---------- Sample.java ----------
+  const BATCH = 50, CUSTOMERS = 63, COUPON = 10;
+  const ITEMS = {
+    fone:    { name: "Fone Bluetooth", price: 34990, grams: 300, stock: 40, kind: { before: "Product", after: "PhysicalProduct", modern: "Physical" }, qty: 1 },
+    ebook:   { name: "E-book Java Moderno", price: 5990, grams: 0, stock: 1000000, kind: { before: "DigitalProduct", after: "DigitalProduct", modern: "Digital" }, qty: 1 },
+    vale:    { name: "Vale-presente R$ 100", price: 10000, grams: 10, stock: 500, kind: { before: "GiftCard", after: "GiftCard", modern: "GiftCard" }, qty: 1 },
+    console: { name: "Console XR (pré-venda)", price: 399900, grams: 4200, stock: BATCH, kind: { before: "PreorderProduct", after: "PreorderProduct", modern: "Preorder" }, qty: 2 }
+  };
+  const ORDER = ["fone", "ebook", "vale", "console"];
+  const freight = g => g === 0 ? 0 : 1500 + Math.ceil(g / 1000) * 800;
+  const off = (p, pct) => Math.floor(p * (100 - pct) / 100);
+
+  let impl = "before", inCart, log, last, sold;
+
+  class Boom extends Error { constructor(type, msg) { super(msg); this.type = type; } }
+
+  // ---------- regras por desenho ----------
+  // before: Product com subtipos que quebram o contrato (Cart.java); patched: PatchedCart.java;
+  // after: capacidades (after/Cart.java); modern: switch sobre o sealed (Items.java).
+  function weight(key, item) {
+    if (impl === "before" && key === "ebook") throw new Boom("UnsupportedOperationException", "e-book não tem peso");
+    return item.grams;
+  }
+  function unit(key, item, coupon) {
+    if (coupon === 0) return item.price;
+    if (key === "vale") {
+      if (impl === "before") throw new Boom("UnsupportedOperationException", "vale-presente não aceita desconto");
+      return item.price;
+    }
+    return off(item.price, coupon);
+  }
+  function reserve(key, item, qty, stock) {
+    if (key === "ebook") return true;
+    if (key === "console" && (impl === "before" || impl === "patched")) {
+      if (impl === "before" && qty !== 1) throw new Boom("IllegalArgumentException", "pré-venda: uma unidade por vez");
+      return true;   // não baixa nada: pós-condição mais fraca
+    }
+    if (qty > stock[key]) return false;
+    stock[key] -= qty;
+    return true;
+  }
+  const say = (t, c) => log.push({ t, c: c || "" });
+
+  function checkout(lines, coupon, stock, quiet) {
+    let grams = 0, subtotal = 0, discounted = 0;
+    for (const [key, qty] of lines) {
+      const it = ITEMS[key];
+      if (impl === "patched" && key === "ebook") { if (!quiet) say("PatchedCart: instanceof DigitalProduct → pula o peso", "app"); }
+      else if ((impl === "after" || impl === "modern") && key === "ebook") { if (!quiet) say(impl === "after" ? "e-book não é Shippable: nenhuma pergunta de peso" : "grams(Digital) = 0, pelo switch"); }
+      else { const w = weight(key, it); if (!quiet) say(it.name + ": weightGrams() → " + w + " g"); grams += w * qty; }
+      subtotal += it.price * qty;
+      if (coupon > 0 && key === "vale" && impl !== "before" && !quiet) say(impl === "patched" ? "PatchedCart: instanceof GiftCard → sem desconto" : impl === "after" ? "vale-presente não é Discountable: preço cheio" : "unitPrice(GiftCard) = preço cheio, pelo switch", impl === "patched" ? "app" : "");
+      discounted += unit(key, it, coupon) * qty;
+    }
+    if (impl === "modern") {
+      for (const [key, qty] of lines) if (key !== "ebook" && stock[key] < qty) return { soldOut: ITEMS[key].name, wanted: qty, left: stock[key] };
+    }
+    for (const [key, qty] of lines) {
+      const it = ITEMS[key];
+      if (impl === "patched" && key === "console" && !quiet) say("PatchedCart: instanceof PreorderProduct → reserva de 1 em 1", "app");
+      let ok;
+      if (impl === "patched" && key === "console") { ok = true; for (let i = 0; i < qty; i++) ok = reserve(key, it, 1, stock) && ok; }
+      else ok = reserve(key, it, qty, stock);
+      if (!ok) return { soldOut: it.name, wanted: qty, left: stock[key] };
+      if (!quiet && key !== "ebook") say(it.name + ": reserva de " + qty + " → true" + (key === "console" && impl !== "before" && impl !== "patched" ? " (lote " + (stock[key] + qty) + " → " + stock[key] + ")" : key === "console" ? " (o estoque não mudou)" : ""), key === "console" && impl === "patched" ? "bad" : "");
+    }
+    const f = freight(grams);
+    return { subtotal, discount: subtotal - discounted, freight: f, total: discounted + f };
+  }
+  const freshStock = () => Object.fromEntries(ORDER.map(k => [k, ITEMS[k].stock]));
+
+  // ---------- ações ----------
+  function doCheckout() {
+    log = []; last = { act: "checkout" };
+    const lines = ORDER.filter(k => inCart[k]).map(k => [k, ITEMS[k].qty]);
+    const coupon = $("coupon").checked ? COUPON : 0;
+    say((impl === "before" ? "Cart" : impl === "patched" ? "PatchedCart" : impl === "after" ? "after.Cart" : "Items") + ".checkout(" + (coupon ? "cupom 10%" : "sem cupom") + ")", "app");
+    try {
+      const r = checkout(lines, coupon, freshStock(), false);
+      if (r.soldOut) { say("SoldOut(" + r.soldOut + ")", "bad"); last.total = null; return; }
+      say("subtotal " + brl(r.subtotal) + " · desconto −" + brl(r.discount) + " · frete " + brl(r.freight) + " · total " + brl(r.total), "ok");
+      last.total = r.total;
+      last.ok = true;
+    } catch (e) {
+      say("💥 " + e.type + ": " + e.message, "bad");
+      last.boom = e.type; last.msg = e.message; last.total = null;
+    }
+  }
+  function doPreorder() {
+    log = []; last = { act: "preorder" };
+    const stock = freshStock();
+    let paid = 0, refused = 0;
+    say(CUSTOMERS + " clientes compram 1 console cada; lote do fornecedor: " + BATCH, "app");
+    for (let i = 0; i < CUSTOMERS; i++) {
+      const r = checkout([["console", 1]], 0, stock, true);
+      if (r.soldOut) refused++; else paid++;
+      if (i === 49) say("cliente 50: pago · lote no sistema: " + (impl === "before" || impl === "patched" ? stock.console + " (nunca baixou)" : stock.console));
+    }
+    sold = paid;
+    if (impl === "before" || impl === "patched") {
+      say("pedidos pagos: " + paid + " · lote: " + BATCH + " · estoque no sistema: " + stock.console, "bad");
+      say("💥 " + (paid - BATCH) + " clientes pagaram " + brl(ITEMS.console.price) + " por um console que não existe", "bad");
+      last.bad = "oversell";
+    } else {
+      say((impl === "modern" ? "Paid: " + paid + " · SoldOut: " + refused : "pedidos pagos: " + paid + " · recusados com \"esgotado\": " + refused) + " · lote restante: " + stock.console, "ok");
+      last.ok = true;
+    }
+  }
+  const BEFORE_CHECKS = ["weightGrams() > 0, sem exceção", "applyDiscount(10) = 90% do preço", "reserveStock(2) é aceito", "reserveStock(1) baixa o estoque em 1", "reserveStock(2) baixa o estoque em 2", "reserva acima do estoque devolve false"];
+  // ProductContract.run: linhas = verificação; colunas = Product, Digital, GiftCard, Preorder
+  const BEFORE_MARKS = [[1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 0], [1, 1, 1, 0], [1, 1, 1, 0], [1, 1, 1, 0]];
+  const AFTER_ROWS = [["PhysicalProduct", 1, 1, 1], ["DigitalProduct", -1, 1, -1], ["GiftCard", 1, -1, 1], ["PreorderProduct", 1, 1, 1], ["ExtendedWarranty", -1, -1, -1]];
+  function doContract() {
+    log = []; last = { act: "contract" };
+    if (impl === "before" || impl === "patched") {
+      say("ProductContract.run(...) contra Product e os três subtipos", "app");
+      say("Product passa em tudo; cada subtipo quebra uma promessa da base", "bad");
+      if (impl === "patched") say("o PatchedCart contorna as falhas, mas o contrato continua quebrado: o teste não depende do carrinho", "bad");
+      last.bad = "contract";
+    } else if (impl === "after") {
+      say("CapabilityContract.run(...) por capacidade, contra quem a declara", "app");
+      say("nenhum ✗: \"—\" quer dizer que o tipo não promete aquilo", "ok");
+      last.ok = true;
+    } else {
+      say("sem herança para sobrescrever: cada regra é um switch exaustivo", "app");
+      say("grams, unitPrice e counted para os quatro records; um quinto record não compila até ter os três casos", "ok");
+      last.ok = true;
+    }
+  }
+  function reset() { log = []; last = null; sold = 0; render(); }
+
+  // ---------- tela ----------
+  function cell(tr, text, cls) { const d = document.createElement("td"); d.textContent = text; if (cls) d.className = cls; tr.append(d); return d; }
+  function renderContract() {
+    const wrap = $("contract-wrap"), head = $("contract-head"), body = $("contract-body");
+    head.replaceChildren(); body.replaceChildren();
+    if (!last || last.act !== "contract") { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    const hr = document.createElement("tr");
+    const th = t => { const h = document.createElement("th"); h.textContent = t; hr.append(h); };
+    if (impl === "before" || impl === "patched") {
+      ["verificação", "Product", "Digital", "GiftCard", "Preorder"].forEach(th);
+      BEFORE_CHECKS.forEach((n, i) => { const tr = document.createElement("tr"); cell(tr, n); BEFORE_MARKS[i].forEach(m => cell(tr, m ? "✓" : "✗", "m " + (m ? "y" : "n"))); body.append(tr); });
+    } else if (impl === "after") {
+      ["tipo", "Shippable", "Discountable", "Reservable"].forEach(th);
+      AFTER_ROWS.forEach(r => { const tr = document.createElement("tr"); cell(tr, r[0]); r.slice(1).forEach(m => cell(tr, m === 1 ? "✓" : m === 0 ? "✗" : "—", "m " + (m === 1 ? "y" : m === 0 ? "n" : "na"))); body.append(tr); });
+    } else {
+      ["record", "grams", "unitPrice(10)", "counted"].forEach(th);
+      [["Physical", "300", brl(off(34990, 10)), "true"], ["Digital", "0", brl(off(5990, 10)), "false"], ["GiftCard", "10", brl(10000), "true"], ["Preorder", "4200", brl(off(399900, 10)), "true"]]
+        .forEach(r => { const tr = document.createElement("tr"); cell(tr, r[0]); r.slice(1).forEach(v => cell(tr, v, "m")); body.append(tr); });
+    }
+    head.append(hr);
+  }
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    inCart = { fone: true };
+    document.querySelectorAll("[data-item]").forEach(c => { inCart[c.dataset.item] = c.checked; });
+    const tb = $("cart"); tb.replaceChildren();
+    const kindKey = impl === "patched" ? "before" : impl;
+    ORDER.forEach(k => {
+      const it = ITEMS[k], tr = document.createElement("tr");
+      if (!inCart[k]) tr.className = "off";
+      cell(tr, it.name); cell(tr, it.kind[kindKey], "mono"); cell(tr, String(it.qty), "mono"); cell(tr, brl(it.price * it.qty), "mono");
+      tb.append(tr);
+    });
+    $("total").textContent = last && last.act === "checkout" && last.total != null ? brl(last.total) : last && last.boom ? "💥" : "—";
+    $("k-total").className = "kpi" + (last && last.boom ? " bad" : last && last.act === "checkout" && last.ok ? " ok" : "");
+    const inst = impl === "patched" ? 4 : 0;
+    $("inst").textContent = String(inst);
+    $("k-inst").className = "kpi" + (inst ? " bad" : impl === "after" || impl === "modern" ? " ok" : "");
+    $("sold").textContent = sold + " / " + BATCH;
+    $("k-sold").className = "kpi" + (sold > BATCH ? " bad" : sold === BATCH ? " ok" : "");
+
+    const lg = $("log"); lg.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; lg.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; lg.append(li); });
+    renderContract();
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set("", impl === "before" ? "O carrinho confia no contrato de Product. Ponha o e-book e feche o pedido." : impl === "patched" ? "O carrinho pergunta a classe concreta em 3 lugares, e a expedição em mais 1. Feche tudo e rode a pré-venda." : impl === "after" ? "Cada tipo declara as capacidades que cumpre. Feche o carrinho completo e rode a pré-venda." : "Quatro records num sealed; cada regra é um switch. Rode o contrato para ver a tabela das regras.");
+    else if (last.boom === "UnsupportedOperationException" && /peso/.test(last.msg)) set("bad", "💥 O frete chama weightGrams() em todo Product, e o e-book respondeu com uma exceção que a base não prevê. Um item derrubou o pedido inteiro.");
+    else if (last.boom === "UnsupportedOperationException") set("bad", "💥 Sem cupom, o vale-presente passa; com cupom, ele lança e o checkout cai. O subtipo transformou uma regra fiscal em exceção nova.");
+    else if (last.boom) set("bad", "💥 A base aceita qualquer quantidade ≥ 1; a pré-venda só aceita 1. O subtipo exige mais do que a base: pré-condição mais forte.");
+    else if (last.bad === "oversell") set("bad", "💥 reserveStock devolveu true " + sold + " vezes sem baixar nada. É a quebra silenciosa: pós-condição mais fraca, e nenhum instanceof pega isso.");
+    else if (last.bad === "contract") set("bad", impl === "patched" ? "💥 O carrinho remendado funciona, mas os subtipos continuam quebrando o contrato: qualquer outro chamador de Product cai nos mesmos buracos." : "💥 Exceção nova no DigitalProduct e no GiftCard; pré-condição mais forte e pós-condição mais fraca no PreorderProduct.");
+    else if (last.act === "preorder") set("ok", impl === "modern" ? "O lote acabou e o resultado diz SoldOut: quem chama é obrigado a tratar, e ninguém paga por um console que não existe." : "O lote é o estoque: 50 reservas e 13 recusas com \"esgotado\". A pré-venda cumpre o contrato de Reservable.");
+    else if (last.act === "contract") set("ok", impl === "after" ? "Ninguém promete o que não cumpre: o e-book não é Shippable e o vale não é Discountable, então não há o que quebrar." : "Não há subtipo para enfraquecer nada; a variação está nos switch, e o compilador cobra um caso para cada record.");
+    else if (impl === "patched") set("bad", "O pedido fecha, ao custo de 4 instanceof de classe concreta. Cada subtipo novo vai pedir mais, e a pré-venda continua mentindo na reserva.");
+    else if (impl === "before") set("ok", "Com só os itens que cumprem o contrato, o carrinho funciona. Ponha o e-book, o vale com cupom ou os consoles.");
+    else set("ok", impl === "after" ? "Mesmo total do remendo, sem nenhum instanceof de classe concreta: o carrinho pergunta Shippable, Discountable e Reservable." : "Mesmo total, com a regra de cada tipo escrita num switch exaustivo.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-item], #coupon").forEach(c => c.addEventListener("change", () => { last = null; log = []; render(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { ({ checkout: doCheckout, preorder: doPreorder, contract: doContract })[b.dataset.act](); render(); }));
+  reset();
+})();
+</script>
+</html>

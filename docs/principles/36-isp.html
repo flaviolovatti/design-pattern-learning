@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interface Segregation (ISP)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F4EF; --surface: #FFFFFF; --fg: #1E2116; --muted: #5E6450; --line: #D9DCCD;
+  --accent: #5B6E1F; --accent-soft: #EBF0DA;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EBEDE3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+    --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+  --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: a matriz canal × método, os papéis e o log do job. */
+svg .t-mono-s { font-family: var(--font-mono); font-size: 10.5px; }
+.matrix { border-collapse: collapse; font: 0.7rem var(--font-mono); width: 100%; }
+.matrix th, .matrix td { border: 1px solid var(--line); padding: 4px 3px; text-align: center; }
+.matrix th { font-weight: 400; color: var(--muted); writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; height: 11.5em; vertical-align: bottom; padding: 6px 2px; }
+.matrix th.row, .matrix td.row { writing-mode: horizontal-tb; transform: none; text-align: left; height: auto; font-weight: 600; color: var(--fg); white-space: nowrap; padding: 4px 8px; }
+.matrix td.R { background: var(--ok-soft); color: var(--ok); }
+.matrix td.S { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.matrix td.T { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.matrix td.N { color: var(--muted); }
+.matrix td.Y { background: var(--accent-soft); color: var(--fg); }
+.matrix td.n { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.78rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.caps { display: flex; flex-direction: column; gap: 8px; }
+.caps div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.82rem; }
+.caps b { font-family: var(--font-mono); font-size: 0.8rem; min-width: 7.5em; }
+.caps span { font: 500 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 17em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="33-srp.html">33 SRP</a>
+    <a href="34-ocp.html">34 OCP</a>
+    <a href="35-lsp.html">35 LSP</a>
+    <a href="36-isp.html" aria-current="page">36 ISP</a>
+    <a href="37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">36 · Princípios · SOLID</span>
+  <h1>Interface Segregation (ISP)</h1>
+  <p class="lede">Nenhum cliente deve depender de métodos que não usa. Na prática: interfaces pequenas, desenhadas pelo papel que cada cliente precisa,
+    em vez de uma interface que descreve tudo o que a implementação mais completa sabe fazer. O exemplo são as integrações da loja com três marketplaces:
+    um grande, que faz tudo, um pequeno e uma vitrine social, presos à mesma interface de 13 métodos.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Rode o job de devoluções, peça um método novo e escreva um fake</h2>
+  <p class="hint">Roteiro: no "antes", olhe a matriz e rode o job de devoluções. Depois marque o remendo da Vitrine e rode de novo: o job passa, e o backoffice continua mentindo.
+    Peça o <code>syncAds</code> e escreva o fake do job de pedidos. Repita nos outros dois desenhos.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: interface gorda</button>
+          <button type="button" data-impl="after" aria-pressed="false">interfaces por papel</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: capacidades seladas</button>
+        </div>
+      </div>
+      <div class="checks" id="patch-wrap">
+        <label><input type="checkbox" id="patch"> remendo: Vitrine.pendingReturns() devolve lista vazia</label>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3 id="m-title">O que cada canal faz com cada método <span id="m-sub">sonda nos 13 métodos</span></h3>
+        <div class="table-wrap" id="m-wrap" style="border-radius:8px"></div>
+        <div class="legend" id="legend"></div>
+        <div class="actions">
+          <button type="button" data-act="returns">rodar o job de devoluções</button>
+          <button type="button" data-act="ads">pedir syncAds(...)</button>
+          <button type="button" data-act="fake">escrever o fake do job de pedidos</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-marked"><span>backoffice: marcadas como estornadas</span><b id="marked">0</b></div>
+          <div class="kpi" id="k-real"><span>estornadas de verdade</span><b id="real">0</b></div>
+          <div class="kpi" id="k-lie"><span>marcadas sem estorno</span><b id="lie">0</b></div>
+          <div class="kpi" id="k-mega"><span>MegaMarket: reclamações abertas</span><b id="mega">9</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que aconteceu</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: uma interface com tudo o que a MegaMarket faz</h2>
+  <p>A interface nasceu com o primeiro marketplace, e cada canal novo foi obrigado a implementá-la inteira. O que o canal não tem virou stub:
+    às vezes um <code>throw new UnsupportedOperationException</code>, às vezes um método vazio. O vazio é o pior, porque compila, passa e mente.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">isp/before/MarketplaceIntegration.java</span>
+<pre><span class="k">public interface</span> MarketplaceIntegration {
+  <span class="k">void</span> publishCatalog(List&lt;String&gt; skus);
+  <span class="k">void</span> updatePrice(String sku, <span class="k">long</span> cents);
+  <span class="k">void</span> syncStock(String sku, <span class="k">int</span> qty);
+  List&lt;MarketOrder&gt; pullOrders();
+  <span class="k">void</span> confirmShipment(String orderId, String tracking);
+  <span class="k">void</span> cancelOrder(String orderId);
+  List&lt;ReturnRequest&gt; pendingReturns();
+  <span class="k">void</span> processReturn(ReturnRequest r);
+  List&lt;String&gt; pendingQuestions();
+  <span class="k">void</span> answerQuestion(String questionId, String text);
+  <span class="k">void</span> createCampaign(String name, <span class="k">long</span> budgetCents);
+  String campaignReport(String name);
+  <span class="k">long</span> payoutCents(String month);
+}</pre>
+      <span class="file-tag">isp/before/FeiraLocalIntegration.java</span>
+<pre><span class="k">public void</span> processReturn(ReturnRequest r) {
+<span class="bad">  <span class="c">// a FeiraLocal não tem API de estorno: o estorno é feito</span>
+  <span class="c">// no painel dela. Deixei vazio.</span></span>
+}
+<span class="bad"><span class="k">public long</span> payoutCents(String month) { <span class="k">return</span> 0; }</span></pre>
+      <span class="file-tag">isp/before/ReturnsJob.java</span>
+<pre><span class="k">for</span> (MarketplaceIntegration channel : channels) {
+  <span class="k">for</span> (ReturnRequest r : channel.pendingReturns()) {
+    channel.processReturn(r);
+    backoffice.markRefunded(r);
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>canal                     real  silencioso  lança
+MegaMarketIntegration       13           0      0
+FeiraLocalIntegration        7           5      1
+VitrineIntegration           2           2      9
+
+<span class="bad">💥 Vitrine.pendingReturns() → UnsupportedOperationException:
+   a Vitrine só publica catálogo. O job parou.</span>
+FeiraLocal: 5 devoluções marcadas como estornadas
+  no backoffice (R$ 387,00)
+<span class="bad">💥 estornos de verdade na FeiraLocal: 0; as 5 reclamações
+   continuam abertas lá (R$ 387,00)</span>
+<span class="bad">💥 MegaMarket: 9 devoluções (R$ 1.078,05) nem foram lidas</span></pre>
+      <span class="file-tag">saída do cenário 2</span>
+<pre>o job importou 2 pedidos e usou 2 métodos:
+  pullOrders, confirmShipment
+<span class="bad">💥 o fake implementa 13: 11 deles lançam "o teste não usa"</span>
+
+MegaMarketIntegration  precisa ganhar syncAds ( 0 stubs)
+FeiraLocalIntegration  precisa ganhar syncAds ( 6 stubs)
+VitrineIntegration     precisa ganhar syncAds (11 stubs)
+FakeMarketplace        precisa ganhar syncAds (11 stubs)
+quem usa syncAds: 1 classe. Quem muda: 4 classes.
+<span class="bad">💥 stubs no código: 28 hoje, 31 depois do syncAds</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>O stub silencioso mente</h3><p>O <code>processReturn</code> vazio da FeiraLocal faz o job marcar 5 devoluções como estornadas. Ninguém estornou: R$ 387,00 de clientes esperando.</p></div>
+    <div class="note bad"><h3>O stub que lança derruba os vizinhos</h3><p>A Vitrine estoura no meio do laço, e as 9 devoluções da MegaMarket, que funciona, ficam para a noite seguinte, que vai parar no mesmo lugar.</p></div>
+    <div class="note bad"><h3>Mudança que se espalha</h3><p>Um método que só o painel de anúncios usa obriga quatro classes a mudar, três delas com mais um stub. Um fake de teste precisa de 13 métodos para exercitar 2.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Sete papéis, e cada cliente aponta para um só</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 960 410" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: quatro clientes no topo (StockJob, OrderImportJob, ReturnsJob, AdsPanel), cada um ligado a uma única interface de papel; sete interfaces de papel no meio; embaixo, uma grade mostra que a MegaMarket implementa os sete papéis, a FeiraLocal três (catálogo, estoque, pedidos) e a Vitrine um (catálogo)</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="10" y="62" class="t-accent">CLIENTES</text>
+        <rect x="249" y="40" width="110" height="36" rx="6" class="box"/><text x="304" y="63" text-anchor="middle" class="t-mono-s">StockJob</text>
+        <rect x="368" y="40" width="110" height="36" rx="6" class="box"/><text x="423" y="63" text-anchor="middle" class="t-mono-s">OrderImportJob</text>
+        <rect x="487" y="40" width="110" height="36" rx="6" class="box"/><text x="542" y="63" text-anchor="middle" class="t-mono-s">ReturnsJob</text>
+        <rect x="725" y="40" width="110" height="36" rx="6" class="box"/><text x="780" y="63" text-anchor="middle" class="t-mono-s">AdsPanel</text>
+        <path d="M304 76 V128" class="edge" marker-end="url(#arr)"/>
+        <path d="M423 76 V128" class="edge" marker-end="url(#arr)"/>
+        <path d="M542 76 V128" class="edge" marker-end="url(#arr)"/>
+        <path d="M780 76 V128" class="edge" marker-end="url(#arr)"/>
+        <text x="10" y="162" class="t-accent">PAPÉIS</text>
+        <rect x="130" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="185" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="185" y="163" text-anchor="middle" class="t-mono-s">CatalogPublisher</text><text x="185" y="179" text-anchor="middle" class="t-small">2 métodos</text>
+        <rect x="249" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="304" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="304" y="163" text-anchor="middle" class="t-mono-s">StockSync</text><text x="304" y="179" text-anchor="middle" class="t-small">1 método</text>
+        <rect x="368" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="423" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="423" y="163" text-anchor="middle" class="t-mono-s">OrderSource</text><text x="423" y="179" text-anchor="middle" class="t-small">3 métodos</text>
+        <rect x="487" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="542" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="542" y="163" text-anchor="middle" class="t-mono-s">ReturnsHandler</text><text x="542" y="179" text-anchor="middle" class="t-small">2 métodos</text>
+        <rect x="606" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="661" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="661" y="163" text-anchor="middle" class="t-mono-s">QuestionInbox</text><text x="661" y="179" text-anchor="middle" class="t-small">2 métodos</text>
+        <rect x="725" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="780" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="780" y="163" text-anchor="middle" class="t-mono-s">AdsManager</text><text x="780" y="179" text-anchor="middle" class="t-small">2 métodos</text>
+        <rect x="844" y="130" width="110" height="56" rx="6" class="box-accent"/><text x="899" y="146" text-anchor="middle" class="t-stereo">«interface»</text><text x="899" y="163" text-anchor="middle" class="t-mono-s">PayoutSource</text><text x="899" y="179" text-anchor="middle" class="t-small">1 método</text>
+
+        <line x1="10" y1="214" x2="954" y2="214" class="divider"/>
+        <text x="10" y="236" class="t-accent">IMPLEMENTADO POR</text>
+        <rect x="10" y="248" width="112" height="30" rx="6" class="box"/><text x="20" y="267" class="t-mono-s">MegaMarket · 13</text>
+        <rect x="10" y="288" width="112" height="30" rx="6" class="box"/><text x="20" y="307" class="t-mono-s">FeiraLocal · 6</text>
+        <rect x="10" y="328" width="112" height="30" rx="6" class="box"/><text x="20" y="347" class="t-mono-s">Vitrine · 2</text>
+        <!-- MegaMarket: os 7 papéis -->
+        <rect x="165" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="185" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="284" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="304" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="403" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="423" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="522" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="542" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="641" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="661" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="760" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="780" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="879" y="252" width="40" height="22" rx="4" class="box-ok"/><text x="899" y="267" text-anchor="middle" class="t-ok">✓</text>
+        <!-- FeiraLocal: catálogo, estoque, pedidos -->
+        <rect x="165" y="292" width="40" height="22" rx="4" class="box-ok"/><text x="185" y="307" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="284" y="292" width="40" height="22" rx="4" class="box-ok"/><text x="304" y="307" text-anchor="middle" class="t-ok">✓</text>
+        <rect x="403" y="292" width="40" height="22" rx="4" class="box-ok"/><text x="423" y="307" text-anchor="middle" class="t-ok">✓</text>
+        <text x="542" y="308" text-anchor="middle" class="t-small">·</text><text x="661" y="308" text-anchor="middle" class="t-small">·</text>
+        <text x="780" y="308" text-anchor="middle" class="t-small">·</text><text x="899" y="308" text-anchor="middle" class="t-small">·</text>
+        <!-- Vitrine: catálogo -->
+        <rect x="165" y="332" width="40" height="22" rx="4" class="box-ok"/><text x="185" y="347" text-anchor="middle" class="t-ok">✓</text>
+        <text x="304" y="348" text-anchor="middle" class="t-small">·</text><text x="423" y="348" text-anchor="middle" class="t-small">·</text>
+        <text x="542" y="348" text-anchor="middle" class="t-small">·</text><text x="661" y="348" text-anchor="middle" class="t-small">·</text>
+        <text x="780" y="348" text-anchor="middle" class="t-small">·</text><text x="899" y="348" text-anchor="middle" class="t-small">·</text>
+        <text x="10" y="392" class="t-small">Cada coluna é uma interface: um canal só implementa o papel que o marketplace faz de verdade. Nenhum método vazio, nenhum stub.</text>
+      </svg>
+    </div>
+    <figcaption>O ISP olha para o lado do <b>cliente</b>: o <code>ReturnsJob</code> só enxerga os 2 métodos de devolução, o <code>StockJob</code> só o de estoque.
+      Robert C. Martin formulou o princípio a partir de um caso parecido na Xerox, uma classe <code>Job</code> usada por todos os tipos de tarefa da impressora.
+      Fowler chama as interfaces assim de <b>role interfaces</b>, em oposição à <b>header interface</b>, que copia todos os métodos públicos da classe.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O job de devoluções recebe só quem sabe estornar</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o Wiring chama ReturnsJob.run com a lista de ReturnsHandler, que contém só a MegaMarket; o job pede pendingReturns, a MegaMarket faz GET /claims e devolve 9 reclamações; para cada uma, o job chama processReturn, a MegaMarket faz POST refund, e o job marca no Backoffice. A FeiraLocal não entra: colocá-la na lista é erro de compilação</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="140" height="40" rx="6" class="box"/><text x="90" y="41" text-anchor="middle" class="t-title">Wiring</text>
+        <rect x="200" y="16" width="140" height="40" rx="6" class="box"/><text x="270" y="41" text-anchor="middle" class="t-title">ReturnsJob</text>
+        <rect x="390" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="470" y="41" text-anchor="middle" class="t-title">MegaMarket</text>
+        <rect x="590" y="16" width="160" height="40" rx="6" class="box-soft"/><text x="670" y="41" text-anchor="middle" class="t-title">API MegaMarket</text>
+        <rect x="780" y="16" width="110" height="40" rx="6" class="box-soft"/><text x="835" y="41" text-anchor="middle" class="t-title">Backoffice</text>
+        <line x1="90" y1="56" x2="90" y2="250" class="life"/><line x1="270" y1="56" x2="270" y2="250" class="life"/>
+        <line x1="470" y1="56" x2="470" y2="250" class="life"/><line x1="670" y1="56" x2="670" y2="250" class="life"/><line x1="835" y1="56" x2="835" y2="250" class="life"/>
+        <path d="M90 84 H268" class="edge" marker-end="url(#a2)"/><text x="180" y="78" text-anchor="middle" class="t-mono">run([mega])</text>
+        <path d="M270 110 H468" class="edge" marker-end="url(#a2)"/><text x="370" y="104" text-anchor="middle" class="t-mono">pendingReturns()</text>
+        <path d="M470 132 H668" class="edge" marker-end="url(#a2)"/><text x="570" y="126" text-anchor="middle" class="t-mono">GET /claims</text>
+        <path d="M470 152 H272" class="edge-dash" marker-end="url(#a2)"/><text x="370" y="168" text-anchor="middle" class="t-small">9 reclamações</text>
+        <rect x="236" y="178" width="620" height="66" rx="6" class="box-soft" style="fill:none"/>
+        <text x="848" y="192" text-anchor="end" class="t-stereo">para cada uma das 9</text>
+        <path d="M270 206 H468" class="edge" marker-end="url(#a2)"/><text x="370" y="201" text-anchor="middle" class="t-mono">processReturn(r)</text>
+        <path d="M470 206 H668" class="edge" marker-end="url(#a2)"/><text x="570" y="201" text-anchor="middle" class="t-mono">POST …/refund</text>
+        <path d="M270 232 H833" class="edge" marker-end="url(#a2)"/><text x="660" y="227" text-anchor="middle" class="t-mono">markRefunded(r)</text>
+        <rect x="20" y="266" width="560" height="50" rx="8" class="box-bad"/>
+        <text x="34" y="286" class="t-bad">List.of(feira, mega) como List&lt;ReturnsHandler&gt;: não compila</text>
+        <text x="34" y="304" class="t-small">A FeiraLocal não é ReturnsHandler. O erro aparece na montagem, não no job às 3 da manhã.</text>
+        <text x="600" y="286" class="t-small">Backoffice: 9 marcadas, 9 estornadas.</text>
+        <text x="600" y="304" class="t-small">FeiraLocal: 5 abertas, tratadas no painel.</text>
+      </svg>
+    </div>
+    <figcaption>O laço do job é o mesmo do "antes". O que mudou é o tipo do parâmetro: <code>List&lt;? extends ReturnsHandler&gt;</code>.
+      A pergunta "este canal sabe estornar?" saiu do runtime (stub vazio ou exceção) e foi para o compilador.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Papéis pequenos, canais que implementam só o que fazem</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">isp/after/ReturnsHandler.java · OrderSource.java · StockSync.java</span>
+<pre><span class="k">public interface</span> ReturnsHandler {
+  List&lt;ReturnRequest&gt; pendingReturns();
+  <span class="k">void</span> processReturn(ReturnRequest r);
+}
+
+<span class="k">public interface</span> OrderSource {
+  List&lt;MarketOrder&gt; pullOrders();
+  <span class="k">void</span> confirmShipment(String orderId, String tracking);
+  <span class="k">void</span> cancelOrder(String orderId);
+}
+
+<span class="k">public interface</span> StockSync { <span class="k">void</span> syncStock(String sku, <span class="k">int</span> qty); }</pre>
+      <span class="file-tag">isp/after/FeiraLocal.java</span>
+<pre><span class="hl"><span class="k">public final class</span> FeiraLocal <span class="k">implements</span> CatalogPublisher, StockSync, OrderSource {</span>
+  <span class="c">// 6 métodos, todos falando com a API. Nenhum stub.</span>
+}</pre>
+      <span class="file-tag">isp/after/Wiring.java</span>
+<pre><span class="k">public</span> List&lt;ReturnsHandler&gt; returnsHandlers() {
+<span class="hl">  <span class="k">return</span> List.of(mega);          <span class="c">// List.of(feira, mega) não compila</span></span>
+}
+<span class="k">public</span> List&lt;StockSync&gt; stockSyncs() { <span class="k">return</span> List.of(feira, mega); }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>             Catalog   Stock     Order     Returns   Question  Ads       Payout
+FeiraLocal   ✓         ✓         ✓         ·         ·         ·         ·          6 métodos
+Vitrine      ✓         ·         ·         ·         ·         ·         ·          2 métodos
+MegaMarket   ✓         ✓         ✓         ✓         ✓         ✓         ✓         13 métodos
+<span class="hl">stubs: 0.</span>
+
+MegaMarket: 9 estornadas pela API (R$ 1.078,05);
+  o backoffice marcou 9 (R$ 1.078,05)
+canais fora do job: FeiraLocal, Vitrine
+FeiraLocal: 5 reclamações abertas (R$ 387,00), e o backoffice
+  não diz que estornou
+
+fake do OrderImportJob: 3 métodos (OrderSource), importou 2 pedidos
+<span class="hl">syncAds entra em AdsManager: mudam 2 classes, 0 stubs novos</span>
+job de estoque: 4 chamadas em FeiraLocal e MegaMarket</pre>
+    </div>
+  </div>
+  <p>As devoluções da FeiraLocal não somem nem ficam "estornadas" de mentira: elas continuam abertas, e o <code>Wiring</code> diz quais canais ficam fora do job,
+    para o atendimento tratar no painel do marketplace. O ISP não resolveu a falta da API; ele tirou a mentira do código.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Capacidades seladas, records de funções e fakes de uma linha</h2>
+  <p>Cada papel vira um record cujos componentes são funções. Um canal é um nome e a lista das capacidades que ele tem; o job encontra a sua com pattern matching.
+    Um fake de teste é um record montado com lambdas, sem classe nenhuma.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">isp/modern/Channels.java</span>
+<pre><span class="k">public sealed interface</span> Capability
+    <span class="k">permits</span> Catalog, Stock, Orders, Returns, Ads, Payouts { }
+
+<span class="k">public record</span> Returns(Supplier&lt;List&lt;ReturnRequest&gt;&gt; pending,
+                      Consumer&lt;ReturnRequest&gt; refund) <span class="k">implements</span> Capability { }
+
+<span class="k">public record</span> Channel(String name, List&lt;Capability&gt; capabilities) { }
+
+<span class="k">for</span> (Capability cap : c.capabilities()) {
+<span class="hl">  <span class="k">if</span> (cap <span class="k">instanceof</span> Returns(<span class="k">var</span> pending, <span class="k">var</span> refund)) {</span>
+    <span class="k">for</span> (ReturnRequest r : pending.get()) { refund.accept(r); ... }
+  }
+}
+
+<span class="c">// o fake do teste de pedidos</span>
+<span class="k">var</span> fake = <span class="k">new</span> Orders(() -> List.of(t1, t2), (id, tr) -> confirmed.add(id), id -> { });</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>FeiraLocal  catálogo · estoque · pedidos
+Vitrine     catálogo
+MegaMarket  catálogo · estoque · pedidos · devoluções · anúncios · repasse
+
+9 estornadas na MegaMarket (R$ 1.078,05), 9 marcadas;
+  FeiraLocal e Vitrine não têm Returns e não entram
+
+Channels.importOrders(fake) → 2 pedidos, confirmados [T-1, T-2]
+
+<span class="hl">job de devoluções → Returns: 2 · job de estoque → Stock: 1
+importação → Orders: 3 · painel → Ads: 2</span>
+Antes, cada um deles enxergava 13.</pre>
+    </div>
+  </div>
+  <p>O <code>switch</code> que descreve uma capacidade é exaustivo sobre o <code>sealed</code>: um papel novo (perguntas, que ficou de fora no moderno) não compila até ser tratado.
+    O cuidado é o mesmo do clássico: agrupe por papel. Treze records de uma função cada seriam a fragmentação que o ISP não pede.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>O job de devoluções vê</th><th>Canal sem o papel</th><th>Fake do job de pedidos</th><th>Método novo de anúncios</th></tr></thead>
+      <tbody>
+        <tr><td>Interface gorda (before)</td><td>13 métodos</td><td>stub: vazio (mente) ou exceção (derruba o job)</td><td>classe com 13 métodos, 11 inúteis</td><td>4 classes mudam, +3 stubs</td></tr>
+        <tr class="us"><td>Interfaces por papel (after)</td><td>2 métodos</td><td>não implementa; não entra na lista (compilador)</td><td>classe com 3 métodos</td><td>2 classes mudam, 0 stubs</td></tr>
+        <tr class="us"><td>Capacidades seladas (modern)</td><td>2 funções</td><td>não tem a capacidade; o pattern não casa</td><td>uma expressão com 3 lambdas</td><td>o record <code>Ads</code> e quem o constrói</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os exageros do princípio</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Uma interface por método</h3><p>Segregar não é picar. Se dois métodos sempre andam juntos (listar e estornar devoluções), eles formam um papel. Treze interfaces de um método cada só trocam o stub por uma lista de <code>implements</code> ilegível.</p></div>
+    <div class="note warn"><h3>Interface grande e coesa</h3><p><code>java.util.List</code> tem dezenas de métodos e quase todo cliente usa vários deles. Tamanho não é o problema; o problema é cliente dependendo do que não usa e implementação fingindo que faz.</p></div>
+    <div class="note warn"><h3>Um implementador, um cliente</h3><p>Se só existe a MegaMarket e um job, a interface gorda ainda não dói. Segregue quando o segundo canal aparecer e começar a escrever stubs: o stub é o sinal.</p></div>
+    <div class="note warn"><h3>O atalho do default method</h3><p><code>default void syncAds(...) { throw new UnsupportedOperationException(); }</code> faz a mudança compilar sem tocar ninguém, e devolve o stub ao código, agora escondido na interface.</p></div>
+    <div class="note ok"><h3>Sinais de que vale a pena</h3><p>Métodos vazios ou <code>UnsupportedOperationException</code> em implementações, fakes de teste enormes, e mudanças num método que forçam recompilar e reimplantar quem nunca o chama.</p></div>
+    <div class="note ok"><h3>Interface publicada</h3><p>Numa API pública você não pode quebrar quem implementa. Crie as interfaces de papel ao lado, faça a antiga estendê-las e migre os clientes um a um.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Onde o ISP aparece no caderno</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Exemplo</th><th>Relação com o ISP</th></tr></thead>
+      <tbody>
+        <tr><td><a href="35-lsp.html">LSP (35)</a></td><td>O stub que lança ou não faz nada também quebra a substituição: a Vitrine não é um <code>MarketplaceIntegration</code> de verdade. Interfaces menores tornam as promessas possíveis de cumprir.</td></tr>
+        <tr><td><a href="37-dip.html">DIP (37)</a></td><td>O cliente depende de uma abstração; o ISP diz que ela deve ser do tamanho do que o cliente precisa.</td></tr>
+        <tr><td><a href="33-srp.html">SRP (33)</a></td><td>O SRP divide a classe por motivo de mudança; o ISP divide a interface por cliente. Muitas vezes os cortes coincidem.</td></tr>
+        <tr><td><a href="../architecture/26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>Cada porta é uma interface pequena desenhada pelo núcleo, pela necessidade dele, e não pelo que o adaptador oferece.</td></tr>
+        <tr><td><a href="../structural/11-adapter.html">Adapter (11)</a></td><td>A FeiraLocal e a Vitrine são adaptadores de APIs diferentes. Com papéis pequenos, cada adaptador implementa só o que a API externa tem.</td></tr>
+        <tr><td><a href="../structural/14-facade.html">Facade (14)</a></td><td>Uma fachada é uma interface estreita para um cliente específico sobre um subsistema largo: ISP aplicado a um conjunto de classes.</td></tr>
+        <tr><td><a href="../structural/12-proxy.html">Proxy (12)</a></td><td>Proxies dinâmicos do JDK trabalham com interfaces: quanto menor a interface, mais simples o proxy.</td></tr>
+        <tr><td><a href="../creational/07-abstract-factory.html">Abstract Factory (07)</a></td><td>Quando uma família não tem um dos produtos, a fábrica abstrata cai no mesmo dilema: stub ou fábricas por papel.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Interfaces de papel no JDK e no Spring</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>AutoCloseable</code>, <code>Closeable</code>, <code>Flushable</code></td><td>Um método cada. O try-with-resources só precisa saber fechar, e aceita qualquer coisa que feche.</td></tr>
+        <tr><td>JDK</td><td><code>Readable</code>, <code>Appendable</code>, <code>CharSequence</code></td><td>Papéis separados que <code>StringBuilder</code>, <code>Writer</code> e <code>CharBuffer</code> combinam como precisam.</td></tr>
+        <tr><td>JDK</td><td><code>Iterable</code> → <code>Collection</code> → <code>List</code></td><td>Uma escada de papéis: o for-each pede só <code>Iterable</code>. O contraexemplo é o próprio <code>List.of(...)</code>, que lança <code>UnsupportedOperationException</code> no <code>add</code>, as "operações opcionais", um compromisso assumido da API de coleções.</td></tr>
+        <tr><td>JDK</td><td><code>Comparable</code>, <code>Runnable</code>, <code>Supplier</code></td><td>Interfaces funcionais são o ISP no limite: um papel, um método, e um lambda como implementação.</td></tr>
+        <tr><td>Spring Data</td><td><code>Repository</code>, <code>CrudRepository</code>, <code>ListCrudRepository</code>, <code>PagingAndSortingRepository</code></td><td>Você escolhe quanto expor. Estender <code>Repository</code> e declarar só os métodos usados é ISP explícito.</td></tr>
+        <tr><td>Spring</td><td><code>ApplicationListener</code>, <code>InitializingBean</code>, <code>SmartLifecycle</code></td><td>Cada gancho do ciclo de vida é uma interface própria; um bean implementa só os que usa.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que diz o Interface Segregation Principle?</summary><p>Que nenhum cliente deve ser forçado a depender de métodos que não usa. Em vez de uma interface geral, várias interfaces pequenas, cada uma do tamanho de um papel que algum cliente precisa.</p></details>
+    <details><summary>Como reconhecer uma violação no código?</summary><p>Implementações com métodos vazios, <code>return null</code> ou <code>UnsupportedOperationException</code>; fakes de teste com dezenas de métodos para exercitar dois; e mudanças num método que obrigam a mexer em classes que nunca o chamam.</p></details>
+    <details><summary>ISP e SRP não são a mesma coisa?</summary><p>São parentes. O SRP olha para a classe e pergunta quantos motivos ela tem para mudar. O ISP olha para a interface do ponto de vista de quem a usa e pergunta se cada cliente precisa de tudo o que ela oferece.</p></details>
+    <details><summary>Por que um método vazio é pior do que uma exceção?</summary><p>A exceção falha alto: alguém vê o job parar. O método vazio falha em silêncio: no exemplo, o backoffice marca 5 devoluções como estornadas e ninguém estornou. Os dois são sintomas da mesma interface grande demais.</p></details>
+    <details><summary>Dá para exagerar?</summary><p>Dá: uma interface por método espalha o que é um papel coeso e deixa as classes com listas enormes de <code>implements</code>. O critério é o cliente: agrupe o que um mesmo cliente usa junto.</p></details>
+    <details><summary>Como aplicar numa interface que já tem muitos implementadores?</summary><p>Extraia as interfaces de papel, faça a interface antiga estender todas elas (assim nada quebra) e mude os clientes, um a um, para depender só do papel que usam. Quando ninguém mais depender da antiga, ela pode sair.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=isp</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: a sonda nos 13 métodos de cada canal e o job de devoluções que marca 5 estornos que não aconteceram e para na Vitrine.</li>
+    <li><b>Cenário 2</b>: o fake de 13 métodos para testar 2 e o <code>syncAds</code> que muda 4 classes e leva os stubs de 28 para 31.</li>
+    <li><b>Cenário 3</b>: sete interfaces de papel, zero stubs, o job que estorna as 9 da MegaMarket e deixa as 5 da FeiraLocal visíveis.</li>
+    <li><b>Cenário 4</b>: capacidades seladas como records de funções, pattern matching no job e um fake feito de lambdas.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/principles/isp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---------- Sample.java ----------
+  const megaClaims = () => Array.from({ length: 9 }, (_, k) => { const i = k + 1; return { id: "DM-" + (100 + i), cents: 4990 + (i * 2731) % 15000 }; });
+  const feiraClaims = () => Array.from({ length: 5 }, (_, k) => { const i = k + 1; return { id: "DF-" + (200 + i), cents: 3990 + i * 1250 }; });
+
+  // ---------- a sonda (cenário 1): R = fala com a API, S = silencioso, T = lança ----------
+  const METHODS = ["publishCatalog", "updatePrice", "syncStock", "pullOrders", "confirmShipment", "cancelOrder", "pendingReturns",
+    "processReturn", "pendingQuestions", "answerQuestion", "createCampaign", "campaignReport", "payoutCents"];
+  const PROBE = {
+    MegaMarket: "RRRRRRRRRRRRR",
+    FeiraLocal: "RRRRRRRSSSTSS",
+    Vitrine:    "RRSSTTTTTTTTT"
+  };
+  const ORDER = ["FeiraLocal", "Vitrine", "MegaMarket"];   // a ordem em que foram integrados
+  const ROLES = [["CatalogPublisher", 2], ["StockSync", 1], ["OrderSource", 3], ["ReturnsHandler", 2], ["QuestionInbox", 2], ["AdsManager", 2], ["PayoutSource", 1]];
+  const HAS = { FeiraLocal: ["CatalogPublisher", "StockSync", "OrderSource"], Vitrine: ["CatalogPublisher"], MegaMarket: ROLES.map(r => r[0]) };
+  const CAPS = { FeiraLocal: ["catálogo", "estoque", "pedidos"], Vitrine: ["catálogo"], MegaMarket: ["catálogo", "estoque", "pedidos", "devoluções", "anúncios", "repasse"] };
+
+  let impl = "before", st, log, last;
+  const add = (t, c) => log.push({ t, c: c || "" });
+  const sum = xs => xs.reduce((a, x) => a + x.cents, 0);
+
+  function reset() {
+    st = { open: { MegaMarket: megaClaims(), FeiraLocal: feiraClaims() }, refunded: { MegaMarket: [], FeiraLocal: [] }, marked: [] };
+    log = []; last = null; render();
+  }
+
+  function runReturns() {
+    log = []; last = { act: "returns" };
+    if (impl === "before") {
+      const patched = $("patch").checked;
+      add("ReturnsJob.run(todos os canais)" + (patched ? "   // com o remendo na Vitrine" : ""), "app");
+      for (const ch of ORDER) {
+        if (ch === "Vitrine") {
+          if (!patched) { add("Vitrine.pendingReturns() → 💥 UnsupportedOperationException: a Vitrine só publica catálogo", "bad"); add("o job parou; a MegaMarket nem foi lida", "bad"); last.bad = "throw"; break; }
+          add("Vitrine.pendingReturns() → [] (remendo: lista vazia)"); continue;
+        }
+        const claims = st.open[ch].slice();
+        add(ch + ".pendingReturns() → GET /claims → " + claims.length + " reclamações");
+        for (const r of claims) {
+          if (ch === "FeiraLocal") { add("FeiraLocal.processReturn(" + r.id + ") → { } nada; backoffice.markRefunded", "bad"); }
+          else { st.open[ch] = st.open[ch].filter(x => x.id !== r.id); st.refunded[ch].push(r); add("MegaMarket.processReturn(" + r.id + ") → POST /claims/" + r.id + "/refund", "ok"); }
+          st.marked.push({ ...r, ch });
+        }
+      }
+      if (!last.bad) last.bad = "lie";
+    } else {
+      add(impl === "after" ? "ReturnsJob.run(wiring.returnsHandlers())   // List<ReturnsHandler> = [mega]" : "Channels.runReturns(canais)   // instanceof Returns(var pending, var refund)", "app");
+      for (const ch of ORDER) {
+        if (ch !== "MegaMarket") { add(ch + (impl === "after" ? ": não é ReturnsHandler, não está na lista" : ": não tem a capacidade Returns, o pattern não casa")); continue; }
+        const claims = st.open[ch].slice();
+        add("MegaMarket.pendingReturns() → GET /claims → " + claims.length + " reclamações");
+        for (const r of claims) { st.open[ch] = st.open[ch].filter(x => x.id !== r.id); st.refunded[ch].push(r); st.marked.push({ ...r, ch }); add("processReturn(" + r.id + ") → refund; markRefunded", "ok"); }
+      }
+      add("FeiraLocal: " + st.open.FeiraLocal.length + " reclamações abertas (" + brl(sum(st.open.FeiraLocal)) + "), visíveis para o atendimento tratar no painel", "ok");
+      last.ok = "returns";
+    }
+  }
+
+  function askAds() {
+    log = []; last = { act: "ads" };
+    if (impl === "before") {
+      add("MarketplaceIntegration ganha void syncAds(...): 13 → 14 métodos", "app");
+      [["MegaMarketIntegration", "implementação real"], ["FeiraLocalIntegration", "stub nº 7"], ["VitrineIntegration", "stub nº 12"], ["FakeMarketplace", "mais um throw \"não usado\""]]
+        .forEach(([c, w]) => add("  muda " + c + ": " + w, c === "MegaMarketIntegration" ? "" : "bad"));
+      add("quem usa syncAds: 1 classe (o painel). Quem muda: 4.", "bad");
+      add("💥 stubs no código: 28 → 31; StockJob e ReturnsJob recompilados sem motivo", "bad");
+      last.bad = "ads";
+    } else if (impl === "after") {
+      add("AdsManager ganha void syncAds(...): 2 → 3 métodos", "app");
+      add("  muda MegaMarket: implementação real"); add("  muda FakeAdsManager: o fake do painel");
+      add("quem muda: 2 classes. Stubs novos: 0. FeiraLocal, Vitrine e os outros jobs nem sabem.", "ok");
+      last.ok = "ads";
+    } else {
+      add("record Ads ganha o componente sync: (createCampaign, report, sync)", "app");
+      add("  muda Channels.megaMarket(...): o new Ads(...) ganha uma lambda"); add("  muda o fake do painel: mais uma lambda");
+      add("quem muda: 2 lugares. FeiraLocal e Vitrine não têm Ads e não mudam.", "ok");
+      last.ok = "ads";
+    }
+  }
+
+  function writeFake() {
+    log = []; last = { act: "fake" };
+    if (impl === "before") {
+      add("class FakeMarketplace implements MarketplaceIntegration", "app");
+      add("  pullOrders()       → os pedidos do teste");
+      add("  confirmShipment()  → guarda o id");
+      METHODS.filter(m => m !== "pullOrders" && m !== "confirmShipment").forEach(m => add("  " + m + "() → throw new AssertionError(\"não usado\")", "bad"));
+      add("OrderImportJob.run(fake) → 2 pedidos; o job usou 2 dos 13 métodos", "bad");
+      last.bad = "fake";
+    } else if (impl === "after") {
+      add("class FakeOrderSource implements OrderSource", "app");
+      add("  pullOrders()       → os pedidos do teste");
+      add("  confirmShipment()  → guarda o id");
+      add("  cancelOrder()      → nada (o teste de cancelamento usa)");
+      add("OrderImportJob.run(fake) → 2 pedidos; 3 métodos, todos com sentido", "ok");
+      last.ok = "fake";
+    } else {
+      add("var fake = new Orders(() -> List.of(t1, t2), (id, tr) -> confirmed.add(id), id -> { });", "app");
+      add("Channels.importOrders(fake) → 2 pedidos, confirmados [T-1, T-2]", "ok");
+      add("nenhuma classe de fake: uma expressão", "ok");
+      last.ok = "fake";
+    }
+  }
+
+  // ---------- tela ----------
+  function cell(tr, text, cls, tag) { const d = document.createElement(tag || "td"); d.textContent = text; if (cls) d.className = cls; tr.append(d); return d; }
+
+  function renderMatrix() {
+    const wrap = $("m-wrap"); wrap.replaceChildren();
+    const lg = $("legend"); lg.replaceChildren();
+    const leg = (t, c) => { const s = document.createElement("span"); s.textContent = t; s.style.setProperty("--c", c); lg.append(s); };
+    if (impl === "modern") {
+      $("m-title").firstChild.textContent = "As capacidades de cada canal ";
+      $("m-sub").textContent = "Channel(name, List<Capability>)";
+      const box = document.createElement("div"); box.className = "caps"; box.style.padding = "10px";
+      ORDER.forEach(ch => { const row = document.createElement("div"); const b = document.createElement("b"); b.textContent = ch; row.append(b);
+        CAPS[ch].forEach(c => { const s = document.createElement("span"); s.textContent = c; row.append(s); }); box.append(row); });
+      wrap.append(box);
+      leg("cada capacidade é um record de funções; o canal só lista o que tem", "var(--accent)");
+      return;
+    }
+    const t = document.createElement("table"); t.className = "matrix";
+    const hr = document.createElement("tr");
+    if (impl === "before") {
+      $("m-title").firstChild.textContent = "O que cada canal faz com cada método ";
+      $("m-sub").textContent = "sonda nos 13 métodos";
+      cell(hr, "canal", "row", "th"); METHODS.forEach(m => cell(hr, m, "", "th")); cell(hr, "stubs", "", "th"); t.append(hr);
+      ORDER.forEach(ch => { const tr = document.createElement("tr"); cell(tr, ch, "row");
+        [...PROBE[ch]].forEach(k => cell(tr, k === "R" ? "✓" : k === "S" ? "∅" : "✗", k));
+        cell(tr, String([...PROBE[ch]].filter(k => k !== "R").length), "n"); t.append(tr); });
+      leg("fala com a API", "var(--ok-soft)"); leg("∅ volta sem fazer nada", "var(--warn-soft)"); leg("✗ lança exceção", "var(--bad-soft)");
+    } else {
+      $("m-title").firstChild.textContent = "Que papéis cada canal implementa ";
+      $("m-sub").textContent = "7 interfaces, 13 métodos";
+      cell(hr, "canal", "row", "th"); ROLES.forEach(([r, n]) => cell(hr, r + " (" + n + ")", "", "th")); cell(hr, "métodos", "", "th"); t.append(hr);
+      ORDER.forEach(ch => { const tr = document.createElement("tr"); cell(tr, ch, "row");
+        let n = 0; ROLES.forEach(([r, k]) => { const has = HAS[ch].includes(r); if (has) n += k; cell(tr, has ? "✓" : "·", has ? "Y" : "N"); });
+        cell(tr, String(n), "n"); t.append(tr); });
+      leg("implementa o papel", "var(--accent-soft)"); leg("stubs: 0", "var(--ok-soft)");
+    }
+    wrap.append(t);
+  }
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    $("patch-wrap").style.display = impl === "before" ? "" : "none";
+    renderMatrix();
+    const marked = st.marked.length, markedC = sum(st.marked);
+    const real = st.refunded.MegaMarket.length + st.refunded.FeiraLocal.length, realC = sum(st.refunded.MegaMarket) + sum(st.refunded.FeiraLocal);
+    const lie = st.marked.filter(m => !st.refunded[m.ch].some(r => r.id === m.id));
+    $("marked").textContent = marked + " · " + brl(markedC);
+    $("real").textContent = real + " · " + brl(realC);
+    $("lie").textContent = lie.length + " · " + brl(sum(lie));
+    $("mega").textContent = String(st.open.MegaMarket.length);
+    $("k-lie").className = "kpi" + (lie.length ? " bad" : marked ? " ok" : "");
+    $("k-real").className = "kpi" + (real ? " ok" : "");
+    $("k-mega").className = "kpi" + (last && last.act === "returns" && st.open.MegaMarket.length ? " bad" : st.open.MegaMarket.length === 0 ? " ok" : "");
+
+    const ul = $("log"); ul.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; ul.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; ul.append(li); });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set("", impl === "before" ? "Uma interface de 13 métodos: a FeiraLocal tem 6 stubs e a Vitrine 11. Rode o job de devoluções." : impl === "after" ? "Sete papéis: cada canal implementa só o que faz, e nenhum método é stub. Rode o mesmo job." : "Cada canal é a lista das capacidades que tem. Rode o job e escreva o fake.");
+    else if (last.bad === "throw") set("bad", "💥 A Vitrine lançou no meio do laço e as 9 da MegaMarket ficaram para amanhã. Pior: as 5 da FeiraLocal estão marcadas como estornadas, e nenhuma foi. Marque o remendo e rode de novo.");
+    else if (last.bad === "lie") set("bad", "💥 Com o remendo o job passa, mas o processReturn vazio da FeiraLocal continua mentindo: " + lie.length + " devoluções (" + brl(sum(lie)) + ") marcadas sem estorno. Tirar a exceção não tira o problema.");
+    else if (last.bad === "ads") set("bad", "💥 Um método que só o painel de anúncios usa muda 4 classes e cria 3 stubs. Cada cliente depende dos 14 métodos, inclusive os jobs que nunca anunciam.");
+    else if (last.bad === "fake") set("bad", "💥 13 métodos para testar 2. E quando a interface ganhar o 14º, este teste também para de compilar.");
+    else if (last.ok === "returns") set("ok", "O job só recebe quem estorna: 9 estornos reais, 9 marcados, nenhuma mentira. As 5 da FeiraLocal ficam abertas e visíveis, em vez de \"estornadas\".");
+    else if (last.ok === "ads") set("ok", "A mudança fica no papel de anúncios: 2 lugares mudam, ninguém ganha stub, e os jobs de estoque e devoluções nem recompilam.");
+    else if (last.ok === "fake") set("ok", impl === "modern" ? "Um record com três lambdas: o fake tem exatamente o formato do que o job usa." : "3 métodos, todos com sentido no teste. O fake só quebra se o papel de pedidos mudar.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { ({ returns: runReturns, ads: askAds, fake: writeFake })[b.dataset.act](); render(); }));
+  $("patch").addEventListener("change", () => { reset(); });
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
+

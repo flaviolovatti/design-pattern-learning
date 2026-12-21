@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dependency Inversion (DIP)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F4EF; --surface: #FFFFFF; --fg: #1E2116; --muted: #5E6450; --line: #D9DCCD;
+  --accent: #5B6E1F; --accent-soft: #EBF0DA;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EBEDE3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+    --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+  --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style><style>
+/* Complemento desta página: testes da regra, registro do que aconteceu e quem a regra conhece. */
+.runs td, .runs th { font-size: 0.8rem; }
+.runs td.mono { font-family: var(--font-mono); font-size: 0.76rem; }
+.runs td.ok { color: var(--ok); font-weight: 600; }
+.runs td.bad { color: var(--bad); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 15em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.knows { display: flex; flex-wrap: wrap; gap: 6px; }
+.knows span { font: 500 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.knows span.on { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+.knows span.bad { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="33-srp.html">33 SRP</a>
+    <a href="34-ocp.html">34 OCP</a>
+    <a href="35-lsp.html">35 LSP</a>
+    <a href="36-isp.html">36 ISP</a>
+    <a href="37-dip.html" aria-current="page">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>  <span class="eyebrow">37 · Princípios · SOLID</span>
+  <h1>Dependency Inversion (DIP)</h1>
+  <p class="lede">Módulos de alto nível não devem depender de módulos de baixo nível; os dois dependem de abstrações, e quem escreve a abstração é quem a usa.
+    O exemplo é a regra de prazo e frete do checkout: "pago antes das 14 h sai hoje, a partir de R$ 299 o frete é grátis, se a transportadora não responder use a tabela fixa".
+    No começo, a regra cria o cliente dos Correios, lê o relógio da máquina e a configuração global por conta própria.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Rode os testes da regra em horários diferentes e troque de transportadora</h2>
+  <p class="hint">Roteiro: no "antes", rode os testes às 13:59 e depois às 14:01, sem mudar nada. Rode de novo e veja o teste do fallback passar e falhar conforme a sorte.
+    Escolha a Jadlog e faça o checkout de R$ 250. Depois repita tudo no DIP e no moderno, onde dá para pedir "a mais barata".</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: a regra cria tudo</button>
+          <button type="button" data-impl="after" aria-pressed="true">DIP: abstrações do domínio</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: funções e record</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Hora da máquina</span>
+        <div class="seg" role="group" aria-label="Hora da máquina">
+          <button type="button" data-time="13:59" aria-pressed="true">13:59</button>
+          <button type="button" data-time="14:01" aria-pressed="false">14:01</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Transportadora em produção</span>
+        <div class="seg" role="group" aria-label="Transportadora">
+          <button type="button" data-carrier="correios" aria-pressed="true">Correios</button>
+          <button type="button" data-carrier="jadlog" aria-pressed="false">Jadlog</button>
+          <button type="button" data-carrier="mais-barata" aria-pressed="false">a mais barata</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Testes da regra <span id="suite">ShippingPolicyChecks</span></h3>
+        <div class="table-wrap">
+          <table class="t runs">
+            <thead><tr><th>verificação</th><th>resultado</th><th>o que aconteceu</th></tr></thead>
+            <tbody id="tests"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="tests">rodar os testes</button>
+          <button type="button" data-act="checkout">checkout de R$ 250 em produção</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-green"><span>testes verdes</span><b id="green">—</b></div>
+          <div class="kpi" id="k-ms"><span>latência da última ação</span><b id="ms">0 ms</b></div>
+          <div class="kpi" id="k-req"><span>requisições aos Correios</span><b id="req">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que aconteceu</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <h3>O que a classe da regra conhece</h3>
+        <div class="knows" id="knows"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: a regra de negócio cria e lê os detalhes por conta própria</h2>
+  <p>A classe de alto nível (a política de prazo e frete) depende diretamente das de baixo nível: o relógio do sistema, o cliente HTTP dos Correios e a <code>Config</code> estática.
+    Nenhuma dessas dependências aparece no construtor, então quem testa não tem como trocá-las.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">dip/before/ShippingPromise.java</span>
+<pre><span class="k">public</span> Promise promise(Cart cart) {
+<span class="bad">  LocalDateTime now = LocalDateTime.now();      <span class="c">// a hora da máquina</span></span>
+  <span class="k">boolean</span> today = now.toLocalTime().isBefore(Config.CUTOFF);
+  ...
+  <span class="k">if</span> (cart.totalCents() &gt;= Config.FREE_SHIPPING_CENTS) { ... }
+<span class="bad">  CorreiosHttpClient correios = <span class="k">new</span> CorreiosHttpClient(
+      Config.CORREIOS_URL, Config.CORREIOS_TOKEN);</span>
+  <span class="k">try</span> {
+    <span class="k">long</span> cents = correios.cotar(cart.cep(), cart.weightGrams()).valorCentavos();
+    <span class="k">return new</span> Promise(shipDate, today, cents, "Correios");
+  } <span class="k">catch</span> (CorreiosTimeout e) {
+    <span class="k">return new</span> Promise(shipDate, today, Config.FIXED_TABLE_CENTS, "tabela fixa");
+  }
+}</pre>
+      <span class="file-tag">dip/before/ShippingPromiseJadlog.java</span>
+<pre><span class="c">// a mesma regra, copiada para usar a Jadlog</span>
+<span class="bad"><span class="k">if</span> (cart.totalCents() &gt;= 19_900) {   <span class="c">// copiado quando o limite era R$ 199</span></span>
+  <span class="k">return new</span> Promise(shipDate, today, 0, "frete grátis");
+}
+JadlogApi jadlog = <span class="k">new</span> JadlogApi(Config.JADLOG_KEY);</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 1 e 2</span>
+<pre>O mesmo código, o CI rodando às 13:59 e às 14:01
+verificação                                  13:59        14:01
+pago antes das 14 h sai hoje                 ✓ sai hoje   <span class="bad">✗ sai amanhã</span>
+acima de R$ 299 tem frete grátis             ✓ R$ 0,00    ✓ R$ 0,00
+abaixo de R$ 299 cobra a cotação             ✓ Correios   ✓ Correios
+transportadora fora do ar usa a tabela fixa  <span class="bad">✗ Correios</span>   ✓ tabela fixa
+latência: 1.700 ms na primeira rodada, 3.850 ms na segunda
+<span class="bad">💥 o fallback passou na 2ª rodada por sorte:
+   a 4ª requisição estourou o timeout de 3 s</span>
+
+carrinho de R$ 250,00 às 10:00
+ShippingPromise (Correios)     → Correios, frete R$ 33,30
+<span class="bad">ShippingPromiseJadlog (cópia)  → frete grátis, frete R$ 0,00</span>
+construtor de ShippingPromise: 0 parâmetros</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Testes que dependem do mundo</h3><p>O teste das 14 h passa de manhã e quebra à tarde. O do fallback só passa quando os Correios caem por acaso. Cada rodada paga de 1,7 a 3,9 s de rede.</p></div>
+    <div class="note bad"><h3>A política presa ao detalhe</h3><p>Para usar a Jadlog, alguém copiou a classe da regra. A cópia ficou com o frete grátis antigo (R$ 199), e R$ 250 sai de graça por uma transportadora e pago pela outra.</p></div>
+    <div class="note bad"><h3>Dependências escondidas</h3><p>O construtor não recebe nada. Relógio, cliente HTTP e configuração estão dentro do método, e só quem lê o código sabe que a regra faz uma chamada de rede.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">A seta de dependência vira: a infraestrutura aponta para o domínio</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 440" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: à esquerda, o antes, em que ShippingPromise depende de LocalDateTime.now, CorreiosHttpClient e Config. À direita, o depois: no domínio, ShippingPolicy usa a interface ShippingQuotes e java.time.Clock; na infraestrutura, CorreiosQuotes, JadlogQuotes e FakeQuotes implementam ShippingQuotes, e os dois primeiros usam os SDKs; a CompositionRoot monta tudo.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="10" y="10" width="260" height="420" rx="10" class="box-soft"/>
+        <text x="24" y="32" class="t-accent">ANTES · a regra conhece tudo</text>
+        <rect x="30" y="50" width="220" height="44" rx="6" class="box-bad"/>
+        <text x="140" y="70" text-anchor="middle" class="t-mono">ShippingPromise</text>
+        <text x="140" y="86" text-anchor="middle" class="t-small">regra + new + now()</text>
+        <rect x="60" y="148" width="190" height="36" rx="6" class="box"/><text x="155" y="171" text-anchor="middle" class="t-mono">LocalDateTime.now()</text>
+        <rect x="60" y="198" width="190" height="36" rx="6" class="box"/><text x="155" y="221" text-anchor="middle" class="t-mono">CorreiosHttpClient</text>
+        <rect x="60" y="248" width="190" height="36" rx="6" class="box"/><text x="155" y="271" text-anchor="middle" class="t-mono">Config (estática)</text>
+        <path d="M42 94 V266" class="edge"/>
+        <path d="M42 166 H58" class="edge" marker-end="url(#arr)"/>
+        <path d="M42 216 H58" class="edge" marker-end="url(#arr)"/>
+        <path d="M42 266 H58" class="edge" marker-end="url(#arr)"/>
+        <text x="30" y="320" class="t-small">A dependência segue o fluxo:</text>
+        <text x="30" y="336" class="t-small">alto nível → baixo nível.</text>
+        <text x="30" y="360" class="t-small">Trocar a transportadora é</text>
+        <text x="30" y="376" class="t-small">editar (ou copiar) a regra.</text>
+
+        <rect x="290" y="10" width="600" height="150" rx="10" class="box-soft"/>
+        <text x="304" y="32" class="t-accent">DOMÍNIO · dono das abstrações</text>
+        <rect x="310" y="48" width="220" height="92" rx="8" class="box-accent"/>
+        <text x="420" y="70" text-anchor="middle" class="t-title">ShippingPolicy</text>
+        <text x="322" y="92" class="t-mono">promise(Cart)</text>
+        <text x="322" y="110" class="t-small">corte 14 h · grátis R$ 299</text>
+        <text x="322" y="128" class="t-small">recebe java.time.Clock</text>
+        <rect x="600" y="48" width="260" height="92" rx="8" class="box"/>
+        <text x="730" y="68" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="730" y="86" text-anchor="middle" class="t-title">ShippingQuotes</text>
+        <text x="612" y="108" class="t-mono">long quoteCents(cep, gramas)</text>
+        <text x="612" y="126" class="t-mono">String carrier()</text>
+        <path d="M530 94 H598" class="edge" marker-end="url(#arr)"/>
+        <text x="564" y="88" text-anchor="middle" class="t-small">usa</text>
+
+        <rect x="290" y="190" width="600" height="170" rx="10" class="box-soft"/>
+        <text x="304" y="212" class="t-accent">INFRAESTRUTURA · implementa o que o domínio pediu</text>
+        <rect x="310" y="234" width="170" height="40" rx="6" class="box"/><text x="395" y="259" text-anchor="middle" class="t-mono">CorreiosQuotes</text>
+        <rect x="500" y="234" width="170" height="40" rx="6" class="box"/><text x="585" y="259" text-anchor="middle" class="t-mono">JadlogQuotes</text>
+        <rect x="690" y="234" width="180" height="40" rx="6" class="box-ok"/><text x="780" y="254" text-anchor="middle" class="t-mono">FakeQuotes</text><text x="780" y="268" text-anchor="middle" class="t-small">testes; cai sob comando</text>
+        <path d="M395 234 V222 H730 V142" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M585 234 V222" class="edge-dash"/><path d="M780 234 V222 H730" class="edge-dash"/>
+        <text x="742" y="180" class="t-small">implementam</text>
+        <rect x="310" y="304" width="170" height="36" rx="6" class="box-soft"/><text x="395" y="327" text-anchor="middle" class="t-mono">CorreiosHttpClient</text>
+        <rect x="500" y="304" width="170" height="36" rx="6" class="box-soft"/><text x="585" y="327" text-anchor="middle" class="t-mono">JadlogApi</text>
+        <path d="M395 274 V302" class="edge" marker-end="url(#arr)"/><path d="M585 274 V302" class="edge" marker-end="url(#arr)"/>
+        <text x="690" y="318" class="t-small">gramas → kg, "32,90" → centavos,</text>
+        <text x="690" y="334" class="t-small">timeout → Unavailable</text>
+
+        <rect x="310" y="380" width="250" height="40" rx="6" class="box"/><text x="435" y="405" text-anchor="middle" class="t-mono">CompositionRoot.build(...)</text>
+        <text x="580" y="398" class="t-small">o único lugar que conhece as duas camadas:</text>
+        <text x="580" y="414" class="t-small">escolhe o adaptador e o relógio, e monta a regra</text>
+      </svg>
+    </div>
+    <figcaption>As duas metades têm as mesmas peças. O que muda é o sentido das setas. No antes, a regra aponta para os detalhes. No depois, a regra aponta para uma interface
+      que ela mesma declarou, e os adaptadores apontam para cima, para o domínio. Robert C. Martin resume assim: <b>abstrações não dependem de detalhes; detalhes dependem de abstrações</b>.
+      A interface mora no pacote de quem a usa, não no de quem a implementa.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Correios fora do ar: o controle desce, a dependência sobe</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 316" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o checkout chama promise na ShippingPolicy, que lê o Clock e chama quoteCents na interface; em tempo de execução quem responde é CorreiosQuotes, que chama o cliente dos Correios; o cliente estoura o timeout, o adaptador lança Unavailable e a regra devolve a tabela fixa</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="30" y="16" width="140" height="40" rx="6" class="box"/><text x="100" y="41" text-anchor="middle" class="t-title">Checkout</text>
+        <rect x="220" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="300" y="41" text-anchor="middle" class="t-title">ShippingPolicy</text>
+        <rect x="410" y="16" width="120" height="40" rx="6" class="box-soft"/><text x="470" y="41" text-anchor="middle" class="t-title">Clock</text>
+        <rect x="555" y="16" width="150" height="40" rx="6" class="box"/><text x="630" y="41" text-anchor="middle" class="t-title">CorreiosQuotes</text>
+        <rect x="725" y="16" width="160" height="40" rx="6" class="box-bad"/><text x="805" y="41" text-anchor="middle" class="t-title">CorreiosHttpClient</text>
+        <line x1="100" y1="56" x2="100" y2="284" class="life"/><line x1="300" y1="56" x2="300" y2="284" class="life"/>
+        <line x1="470" y1="56" x2="470" y2="284" class="life"/><line x1="630" y1="56" x2="630" y2="284" class="life"/><line x1="805" y1="56" x2="805" y2="284" class="life"/>
+        <path d="M100 84 H298" class="edge" marker-end="url(#a2)"/><text x="200" y="78" text-anchor="middle" class="t-mono">promise(R$ 120)</text>
+        <path d="M300 106 H468" class="edge" marker-end="url(#a2)"/><text x="385" y="100" text-anchor="middle" class="t-mono">instant()</text>
+        <path d="M470 126 H302" class="edge-dash" marker-end="url(#a2)"/><text x="385" y="140" text-anchor="middle" class="t-small">13:00 → sai hoje</text>
+        <path d="M300 174 H628" class="edge" marker-end="url(#a2)"/><text x="465" y="168" text-anchor="middle" class="t-mono">quotes.quoteCents("01310-100", 1200)</text>
+        <path d="M630 198 H803" class="edge" marker-end="url(#a2)"/><text x="717" y="192" text-anchor="middle" class="t-mono">cotar(...)</text>
+        <path d="M805 220 H632" class="edge-dash" marker-end="url(#a2)"/><text x="717" y="236" text-anchor="middle" class="t-bad">CorreiosTimeout (3 s)</text>
+        <path d="M630 252 H302" class="edge-dash" marker-end="url(#a2)"/><text x="465" y="246" text-anchor="middle" class="t-mono">throw Unavailable</text>
+        <path d="M300 274 H102" class="edge-dash" marker-end="url(#a2)"/><text x="200" y="268" text-anchor="middle" class="t-ok">tabela fixa, R$ 34,90</text>
+        <text x="20" y="308" class="t-small">A regra só vê ShippingQuotes: a chamada desce até os Correios, mas nenhum import da regra aponta para eles.</text>
+      </svg>
+    </div>
+    <figcaption>É daí que vem o nome "inversão". Em tempo de execução, o controle vai do alto nível para o baixo nível, como antes. No código-fonte, a dependência vai ao contrário:
+      <code>CorreiosQuotes</code> importa <code>ShippingQuotes</code>, e <code>ShippingPolicy</code> não importa nada da infraestrutura. Num teste, o mesmo desenho troca
+      <code>CorreiosQuotes</code> por <code>FakeQuotes.down()</code>, e o fallback é coberto sem esperar 3 segundos.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A interface no domínio, os adaptadores na infraestrutura e uma composition root</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">dip/after/domain/ShippingQuotes.java</span>
+<pre><span class="k">public interface</span> ShippingQuotes {
+  <span class="k">long</span> quoteCents(String cep, <span class="k">int</span> weightGrams);  <span class="c">// ou Unavailable</span>
+  String carrier();
+}</pre>
+      <span class="file-tag">dip/after/domain/ShippingPolicy.java</span>
+<pre><span class="hl"><span class="k">public</span> ShippingPolicy(Clock clock, ShippingQuotes quotes) { ... }</span>
+
+<span class="k">public</span> Promise promise(Cart cart) {
+  LocalDateTime now = LocalDateTime.now(clock);
+  ...
+  <span class="k">try</span> {
+    <span class="k">return new</span> Promise(shipDate, today,
+        quotes.quoteCents(cart.cep(), cart.weightGrams()), quotes.carrier());
+  } <span class="k">catch</span> (ShippingQuotes.Unavailable e) {
+    <span class="k">return new</span> Promise(shipDate, today, FIXED_TABLE_CENTS, "tabela fixa");
+  }
+}</pre>
+      <span class="file-tag">dip/after/infra/CorreiosQuotes.java</span>
+<pre><span class="k">public final class</span> CorreiosQuotes <span class="k">implements</span> ShippingQuotes {
+  <span class="k">public long</span> quoteCents(String cep, <span class="k">int</span> grams) {
+    <span class="k">try</span> { <span class="k">return</span> client.cotar(cep, grams).valorCentavos(); }
+    <span class="k">catch</span> (CorreiosTimeout e) { <span class="k">throw new</span> Unavailable(e.getMessage()); }
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">dip/after/CompositionRoot.java</span>
+<pre>ShippingQuotes quotes = <span class="k">switch</span> (carrier) {
+  <span class="k">case</span> "correios" -&gt; <span class="k">new</span> CorreiosQuotes(<span class="k">new</span> CorreiosHttpClient(...));
+  <span class="k">case</span> "jadlog"   -&gt; <span class="k">new</span> JadlogQuotes(<span class="k">new</span> JadlogApi(...));
+  ...
+};
+<span class="k">return new</span> ShippingPolicy(Clock.system(ZONE), quotes);</pre>
+      <span class="file-tag">saída do cenário 3</span>
+<pre>Os mesmos testes, com Clock.fixed(13:00) e FakeQuotes
+verificação                                  13:59          14:01
+pago antes das 14 h sai hoje                 ✓ sai hoje     ✓ sai hoje
+acima de R$ 299 tem frete grátis             ✓ R$ 0,00      ✓ R$ 0,00
+abaixo de R$ 299 cobra a cotação             ✓ fake         ✓ fake
+<span class="hl">transportadora fora do ar usa a tabela fixa  ✓ tabela fixa  ✓ tabela fixa</span>
+latência: 0 ms; 0 requisições aos Correios
+
+build("correios") → Correios, frete R$ 33,30, 850 ms
+build("jadlog")   → Jadlog, frete R$ 32,90, 420 ms
+
+ShippingPolicy(java.time.Clock, ...after.domain.ShippingQuotes)
+CorreiosQuotes implements ...after.domain.ShippingQuotes</pre>
+    </div>
+  </div>
+  <p>Os testes agora decidem a hora (<code>Clock.fixed</code>) e o comportamento da transportadora (<code>FakeQuotes</code>, que pode cair sob comando). A hora da máquina deixou de importar,
+    e a rede também. Trocar de transportadora é uma linha na composition root, e a regra das 14 h e dos R$ 299 continua num lugar só.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Termo</th><th>O que é</th><th>Neste exemplo</th></tr></thead>
+      <tbody>
+        <tr class="us"><td>DIP (princípio)</td><td>Sobre a <b>direção</b> das dependências e sobre quem é dono da abstração: o alto nível declara a interface, o baixo nível a implementa.</td><td><code>ShippingQuotes</code> mora em <code>after.domain</code>, ao lado da regra, e não em <code>infra</code>.</td></tr>
+        <tr><td>DI (técnica)</td><td>Passar as dependências de fora (construtor, parâmetro) em vez de criá-las por dentro.</td><td>O construtor de <code>ShippingPolicy</code> recebe <code>Clock</code> e <code>ShippingQuotes</code>.</td></tr>
+        <tr><td>IoC / contêiner</td><td>Um framework cria os objetos e faz a injeção por você (Spring, CDI, Guice).</td><td>Não há: a <code>CompositionRoot</code> monta tudo com <code>new</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Dá para fazer DI sem DIP: injetar um <code>CorreiosHttpClient</code> pelo construtor facilita o teste, mas a regra continua dependendo do detalhe e da assinatura dos Correios.
+    E injetar uma interface que mora no pacote da implementação (<code>infra.CorreiosQuotesApi</code>) também não inverte nada: a regra ainda importa a infraestrutura.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">A dependência como função, as dependências num record, a cotação selada</h2>
+  <p>Uma interface de um método é uma função. No moderno, a porta é <code>Quotes extends Function&lt;Request, QuoteResult&gt;</code>, o resultado é selado
+    (<code>Quoted | Unavailable</code>, em vez de exceção), e tudo o que a regra precisa do mundo viaja num <code>record Deps</code>. Um teste vira uma lambda de uma linha,
+    e combinar transportadoras vira composição de funções.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">dip/modern/Shipping.java</span>
+<pre><span class="k">public sealed interface</span> QuoteResult <span class="k">permits</span> Quoted, Unavailable { }
+<span class="k">public record</span> Quoted(<span class="k">long</span> cents, String carrier) <span class="k">implements</span> QuoteResult { }
+<span class="k">public record</span> Unavailable(String carrier, String reason) <span class="k">implements</span> QuoteResult { }
+
+<span class="k">public interface</span> Quotes <span class="k">extends</span> Function&lt;Request, QuoteResult&gt; { }
+<span class="k">public record</span> Deps(Clock clock, Quotes quotes) { }
+
+<span class="k">public static</span> Promise promise(Deps deps, Cart cart) {
+  ...
+<span class="hl">  <span class="k">return switch</span> (deps.quotes().apply(<span class="k">new</span> Request(cart.cep(), cart.weightGrams()))) {
+    <span class="k">case</span> Quoted(<span class="k">long</span> cents, String carrier) -&gt; <span class="k">new</span> Promise(..., cents, carrier);
+    <span class="k">case</span> Unavailable u -&gt; <span class="k">new</span> Promise(..., FIXED_TABLE_CENTS, "tabela fixa");
+  };</span>
+}
+
+<span class="k">public static</span> Quotes cheapest(Quotes a, Quotes b) { ... }
+
+<span class="c">// teste: as dependências são valores</span>
+Deps down = <span class="k">new</span> Deps(Clock.fixed(...13:00...),
+    req -&gt; <span class="k">new</span> Unavailable("fake", "forçado"));</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Testes com lambdas
+  ✓ pago às 13 h sai hoje
+<span class="hl">  ✓ pago às 14 h 30 sai amanhã</span>
+  ✓ acima de R$ 299 tem frete grátis
+  ✓ abaixo de R$ 299 cobra a cotação
+  ✓ transportadora fora do ar usa a tabela fixa (R$ 34,90)
+  latência: 0 ms
+
+Composição que a função permite: a mais barata de duas
+  production("mais-barata") com R$ 250 → Jadlog, R$ 32,90, 1.270 ms
+     (Correios R$ 33,30 × Jadlog R$ 32,90)
+  cheapest(Correios fora do ar, Jadlog) → Jadlog, R$ 32,90</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Testar a regra das 14 h</th><th>Testar o fallback</th><th>Trocar de transportadora</th><th>Rede nos testes</th></tr></thead>
+      <tbody>
+        <tr><td>A regra cria tudo (before)</td><td>depende da hora em que o CI roda</td><td>só por sorte (a 4ª requisição cai)</td><td>copiar e editar a regra</td><td>1.700 a 3.850 ms por rodada</td></tr>
+        <tr class="us"><td>DIP clássico (after)</td><td><code>Clock.fixed</code></td><td><code>FakeQuotes.down()</code></td><td>uma linha na composition root</td><td>0 ms</td></tr>
+        <tr class="us"><td>Funções + record (modern)</td><td><code>Clock.fixed</code> dentro de <code>Deps</code></td><td>uma lambda que devolve <code>Unavailable</code></td><td>idem, e combinar (<code>cheapest</code>)</td><td>0 ms</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os exageros do princípio</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Uma interface para cada classe</h3><p><code>FooService</code> + <code>FooServiceImpl</code>, com uma implementação e nenhum teste que precise trocá-la, é cerimônia. Inverta onde existe um detalhe volátil (rede, relógio, disco, fornecedor) ou um segundo uso real.</p></div>
+    <div class="note warn"><h3>Indireção tem custo</h3><p>Cada abstração é um salto a mais para quem lê e um "ir para a implementação" a mais na IDE. Se a regra e o detalhe mudam sempre juntos, a separação não compra nada.</p></div>
+    <div class="note warn"><h3>Nem todo <code>new</code> é problema</h3><p>Criar value objects, coleções, records e objetos do próprio domínio por dentro é normal. O DIP fala dos detalhes de baixo nível, não de toda dependência.</p></div>
+    <div class="note warn"><h3>Interface no lugar errado</h3><p>A interface ao lado da implementação, desenhada pela API do fornecedor (<code>cotar(cepDestino, pesoGramas)</code>), mantém o domínio preso ao detalhe. A interface é de quem usa, com o vocabulário de quem usa.</p></div>
+    <div class="note ok"><h3>Contêiner é opcional</h3><p>O princípio não exige Spring. Uma composition root com <code>new</code>, como a deste exemplo, resolve aplicações pequenas e deixa a montagem explícita.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Testes lentos ou instáveis por causa de rede e relógio, uma regra de negócio que precisa de um segundo fornecedor, ou um <code>if (ambiente == "teste")</code> dentro do domínio.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Onde o DIP aparece no caderno</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Exemplo</th><th>Relação com o DIP</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../architecture/26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>O DIP aplicado à arquitetura inteira: as portas são as interfaces do núcleo, e cada adaptador aponta para dentro. <code>ShippingQuotes</code> é uma porta de saída.</td></tr>
+        <tr><td><a href="../architecture/24-repository.html">Repository (24)</a></td><td>A interface do repositório fica no domínio e a implementação de banco na infraestrutura: a mesma inversão, para persistência.</td></tr>
+        <tr><td><a href="../architecture/30-service-layer.html">Service Layer (30)</a></td><td>O serviço de aplicação recebe as portas (pagamento, estoque, notificação) pelo construtor e não conhece nenhuma implementação.</td></tr>
+        <tr><td><a href="../creational/07-abstract-factory.html">Abstract Factory (07)</a></td><td>Quando o alto nível precisa criar objetos de uma família sem conhecer as classes concretas, ele depende da fábrica abstrata.</td></tr>
+        <tr><td><a href="../creational/06-factory-method.html">Factory Method (06)</a></td><td>Move o <code>new</code> do detalhe para fora do algoritmo, que passa a depender só do produto abstrato.</td></tr>
+        <tr><td><a href="../creational/10-singleton.html">Singleton (10)</a></td><td>O singleton global é o oposto do DIP: qualquer um o busca por conta própria. A saída do exemplo 10 é a instância única decidida pela composition root.</td></tr>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy (01)</a></td><td>Uma estratégia injetada é uma dependência invertida: o contexto conhece a interface, e a escolha concreta vem de fora.</td></tr>
+        <tr><td><a href="36-isp.html">ISP (36)</a></td><td>Interfaces desenhadas pelo cliente tendem a sair pequenas: <code>ShippingQuotes</code> tem dois métodos, não os vinte do SDK dos Correios.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Inversão de dependência no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>java.time.Clock</code></td><td>Existe para isso: <code>LocalDateTime.now(clock)</code> em vez de <code>now()</code>, com <code>Clock.fixed</code> e <code>Clock.offset</code> nos testes.</td></tr>
+        <tr><td>JDK</td><td>JDBC, <code>java.sql.Driver</code>, <code>ServiceLoader</code></td><td>O JDK declara a interface e cada fornecedor de banco a implementa. A aplicação depende de <code>javax.sql.DataSource</code>, não do driver.</td></tr>
+        <tr><td>Logging</td><td>SLF4J</td><td>O código depende da API (<code>org.slf4j.Logger</code>); Logback ou Log4j entram como implementação, sem recompilar.</td></tr>
+        <tr><td>Spring</td><td>injeção por construtor, <code>@Configuration</code> + <code>@Bean</code></td><td>O contêiner faz o papel da composition root. A inversão continua sendo decisão sua: onde mora a interface.</td></tr>
+        <tr><td>Jakarta / Micronaut / Dagger</td><td>CDI, injeção em tempo de compilação</td><td>Mesma técnica (DI), com outro momento de montagem.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que diz o princípio da inversão de dependência?</summary><p>Duas coisas: módulos de alto nível não dependem de módulos de baixo nível, os dois dependem de abstrações; e as abstrações não dependem de detalhes, os detalhes é que dependem delas. Na prática: a regra de negócio declara a interface de que precisa, e a infraestrutura a implementa.</p></details>
+    <details><summary>Qual a diferença entre DIP, injeção de dependência e IoC?</summary><p>DIP é um princípio de design sobre a direção das dependências. Injeção de dependência é a técnica de receber as dependências de fora. IoC (ou um contêiner como o Spring) é um mecanismo que automatiza a criação e a injeção. Dá para ter DI sem DIP (injetar uma classe concreta) e DIP sem contêiner (montar com <code>new</code> na composition root).</p></details>
+    <details><summary>Onde deve ficar a interface?</summary><p>No módulo de quem a usa, com o vocabulário de quem a usa. Se a interface fica junto da implementação e espelha a API do fornecedor, o domínio continua dependendo do pacote da infraestrutura, e nada foi invertido.</p></details>
+    <details><summary>Como testar código que usa <code>LocalDateTime.now()</code>?</summary><p>Não testando: troque por <code>LocalDateTime.now(clock)</code> com um <code>java.time.Clock</code> recebido pelo construtor. Em produção, <code>Clock.system(zona)</code>; no teste, <code>Clock.fixed(instante, zona)</code>. O teste das 14 h deixa de depender da hora em que o CI roda.</p></details>
+    <details><summary>Toda classe precisa de uma interface?</summary><p>Não. Interfaces valem onde há um detalhe volátil (rede, relógio, banco, fornecedor) ou mais de uma implementação real, incluindo a de teste. Value objects, entidades e utilitários puros podem ser usados direto.</p></details>
+    <details><summary>Como o DIP se relaciona com a arquitetura hexagonal e a Clean Architecture?</summary><p>As duas são o DIP aplicado em escala: a "regra de dependência" diz que o código-fonte só aponta para dentro, em direção ao domínio. Portas são as interfaces do núcleo; adaptadores são os detalhes que as implementam.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=dip</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: os testes do antes, rodados às 13:59 e às 14:01. O das 14 h quebra à tarde, o do fallback passa por sorte, e cada rodada paga de 1,7 a 3,9 s de rede.</li>
+    <li><b>Cenário 2</b>: a cópia da regra para a Jadlog, que dá frete grátis a R$ 250. O construtor sem parâmetros esconde as dependências.</li>
+    <li><b>Cenário 3</b>: <code>ShippingPolicy</code> com <code>Clock</code> e <code>ShippingQuotes</code>. Os testes ficam verdes nos dois horários com 0 ms, a troca de transportadora é feita na composition root, e a reflexão mostra para onde apontam as dependências.</li>
+    <li><b>Cenário 4</b>: <code>Deps</code> como record, a cotação selada, testes com lambdas e a combinação "a mais barata" de duas transportadoras.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/principles/dip</code>, com os subpacotes <code>before</code>, <code>after</code> (<code>domain</code>, <code>infra</code>, <code>testing</code>) e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = n => n.toLocaleString("pt-BR");
+  // ---------- os números da demo Java ----------
+  const FREE = 29900, FIXED = 3490, CORREIOS = 3330, JADLOG = 3290, FAKE = 2500;
+  let impl = "after", time = "13:59", carrier = "correios";
+  let req, ms, log, rows, last;
+
+  // CorreiosHttpClient: 850 ms; a cada 4 requisições, um timeout de 3 s
+  function correios() {
+    req++;
+    if (req % 4 === 0) { ms += 3000; log.push({ c: "bad", t: "  CorreiosHttpClient.cotar → timeout de 3 s (requisição #" + req + ")" }); return { fail: true, n: req }; }
+    ms += 850; log.push({ c: "", t: "  CorreiosHttpClient.cotar → R$ 33,30 em 850 ms (requisição #" + req + ")" });
+    return { cents: CORREIOS, n: req };
+  }
+  function jadlog() { ms += 420; log.push({ c: "", t: "  JadlogApi.quote → \"32,90\" em 420 ms" }); return { cents: JADLOG }; }
+  const today = () => time === "13:59";
+  const day = () => today() ? "sai hoje" : "sai amanhã";
+  const row = (name, ok, detail) => rows.push({ name, ok, detail });
+
+  function runTests() {
+    ms = 0; log = []; rows = []; last = { act: "tests" };
+    if (impl === "before") {
+      log.push({ c: "app", t: "ShippingPromiseChecks.run() com a máquina às " + time });
+      log.push({ c: "", t: "  LocalDateTime.now() → 16/12/2026 " + time });
+      row("pago antes das 14 h sai hoje", today(), day());
+      row("acima de R$ 299 tem frete grátis", true, "frete R$ 0,00");
+      const r3 = correios();
+      row("abaixo de R$ 299 cobra a cotação", !r3.fail, r3.fail ? "tabela fixa: a requisição #" + r3.n + " caiu" : "Correios, R$ 33,30");
+      const r4 = correios();
+      row("transportadora fora do ar usa a tabela fixa", !!r4.fail, r4.fail ? "tabela fixa: a requisição #" + r4.n + " caiu" : "Correios respondeu: não deu para derrubar");
+      if (carrier === "jadlog") log.push({ c: "bad", t: "ShippingPromiseJadlog não tem teste: a cópia nasceu sem" });
+      last.today = today(); last.fb = !!r4.fail; last.n = r4.n; last.q = !r3.fail;
+    } else if (impl === "after") {
+      log.push({ c: "app", t: "ShippingPolicyChecks.run() (a máquina está às " + time + ", e tanto faz)" });
+      log.push({ c: "ok", t: "  new ShippingPolicy(Clock.fixed(13:00), new FakeQuotes(2500))" });
+      row("pago antes das 14 h sai hoje", true, "sai hoje (Clock.fixed 13:00)");
+      row("acima de R$ 299 tem frete grátis", true, "frete R$ 0,00");
+      row("abaixo de R$ 299 cobra a cotação", true, "fake, " + brl(FAKE));
+      log.push({ c: "ok", t: "  new ShippingPolicy(Clock.fixed(13:00), new FakeQuotes(2500).down())" });
+      row("transportadora fora do ar usa a tabela fixa", true, "tabela fixa, " + brl(FIXED));
+    } else {
+      log.push({ c: "app", t: "testes com lambdas (a máquina está às " + time + ", e tanto faz)" });
+      log.push({ c: "ok", t: "  new Deps(Clock.fixed(13:00), req -> new Quoted(2500, \"fake\"))" });
+      row("pago às 13 h sai hoje", true, "sai hoje");
+      log.push({ c: "ok", t: "  new Deps(Clock.fixed(14:30), ...)" });
+      row("pago às 14 h 30 sai amanhã", true, "sai amanhã");
+      row("acima de R$ 299 tem frete grátis", true, "frete R$ 0,00");
+      row("abaixo de R$ 299 cobra a cotação", true, "fake, " + brl(FAKE));
+      log.push({ c: "ok", t: "  new Deps(..., req -> new Unavailable(\"fake\", \"forçado\"))" });
+      row("transportadora fora do ar usa a tabela fixa", true, "tabela fixa, " + brl(FIXED));
+    }
+    log.push({ c: ms ? "bad" : "ok", t: "rede gasta pelos testes: " + fmt(ms) + " ms" });
+  }
+
+  function checkout() {
+    ms = 0; log = []; last = { act: "checkout", carrier };
+    const cart = 25000;
+    let res;
+    if (impl === "before") {
+      if (carrier === "jadlog") {
+        log.push({ c: "app", t: "ShippingPromiseJadlog.promise(R$ 250,00)" });
+        log.push({ c: "bad", t: "  if (total >= 19_900) → frete grátis   // o limite de antes" });
+        res = { source: "frete grátis", cents: 0 }; last.bad = "copy";
+      } else {
+        log.push({ c: "app", t: "ShippingPromise.promise(R$ 250,00) → new CorreiosHttpClient(...)" });
+        const r = correios();
+        res = r.fail ? { source: "tabela fixa", cents: FIXED } : { source: "Correios", cents: r.cents };
+        last.fail = r.fail; last.n = r.n;
+      }
+    } else if (impl === "after") {
+      log.push({ c: "app", t: "CompositionRoot.build(\"" + carrier + "\").promise(R$ 250,00)" });
+      if (carrier === "jadlog") { jadlog(); res = { source: "Jadlog", cents: JADLOG }; }
+      else {
+        log.push({ c: "", t: "  ShippingPolicy → quotes.quoteCents(...) → CorreiosQuotes" });
+        const r = correios();
+        if (r.fail) log.push({ c: "ok", t: "  CorreiosQuotes: throw Unavailable → a regra usa a tabela fixa" });
+        res = r.fail ? { source: "tabela fixa", cents: FIXED } : { source: "Correios", cents: r.cents };
+        last.fail = r.fail; last.n = r.n;
+      }
+    } else {
+      log.push({ c: "app", t: "Shipping.promise(Shipping.production(\"" + carrier + "\"), R$ 250,00)" });
+      if (carrier === "jadlog") { jadlog(); res = { source: "Jadlog", cents: JADLOG }; }
+      else if (carrier === "correios") {
+        const r = correios();
+        res = r.fail ? { source: "tabela fixa", cents: FIXED } : { source: "Correios", cents: r.cents };
+        if (r.fail) log.push({ c: "ok", t: "  Unavailable(\"Correios\", ...) → case Unavailable → tabela fixa" });
+        last.fail = r.fail; last.n = r.n;
+      } else {
+        log.push({ c: "", t: "  cheapest(correios, jadlog): cota nas duas" });
+        const a = correios(); jadlog();
+        res = { source: "Jadlog", cents: JADLOG };
+        log.push({ c: "ok", t: a.fail ? "  Correios Unavailable, Jadlog Quoted → Jadlog" : "  R$ 33,30 × R$ 32,90 → Jadlog" });
+        last.cheap = true; last.fail = a.fail;
+      }
+    }
+    log.push({ c: last.bad ? "bad" : "ok", t: "→ " + res.source + ", frete " + brl(res.cents) + ", " + day() + ", " + fmt(ms) + " ms" });
+    last.res = res;
+  }
+
+  function reset() { req = 0; ms = 0; log = []; rows = []; last = null; render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    document.querySelectorAll("[data-time]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.time === time)));
+    document.querySelectorAll("[data-carrier]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.carrier === carrier));
+      b.disabled = b.dataset.carrier === "mais-barata" && impl !== "modern";
+      b.title = b.disabled ? "só no moderno: precisa compor duas funções de cotação" : "";
+    });
+    $("suite").textContent = impl === "before" ? "ShippingPromiseChecks" : impl === "after" ? "ShippingPolicyChecks" : "Shipping, com lambdas";
+
+    const tb = $("tests"); tb.replaceChildren();
+    if (!rows.length) {
+      const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 3; td.className = "mono";
+      td.textContent = "ainda não rodou"; tr.append(td); tb.append(tr);
+    }
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      const td = (t, cls) => { const d = document.createElement("td"); d.textContent = t; if (cls) d.className = cls; tr.append(d); };
+      td(r.name); td(r.ok ? "✓" : "✗", r.ok ? "ok" : "bad"); td(r.detail, "mono");
+      tb.append(tr);
+    });
+    const green = rows.filter(r => r.ok).length;
+    $("green").textContent = rows.length ? green + " de " + rows.length : "—";
+    $("k-green").className = "kpi" + (!rows.length ? "" : green === rows.length ? " ok" : " bad");
+    $("ms").textContent = fmt(ms) + " ms";
+    $("k-ms").className = "kpi" + (last && last.act === "tests" ? (ms ? " bad" : " ok") : "");
+    $("req").textContent = String(req);
+
+    const lg = $("log"); lg.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; lg.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; lg.append(li); });
+
+    const kn = $("knows"); kn.replaceChildren();
+    const chips = impl === "before"
+      ? [["LocalDateTime.now()", "bad"], ["new CorreiosHttpClient", "bad"], ["Config (estática)", "bad"]].concat(carrier === "jadlog" ? [["cópia: new JadlogApi", "bad"]] : [])
+      : impl === "after"
+        ? [["java.time.Clock", "on"], ["ShippingQuotes (domínio)", "on"], ["CorreiosHttpClient", ""], ["JadlogApi", ""], ["Config", ""]]
+        : [["Deps(Clock, Quotes)", "on"], ["Quoted | Unavailable", "on"], ["CorreiosHttpClient", ""], ["JadlogApi", ""]];
+    chips.forEach(([t, c]) => { const s = document.createElement("span"); s.textContent = t; s.className = c; kn.append(s); });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set("", impl === "before" ? "A regra lê a hora da máquina e cria o cliente dos Correios por dentro. Rode os testes às 13:59 e depois às 14:01."
+      : impl === "after" ? "A regra recebe Clock e ShippingQuotes pelo construtor. Rode os testes nos dois horários e compare com o antes."
+      : "As dependências são um record de funções. Rode os testes e peça o checkout pela mais barata.");
+    else if (last.act === "tests" && impl === "before") {
+      if (!last.today) set("bad", "💥 O teste das 14 h quebrou: o CI rodou às 14:01 e a regra leu a hora da máquina. Nenhuma linha de código mudou.");
+      else if (last.fb) set("bad", "💥 O teste do fallback passou por sorte: a requisição #" + last.n + " aos Correios caiu. Rode de novo e ele volta a falhar.");
+      else set("bad", "💥 O teste do fallback falhou: daqui não dá para derrubar os Correios. E a rodada gastou " + fmt(ms) + " ms de rede.");
+    }
+    else if (last.act === "tests") set("ok", green + " de " + rows.length + " verdes com a máquina às " + time + ", e 0 ms de rede: o relógio e a transportadora estão nas mãos do teste.");
+    else if (last.bad === "copy") set("bad", "💥 A cópia da regra para a Jadlog guardou o frete grátis antigo (R$ 199): R$ 250 saiu de graça. Pelos Correios, o mesmo carrinho paga R$ 33,30.");
+    else if (impl === "before") set("", last.fail ? "Os Correios caíram (requisição #" + last.n + ") e a regra usou a tabela fixa. Em produção funciona; o problema é que nenhum teste consegue provocar isso." : "Correios, R$ 33,30 em 850 ms. Escolha a Jadlog: no antes, trocar de transportadora foi copiar a regra.");
+    else if (last.cheap) set("ok", "cheapest(correios, jadlog) cotou nas duas (" + fmt(ms) + " ms) e ficou com a Jadlog, R$ 32,90. Combinar transportadoras é compor funções.");
+    else if (last.fail) set("ok", "Os Correios caíram (requisição #" + last.n + "): o adaptador traduziu para Unavailable e a regra usou a tabela fixa, o mesmo caminho que o teste cobre.");
+    else set("ok", "A mesma regra com outra peça: " + last.res.source + ", frete " + brl(last.res.cents) + ". R$ 250 paga frete com qualquer transportadora, porque a regra está num lugar só.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => {
+    impl = b.dataset.impl; if (impl !== "modern" && carrier === "mais-barata") carrier = "correios"; reset();
+  }));
+  document.querySelectorAll("[data-time]").forEach(b => b.addEventListener("click", () => { time = b.dataset.time; render(); }));
+  document.querySelectorAll("[data-carrier]").forEach(b => b.addEventListener("click", () => { if (!b.disabled) { carrier = b.dataset.carrier; render(); } }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { (b.dataset.act === "tests" ? runTests : checkout)(); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

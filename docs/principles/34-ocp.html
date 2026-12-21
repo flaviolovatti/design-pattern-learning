@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open/Closed (OCP)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F3F4EF; --surface: #FFFFFF; --fg: #1E2116; --muted: #5E6450; --line: #D9DCCD;
+  --accent: #5B6E1F; --accent-soft: #EBF0DA;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EBEDE3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+    --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121410; --surface: #1A1D16; --fg: #E5E8DC; --muted: #A2A893; --line: #30352A;
+  --accent: #B5C96A; --accent-soft: #252B15; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: pedidos, banners, arquivos tocados e a tabela do expression problem. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.orders td .lbl { display: block; font-family: var(--font-body); font-size: 0.72rem; color: var(--muted); }
+.orders td.bad { color: var(--bad); font-weight: 600; }
+.orders td.n, .orders th.n { text-align: right; white-space: nowrap; font-family: var(--font-mono); font-size: 0.74rem; }
+.orders tr.boom td { background: var(--bad-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.banners { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.74rem var(--font-mono); display: flex; flex-direction: column; gap: 3px; }
+.banners li { overflow-wrap: anywhere; }
+.banners li.bad { color: var(--bad); font-weight: 600; }
+.banners li.new { color: var(--ok); font-weight: 600; }
+.files .tag.bad { background: var(--bad-soft); color: var(--bad); }
+.files .why { font-family: var(--font-body); font-size: 0.74rem; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+table.t td.cheap { color: var(--ok); font-weight: 500; }
+table.t td.costly { color: var(--bad); font-weight: 500; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="33-srp.html">33 SRP</a>
+    <a href="34-ocp.html" aria-current="page">34 OCP</a>
+    <a href="35-lsp.html">35 LSP</a>
+    <a href="36-isp.html">36 ISP</a>
+    <a href="37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">34 · Princípios · SOLID</span>
+  <h1>Open/Closed (OCP)</h1>
+  <p class="lede">Um módulo deve estar aberto para extensão e fechado para modificação: o comportamento novo entra como código novo, sem editar o que já funciona e já foi testado.
+    O exemplo é o motor de descontos do checkout de uma loja, um <code>switch</code> sobre o tipo da campanha que cresce a cada Black Friday. Na última, a campanha nova
+    quebrou o frete de duas antigas e derrubou o banner da home.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Abra a Black Friday e atenda o pedido do marketing</h2>
+  <p class="hint">Roteiro: no "antes", abra a Black Friday e olhe o frete do P-501 e da caneca (P-504), o banner e a suíte antiga. Repita no "depois" e no "moderno".
+    Depois peça o texto legal do e-mail nos três desenhos e compare quantos arquivos cada um precisou tocar.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Desenho</span>
+        <div class="seg" role="group" aria-label="Desenho">
+          <button type="button" data-impl="before" aria-pressed="false">antes: switch sobre o tipo</button>
+          <button type="button" data-impl="after" aria-pressed="true">depois: DiscountRule</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: sealed + switch</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Os cinco pedidos <span id="mode">campanhas de sempre</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>pedido</th><th class="n">desconto</th><th class="n">frete</th><th class="n">total</th><th class="n">esperado</th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="bf">abrir a Black Friday</button>
+          <button type="button" data-act="legal">marketing pede o texto legal</button>
+          <button type="button" data-act="tests">rodar a suíte antiga</button>
+        </div>
+        <h3>Banner da home</h3>
+        <ul class="banners" id="banners" aria-live="polite"></ul>
+        <div class="kpis">
+          <div class="kpi" id="k-lost"><span>frete dado de graça</span><b id="lost">R$ 0,00</b></div>
+          <div class="kpi" id="k-files"><span>arquivos tocados</span><b id="nfiles">0</b></div>
+          <div class="kpi" id="k-tests"><span>suíte antiga</span><b id="tests">—</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que a mudança tocou</h3>
+        <ul class="files" id="files"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada campanha nova edita o método central</h2>
+  <p>A campanha é um saco de campos com um <code>type</code> em texto, e três arquivos fazem <code>switch</code> sobre ele: o cálculo, o banner e o relatório.
+    Para a Black Friday entrar, o time abriu o método que calcula o desconto de todo pedido da loja e inseriu um <code>case</code> no meio.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ocp/before/DiscountCalculator.java</span>
+<pre><span class="k">for</span> (Campaign c : campaigns) {
+  <span class="k">switch</span> (c.type) {
+    <span class="k">case</span> "PERCENT": { ... <span class="k">break</span>; }
+    <span class="k">case</span> "BUY3PAY2": { ... <span class="k">break</span>; }
+    <span class="k">case</span> "FIXED": ... <span class="k">break</span>;
+<span class="bad">    <span class="k">case</span> "PROGRESSIVE": {   <span class="c">// Black Friday</span>
+      <span class="k">long</span> pct = running &gt;= 100_000 ? 10 : running &gt;= 50_000 ? 5 : 0;
+      running -= running * pct / 100;
+    }   <span class="c">// faltou o break</span></span>
+    <span class="k">case</span> "FREE_SHIPPING":
+      <span class="k">if</span> (running &gt;= c.minCents ...) shipping = 0;   <span class="c">// minCents = 0</span>
+      <span class="k">break</span>;
+    <span class="k">default</span>: <span class="k">throw new</span> IllegalArgumentException(...);
+  }
+}</pre>
+      <span class="file-tag">ocp/before/BannerText.java (ninguém lembrou dele)</span>
+<pre><span class="k">return switch</span> (c.type) {
+  <span class="k">case</span> "PERCENT" -&gt; ...;  <span class="k">case</span> "BUY3PAY2" -&gt; ...;
+  <span class="k">case</span> "FIXED" -&gt; ...;    <span class="k">case</span> "FREE_SHIPPING" -&gt; ...;
+<span class="bad">  <span class="k">default</span> -&gt; <span class="k">throw new</span> IllegalArgumentException("tipo de campanha desconhecido: " + c.type);</span>
+};</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>A Black Friday entra no meio do switch e esquece o break
+pedido  itens                  total        esperado
+<span class="bad">P-501   3 camisetas           R$ 119,80    💥 R$ 144,70</span>
+P-502   fone bluetooth        R$ 314,10    ✓
+P-503   notebook + mouse    R$ 3.282,01    ✓
+<span class="bad">P-504   caneca                 R$ 39,90    💥 R$ 54,80</span>
+P-505   2 camisetas + tênis   R$ 389,70    ✓
+💥 O case PROGRESSIVE cai no FREE_SHIPPING com minCents = 0:
+   frete grátis para todo mundo.
+💥 R$ 39,80 de frete dado de graça em 2 dos 5 pedidos
+
+<span class="bad">💥 BannerText.of(PROGRESSIVE) → tipo de campanha
+   desconhecido: PROGRESSIVE</span>
+Para uma campanha nova: 3 arquivos editados e 1 esquecido.
+
+A suíte antiga depois da edição
+  5 de 5 verdes. Nenhum teste antigo tem a campanha nova,
+  e o bug só aparece com ela.</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Editar o que funcionava</h3><p>A campanha nova não tinha nada a ver com o frete, mas foi escrita dentro do mesmo <code>switch</code>. Um <code>break</code> esquecido mudou o comportamento de uma campanha de dois anos atrás.</p></div>
+    <div class="note bad"><h3>O tipo espalhado</h3><p>Quatro arquivos decidem pelo texto do <code>type</code>: a campanha, o cálculo, o relatório e o banner. O compilador não sabe que eles precisam andar juntos, e o esquecido só aparece quando a home abre.</p></div>
+    <div class="note bad"><h3>Testes verdes, produção errada</h3><p>Os 5 testes antigos passam, porque nenhum deles usa a campanha nova. E todos precisam ser revistos, porque passam pelo método que foi editado.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O motor fica fechado; as campanhas são o ponto de extensão</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 370" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: Checkout usa DiscountEngine, que depende só da interface DiscountRule com stage, apply e banner. CategoryPercent, BuyThreePayTwo, FixedOffAbove e FreeShippingAbove implementam a interface; ProgressiveTiers, a campanha nova, também. Campaigns monta a lista de regras que o motor recebe.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="40" width="130" height="40" rx="6" class="box"/><text x="85" y="65" text-anchor="middle" class="t-mono">Checkout</text>
+        <path d="M150 60 H198" class="edge" marker-end="url(#arr)"/>
+        <rect x="200" y="24" width="240" height="72" rx="8" class="box"/>
+        <text x="320" y="46" text-anchor="middle" class="t-title">DiscountEngine</text>
+        <text x="212" y="66" class="t-mono">Quote quote(Cart)</text>
+        <text x="212" y="84" class="t-small">fechado: não muda com campanha nova</text>
+        <path d="M440 60 H508" class="edge" marker-end="url(#arr)"/>
+        <rect x="510" y="14" width="300" height="92" rx="8" class="box-accent"/>
+        <text x="660" y="34" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="660" y="52" text-anchor="middle" class="t-title">DiscountRule</text>
+        <text x="522" y="72" class="t-mono">Stage stage()   ITEM · ORDER · SHIPPING</text>
+        <text x="522" y="88" class="t-mono">Adjustment apply(Context)</text>
+        <text x="522" y="102" class="t-mono">String banner()</text>
+        <text x="200" y="150" class="t-accent">ABERTO · uma classe por campanha</text>
+        <rect x="20" y="186" width="160" height="44" rx="6" class="box"/><text x="100" y="206" text-anchor="middle" class="t-mono">CategoryPercent</text><text x="100" y="222" text-anchor="middle" class="t-small">ITEM</text>
+        <rect x="196" y="186" width="160" height="44" rx="6" class="box"/><text x="276" y="206" text-anchor="middle" class="t-mono">BuyThreePayTwo</text><text x="276" y="222" text-anchor="middle" class="t-small">ITEM</text>
+        <rect x="372" y="186" width="160" height="44" rx="6" class="box-ok"/><text x="452" y="206" text-anchor="middle" class="t-mono">ProgressiveTiers</text><text x="452" y="222" text-anchor="middle" class="t-small">ORDER · a nova</text>
+        <rect x="548" y="186" width="160" height="44" rx="6" class="box"/><text x="628" y="206" text-anchor="middle" class="t-mono">FixedOffAbove</text><text x="628" y="222" text-anchor="middle" class="t-small">ORDER</text>
+        <rect x="724" y="186" width="160" height="44" rx="6" class="box"/><text x="804" y="206" text-anchor="middle" class="t-mono">FreeShippingAbove</text><text x="804" y="222" text-anchor="middle" class="t-small">SHIPPING</text>
+        <path d="M100 186 V166 H804 V186" class="edge-dash"/>
+        <path d="M276 186 V166"  class="edge-dash"/><path d="M452 186 V166" class="edge-dash"/><path d="M628 186 V166" class="edge-dash"/>
+        <path d="M660 166 V108" class="edge-dash" marker-end="url(#tri)"/>
+        <rect x="200" y="276" width="240" height="56" rx="8" class="box-soft"/>
+        <text x="320" y="298" text-anchor="middle" class="t-mono">Campaigns</text>
+        <text x="320" y="318" text-anchor="middle" class="t-small">regular() · blackFriday(): a lista ativa</text>
+        <path d="M200 304 H188 V88 H198" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="320" y="356" text-anchor="middle" class="t-small">monta a lista que o motor recebe</text>
+        <text x="480" y="298" class="t-small">Para a Black Friday entrar: uma classe nova (verde)</text>
+        <text x="480" y="316" class="t-small">e uma lista nova no registro. Nenhuma caixa branca muda.</text>
+      </svg>
+    </div>
+    <figcaption>Meyer formulou o princípio em 1988 pensando em herança. A leitura de Martin (SOLID), que é a que se usa hoje, troca herança por abstração:
+      o motor depende da interface <code>DiscountRule</code>, e cada campanha é uma implementação. A política de acumulação (estágio, ordem, cada regra sobre o que sobrou)
+      está escrita num lugar só, o <code>DiscountEngine</code>, e não espalhada entre os <code>case</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O P-503 na Black Friday: o motor percorre os estágios sem saber quem é quem</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: Checkout chama quote no DiscountEngine; no estágio ITEM o motor chama CategoryPercent, que tira R$ 408,89; no estágio ORDER chama ProgressiveTiers, que tira R$ 368,00, e FixedOffAbove, que tira R$ 30,00; no estágio SHIPPING chama FreeShippingAbove, que zera o frete de R$ 39,90; o motor devolve o total de R$ 3.282,01.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="10" y="14" width="110" height="38" rx="6" class="box"/><text x="65" y="38" text-anchor="middle" class="t-title">Checkout</text>
+        <rect x="150" y="14" width="150" height="38" rx="6" class="box"/><text x="225" y="38" text-anchor="middle" class="t-title">DiscountEngine</text>
+        <rect x="330" y="14" width="135" height="38" rx="6" class="box"/><text x="397" y="38" text-anchor="middle" class="t-title">CategoryPercent</text>
+        <rect x="485" y="14" width="135" height="38" rx="6" class="box-ok"/><text x="552" y="38" text-anchor="middle" class="t-title">ProgressiveTiers</text>
+        <rect x="640" y="14" width="120" height="38" rx="6" class="box"/><text x="700" y="38" text-anchor="middle" class="t-title">FixedOffAbove</text>
+        <rect x="775" y="14" width="115" height="38" rx="6" class="box"/><text x="832" y="38" text-anchor="middle" class="t-title">FreeShipping</text>
+        <line x1="65" y1="52" x2="65" y2="320" class="life"/><line x1="225" y1="52" x2="225" y2="320" class="life"/>
+        <line x1="397" y1="52" x2="397" y2="320" class="life"/><line x1="552" y1="52" x2="552" y2="320" class="life"/>
+        <line x1="700" y1="52" x2="700" y2="320" class="life"/><line x1="832" y1="52" x2="832" y2="320" class="life"/>
+        <path d="M65 80 H223" class="edge" marker-end="url(#a2)"/><text x="144" y="74" text-anchor="middle" class="t-mono">quote(P-503)</text>
+        <text x="215" y="120" text-anchor="end" class="t-accent">ITEM</text>
+        <path d="M225 116 H395" class="edge" marker-end="url(#a2)"/><text x="310" y="110" text-anchor="middle" class="t-mono">apply(4.088,90)</text>
+        <path d="M397 136 H227" class="edge-dash" marker-end="url(#a2)"/><text x="310" y="152" text-anchor="middle" class="t-small">−408,89</text>
+        <text x="215" y="192" text-anchor="end" class="t-accent">ORDER</text>
+        <path d="M225 188 H550" class="edge" marker-end="url(#a2)"/><text x="470" y="182" text-anchor="middle" class="t-mono">apply(3.680,01)</text>
+        <path d="M552 204 H227" class="edge-dash" marker-end="url(#a2)"/><text x="470" y="218" text-anchor="middle" class="t-small">−368,00</text>
+        <path d="M225 234 H698" class="edge" marker-end="url(#a2)"/><text x="630" y="228" text-anchor="middle" class="t-mono">apply(3.312,01)</text>
+        <path d="M700 250 H227" class="edge-dash" marker-end="url(#a2)"/><text x="630" y="264" text-anchor="middle" class="t-small">−30,00</text>
+        <text x="215" y="296" text-anchor="end" class="t-accent">SHIPPING</text>
+        <path d="M225 292 H830" class="edge" marker-end="url(#a2)"/><text x="700" y="286" text-anchor="middle" class="t-mono">apply → frete −39,90</text>
+        <path d="M223 312 H67" class="edge-dash" marker-end="url(#a2)"/><text x="144" y="326" text-anchor="middle" class="t-small">total R$ 3.282,01</text>
+      </svg>
+    </div>
+    <figcaption>O <code>BuyThreePayTwo</code> também é chamado no estágio ITEM e devolve <code>Adjustment.NONE</code> (o diagrama o omite). Cada regra recebe o subtotal que as anteriores deixaram,
+      e é só a ordem de registro que põe a progressiva antes do valor fixo, dentro do mesmo estágio.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A interface, uma campanha e o registro</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ocp/after/DiscountRule.java</span>
+<pre><span class="k">public interface</span> DiscountRule {
+  <span class="k">enum</span> Stage { ITEM, ORDER, SHIPPING }
+  <span class="k">record</span> Context(Cart cart, <span class="k">long</span> running, <span class="k">long</span> shipping) { }
+  <span class="k">record</span> Adjustment(<span class="k">long</span> orderOff, <span class="k">long</span> shippingOff, String line) { ... }
+
+  Stage stage();
+  Adjustment apply(Context ctx);
+  String banner();   <span class="c">// sem banner, a campanha não compila</span>
+}</pre>
+      <span class="file-tag">ocp/after/ProgressiveTiers.java (arquivo novo)</span>
+<pre><span class="hl"><span class="k">public record</span> ProgressiveTiers(<span class="k">long</span> tier1Cents, <span class="k">int</span> pct1,
+                               <span class="k">long</span> tier2Cents, <span class="k">int</span> pct2) <span class="k">implements</span> DiscountRule {</span>
+  <span class="k">public</span> Stage stage() { <span class="k">return</span> Stage.ORDER; }
+  <span class="k">public</span> Adjustment apply(Context ctx) {
+    <span class="k">long</span> pct = ctx.running() &gt;= tier2Cents ? pct2 : ctx.running() &gt;= tier1Cents ? pct1 : 0;
+    ...
+  }
+  <span class="k">public</span> String banner() { <span class="k">return</span> "Black Friday: " + ...; }
+}</pre>
+      <span class="file-tag">ocp/after/Campaigns.java</span>
+<pre><span class="k">public static</span> List&lt;DiscountRule&gt; blackFriday() {
+  <span class="k">return</span> List.of(<span class="k">new</span> CategoryPercent("ELETRONICOS", 10), <span class="k">new</span> BuyThreePayTwo("MODA"),
+<span class="hl">      ProgressiveTiers.blackFriday(),</span>
+      <span class="k">new</span> FixedOffAbove(40_000, 3_000), <span class="k">new</span> FreeShippingAbove(29_900));
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>Black Friday: ProgressiveTiers.java (novo) + a lista blackFriday()
+pedido  itens                  total        esperado
+P-501   3 camisetas           R$ 144,70    ✓
+P-502   fone bluetooth        R$ 314,10    ✓
+P-503   notebook + mouse    R$ 3.282,01    ✓
+P-504   caneca                 R$ 54,80    ✓
+P-505   2 camisetas + tênis   R$ 389,70    ✓
+
+Banner e relatório vêm da própria regra
+  CategoryPercent    10% off em ELETRONICOS
+  BuyThreePayTwo     Leve 3, pague 2 em MODA
+<span class="hl">  ProgressiveTiers   Black Friday: 5% acima de R$ 500,
+                     10% acima de R$ 1.000</span>
+  FixedOffAbove      R$ 30 off acima de R$ 400
+  FreeShippingAbove  Frete grátis acima de R$ 299
+
+O que mudou para a campanha entrar
+  1 arquivo novo (ProgressiveTiers), 1 lista nova no registro.
+  0 linhas alteradas em DiscountEngine e nas 4 campanhas.
+  Suíte antiga: 5 de 5 verdes, sem precisar ser revista.</pre>
+    </div>
+  </div>
+  <p>A suíte antiga continua verde pelo mesmo motivo do "antes": nenhum teste tem a campanha nova. A diferença é que agora ela não precisa ser revista,
+    porque o código que ela cobre não mudou. O teste novo cobre só o <code>ProgressiveTiers</code>, e dá para escrevê-lo sem carrinho nenhum além do <code>Context</code>.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Sealed fecha de propósito, e a configuração abre para dados</h2>
+  <p>Com <code>sealed interface</code> e <code>switch</code> exaustivo, a hierarquia fica fechada na direção oposta: uma operação nova é uma função nova, sem tocar em record nenhum,
+    e um tipo novo obriga a mexer em todos os switches. A diferença para o "antes" é que o compilador lista cada um que ficou para trás.
+    E campanhas como dados abrem para instâncias novas sem compilar nada.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ocp/modern/Promotions.java</span>
+<pre><span class="k">public sealed interface</span> Campaign
+    <span class="k">permits</span> CategoryPercent, BuyThreePayTwo, Progressive, FixedOffAbove, FreeShippingAbove { }
+<span class="k">public record</span> Progressive(<span class="k">long</span> tier1Cents, <span class="k">int</span> pct1, <span class="k">long</span> tier2Cents, <span class="k">int</span> pct2) <span class="k">implements</span> Campaign { }
+...
+<span class="k">public static</span> String banner(Campaign c) {
+  <span class="k">return switch</span> (c) {   <span class="c">// sem default: exaustivo</span>
+    <span class="k">case</span> CategoryPercent(<span class="k">var</span> cat, <span class="k">var</span> pct) -&gt; pct + "% off em " + cat;
+    <span class="k">case</span> Progressive(<span class="k">var</span> t1, <span class="k">var</span> p1, <span class="k">var</span> t2, <span class="k">var</span> p2) -&gt; "Black Friday: " + ...;
+    ...
+  };
+}
+<span class="hl"><span class="c">// pedida depois: nenhuma linha dos records mudou</span>
+<span class="k">public static</span> String legalText(Campaign c) { <span class="k">return switch</span> (c) { ... }; }</span></pre>
+      <span class="file-tag">ocp/modern/RuleConfig.java</span>
+<pre>KINDS.put("percent", a -&gt; <span class="k">new</span> CategoryPercent(a.get("categoria"), parseInt(a.get("pct"))));
+KINDS.put("progressivo", a -&gt; ...);
+...
+<span class="k">if</span> (kind == <span class="k">null</span>) <span class="k">throw new</span> IllegalArgumentException("tipo de campanha desconhecido ...");</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 3 e 4</span>
+<pre>Tipo novo: o compilador lista o que falta
+  Progressive entra no permits, e o switch do banner
+  não trata o caso:
+<span class="hl">  💥 javac → linha 6: the switch expression does not
+     cover all possible input values
+     missing patterns: Progressive _</span>
+  No antes, o mesmo esquecimento virou exceção em
+  produção. Aqui não sai do build.
+
+Dia das Mães sem compilar nada: uma linha na configuração
+    percent categoria=ELETRONICOS pct=10
+<span class="hl">    percent categoria=CASA pct=15</span>
+    frete minimo=299
+  P-504 (caneca R$ 39,90): percentual: -R$ 5,98
+                           → total R$ 48,82
+
+Comportamento novo continua sendo código
+  💥 tipo de campanha desconhecido na configuração:
+     cashback (conhecidos: percent, leve3pague2,
+     progressivo, fixo, frete)</pre>
+    </div>
+  </div>
+  <p>A demo compila de verdade, em memória, a hierarquia com o tipo novo (<code>CompileCheck</code>, via <code>javax.tools</code>), e imprime o erro que o <code>javac</code> devolve.
+    Este é o <b>expression problem</b>: nenhum desenho deixa barato adicionar tipos e operações ao mesmo tempo. A escolha é qual dos dois eixos você espera que mude mais.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Adicionar um tipo de campanha</th><th>Adicionar uma operação</th><th>Quem avisa o esquecimento</th></tr></thead>
+      <tbody>
+        <tr><td>switch sobre String (antes)</td><td class="costly">editar os 3 switches e o saco de campos</td><td class="cheap">1 switch novo</td><td>o cliente, quando a home cai</td></tr>
+        <tr class="us"><td>interface + classes (depois)</td><td class="cheap">1 classe nova + registro</td><td class="costly">interface + as 5 classes</td><td>o compilador (método abstrato)</td></tr>
+        <tr class="us"><td>sealed + switch (moderno)</td><td class="costly">1 record + cada switch</td><td class="cheap">1 função nova</td><td>o compilador (switch exaustivo)</td></tr>
+        <tr><td>regras na configuração</td><td>instância nova: 1 linha · tipo novo: código</td><td>como o desenho por baixo</td><td>a carga da configuração</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os exageros do princípio</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Ponto de extensão que ninguém usou</h3><p>Uma interface com uma implementação só, criada "para o futuro", é custo sem retorno: mais arquivos, mais indireção, e o eixo de mudança que você adivinhou raramente é o que chega. Espere a segunda ou a terceira variação.</p></div>
+    <div class="note warn"><h3>O eixo que você não previu</h3><p>No cenário 4, a nota fiscal pede o desconto rateado por item. Isso muda o contrato de toda campanha: os 5 <code>case</code>, as 5 classes ou os 5 ramos do <code>orderOff</code>. O OCP protege um eixo, não todos.</p></div>
+    <div class="note warn"><h3>Fechado não é congelado</h3><p>Corrigir um bug no <code>DiscountEngine</code> é modificação, e está certo. O princípio fala de acrescentar comportamento, não de proibir edição.</p></div>
+    <div class="note warn"><h3>Um switch honesto</h3><p>Quatro casos estáveis, num lugar só, lidos por uma pessoa: um <code>switch</code> é mais claro que cinco classes. O problema começa quando o mesmo <code>switch</code> aparece em vários arquivos.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O mesmo tipo decidido em vários lugares, variações chegando com frequência (uma campanha por mês) e medo de mexer no método central porque ele calcula todo pedido.</p></div>
+    <div class="note ok"><h3>Escolha o eixo</h3><p>Se chegam tipos novos, interface. Se chegam operações novas sobre tipos estáveis, sealed + switch (ou Visitor). Se chegam instâncias novas, configuração.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Patterns do caderno que aplicam o OCP</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Como abre para extensão</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy (01)</a></td><td>O <code>DiscountRule</code> é uma estratégia: o motor recebe o algoritmo de fora. O frete do exemplo 01 é o mesmo movimento.</td></tr>
+        <tr><td><a href="../structural/03-decorator.html">Decorator (03)</a></td><td>Comportamento novo em volta de um objeto existente, sem abrir a classe dele.</td></tr>
+        <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>O algoritmo fica fechado na base; os ganchos são os pontos abertos. É a versão por herança, a que Meyer tinha em mente.</td></tr>
+        <tr><td><a href="../behavioral/18-chain-of-responsibility.html">Chain of Responsibility (18)</a></td><td>Um elo novo entra na corrente sem mudar os outros, como uma campanha nova entra na lista.</td></tr>
+        <tr><td><a href="../behavioral/22-visitor.html">Visitor (22)</a></td><td>O outro lado do expression problem: abre para operações novas sobre uma hierarquia estável. O sealed + switch do moderno é o Visitor sem a cerimônia.</td></tr>
+        <tr><td><a href="../behavioral/23-interpreter.html">Interpreter (23)</a></td><td>Regras escritas como dados, avaliadas por uma árvore: o mesmo caminho da configuração do cenário 4, levado até uma linguagem.</td></tr>
+        <tr><td><a href="../architecture/25-specification.html">Specification (25)</a></td><td>Regras de negócio compostas a partir de peças fechadas; regra nova é composição nova.</td></tr>
+        <tr><td><a href="35-lsp.html">LSP (35)</a></td><td>A extensão só é segura se toda campanha nova respeitar o contrato da interface; senão o motor precisa de um <code>instanceof</code>, e o OCP se perde.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Pontos de extensão no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>ServiceLoader</code>, <code>java.nio.file.spi.FileSystemProvider</code></td><td>Implementações novas descobertas no classpath, sem mudar quem as usa.</td></tr>
+        <tr><td>JDK</td><td><code>Comparator</code>, <code>Collector</code></td><td>O <code>sort</code> e o <code>collect</code> ficam fechados; o critério e a redução vêm de fora.</td></tr>
+        <tr><td>Servlet / JAX-RS</td><td><code>Filter</code>, <code>ContainerRequestFilter</code></td><td>Comportamento novo no pipeline de requisição sem tocar no servidor.</td></tr>
+        <tr><td>Spring</td><td><code>List&lt;DiscountRule&gt;</code> injetada, <code>@Order</code>, <code>BeanPostProcessor</code></td><td>Cada <code>@Component</code> que implementa a interface entra na lista sozinho: o registro do exemplo vira o container.</td></tr>
+        <tr><td>Jackson / JUnit 5</td><td><code>Module</code>, <code>JsonSerializer</code>, <code>Extension</code></td><td>Bibliotecas inteiras desenhadas para serem estendidas sem fork.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que "aberto para extensão, fechado para modificação" quer dizer na prática?</summary><p>Que o comportamento novo entra como código novo (uma classe, um registro, uma linha de configuração), sem editar o código que já funciona e já foi testado. O motor de descontos não muda quando chega uma campanha; só ganha uma implementação a mais.</p></details>
+    <details><summary>Todo switch viola o OCP?</summary><p>Não. Um switch num lugar só, sobre casos estáveis, é claro e barato. O sinal de problema é o mesmo switch sobre o mesmo tipo em vários arquivos, mudando a cada variação nova: aí cada variação é uma caça aos switches.</p></details>
+    <details><summary>Sealed + switch não é justamente o que o OCP condena?</summary><p>Fecha a hierarquia para tipos novos, sim, de propósito, e em troca abre para operações novas. E troca o esquecimento em produção por um erro de compilação. É uma escolha de eixo, o expression problem, e não uma violação por descuido.</p></details>
+    <details><summary>Como o OCP se relaciona com Strategy e com injeção de dependência?</summary><p>Strategy é o jeito mais comum de criar o ponto de extensão; a injeção (ou um registro) é o jeito de plugar as extensões sem que o motor as conheça pelo nome. No Spring, uma <code>List&lt;DiscountRule&gt;</code> injetada é o registro.</p></details>
+    <details><summary>Quando aplicar o OCP é exagero?</summary><p>Quando a abstração chega antes da segunda variação. Uma interface com uma implementação, criada "para o futuro", custa indireção hoje e geralmente aposta no eixo errado. Regra prática: na terceira vez que você edita o mesmo switch, extraia.</p></details>
+    <details><summary>Qual a diferença entre a definição de Meyer e a de Martin?</summary><p>Meyer (1988) pensava em herança: a classe pronta fica fechada e você estende por subclasse. Martin reformulou com abstrações e polimorfismo: o cliente depende de uma interface e as implementações variam. A segunda é a que se usa hoje, e evita hierarquias profundas.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=ocp</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o switch sobre o tipo; a Black Friday sem <code>break</code> dá R$ 39,80 de frete em 2 pedidos, o banner cai e a suíte antiga continua verde.</li>
+    <li><b>Cenário 2</b>: <code>DiscountRule</code> e o motor por estágios; a campanha nova é 1 arquivo, os totais batem e nada antigo muda.</li>
+    <li><b>Cenário 3</b>: sealed + switch; a operação nova como uma função, o erro real do <code>javac</code> para o tipo novo e a tabela do expression problem.</li>
+    <li><b>Cenário 4</b>: campanhas vindas da configuração, o tipo desconhecido recusado na carga e a mudança de contrato que nenhum desenho evita.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/principles/ocp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const reais = c => (c / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+
+  // ---------- Sample.java ----------
+  const CARTS = [
+    { id: "P-501", label: "3 camisetas", items: [{ cat: "MODA", qty: 3, unit: 5990 }], ship: 2490 },
+    { id: "P-502", label: "fone bluetooth", items: [{ cat: "ELETRONICOS", qty: 1, unit: 34900 }], ship: 1990 },
+    { id: "P-503", label: "notebook + mouse", items: [{ cat: "ELETRONICOS", qty: 1, unit: 399900 }, { cat: "ELETRONICOS", qty: 1, unit: 8990 }], ship: 3990 },
+    { id: "P-504", label: "caneca", items: [{ cat: "CASA", qty: 1, unit: 3990 }], ship: 1490 },
+    { id: "P-505", label: "2 camisetas + tênis", items: [{ cat: "MODA", qty: 2, unit: 5990 }, { cat: "MODA", qty: 1, unit: 29990 }], ship: 2490 }
+  ];
+  const EXP_V1 = { "P-501": 14470, "P-502": 31410, "P-503": 365001, "P-504": 5480, "P-505": 38970 };
+  const EXP_BF = { "P-501": 14470, "P-502": 31410, "P-503": 328201, "P-504": 5480, "P-505": 38970 };
+
+  // ---------- campanhas (Campaigns.regular / blackFriday) ----------
+  const PERCENT = { kind: "percent", cat: "ELETRONICOS", pct: 10, name: "CategoryPercent" };
+  const B3P2 = { kind: "b3p2", cat: "MODA", name: "BuyThreePayTwo" };
+  const PROG = { kind: "progressive", t1: 50000, p1: 5, t2: 100000, p2: 10, name: "ProgressiveTiers" };
+  const FIXED = { kind: "fixed", min: 40000, off: 3000, name: "FixedOffAbove" };
+  const FREE = { kind: "free", min: 29900, name: "FreeShippingAbove" };
+  const campaigns = bf => bf ? [PERCENT, B3P2, PROG, FIXED, FREE] : [PERCENT, B3P2, FIXED, FREE];
+
+  /** O mesmo cálculo nos três desenhos; buggy = o case PROGRESSIVE sem break do "antes". */
+  function quote(cart, list, buggy) {
+    const subtotal = cart.items.reduce((a, i) => a + i.qty * i.unit, 0);
+    let running = subtotal, shipping = cart.ship;
+    for (const c of list) {
+      if (c.kind === "percent") running -= Math.floor(cart.items.filter(i => i.cat === c.cat).reduce((a, i) => a + i.qty * i.unit, 0) * c.pct / 100);
+      else if (c.kind === "b3p2") running -= cart.items.filter(i => i.cat === c.cat).reduce((a, i) => a + Math.floor(i.qty / 3) * i.unit, 0);
+      else if (c.kind === "fixed") { if (running >= c.min) running -= c.off; }
+      else if (c.kind === "free") { if (running >= c.min) shipping = 0; }
+      else if (c.kind === "progressive") {
+        const pct = running >= c.t2 ? c.p2 : running >= c.t1 ? c.p1 : 0;
+        running -= Math.floor(running * pct / 100);
+        if (buggy && running >= 0) shipping = 0;   // caiu no FREE_SHIPPING com minCents = 0
+      }
+    }
+    return { subtotal, discount: subtotal - running, shipping, total: running + shipping };
+  }
+  function banner(c) {
+    switch (c.kind) {
+      case "percent": return c.pct + "% off em " + c.cat;
+      case "b3p2": return "Leve 3, pague 2 em " + c.cat;
+      case "fixed": return "R$ " + reais(c.off) + " off acima de R$ " + reais(c.min);
+      case "free": return "Frete grátis acima de R$ " + reais(c.min);
+      default: return "Black Friday: " + c.p1 + "% acima de R$ " + reais(c.t1) + ", " + c.p2 + "% acima de R$ " + reais(c.t2);
+    }
+  }
+
+  // ---------- o que cada mudança toca, por desenho ----------
+  function files(impl, bf, legal) {
+    const out = [];
+    const f = (name, tag, why) => out.push({ name, tag, why: why || "" });
+    if (impl === "before") {
+      f("Campaign.java", bf ? "mod" : "same", bf ? "+ progressive()" : "");
+      f("Campaigns.java", bf ? "mod" : "same", bf ? "+ blackFriday()" : "");
+      f("DiscountCalculator.java", bf ? "mod" : "same", bf ? "case PROGRESSIVE no meio do switch, sem break" : "o método que calcula todo pedido");
+      f("CampaignReport.java", bf ? "mod" : "same", bf ? "+ case PROGRESSIVE" : "");
+      f("BannerText.java", bf ? "bad" : "same", bf ? "esquecido: default → exceção" : "");
+      if (legal) f("LegalText.java", "new", "1 switch novo sobre o tipo");
+    } else if (impl === "after") {
+      f("DiscountEngine.java", "same", "o motor: fechado");
+      f("DiscountRule.java", legal ? "mod" : "same", legal ? "+ String legalText()" : "");
+      for (const n of ["CategoryPercent", "BuyThreePayTwo", "FixedOffAbove", "FreeShippingAbove"]) f(n + ".java", legal ? "mod" : "same", legal ? "implementar legalText()" : "");
+      if (bf) f("ProgressiveTiers.java", "new", legal ? "a campanha nova, já com legalText()" : "a campanha nova, inteira");
+      f("Campaigns.java", bf ? "mod" : "same", bf ? "+ blackFriday(): a lista com a nova" : "");
+    } else {
+      f("Campaign (permits)", bf ? "mod" : "same", bf ? "+ Progressive" : "");
+      if (bf) f("record Progressive", "new", "o tipo novo");
+      for (const n of ["stage()", "orderOff()", "banner()", "reportLabel()"]) f(n, bf ? "mod" : "same", bf ? "+ case Progressive: o javac apontou" : "");
+      if (legal) f("legalText()", "new", "1 função nova; nenhum record mudou");
+      f("os records de sempre", "same", "");
+    }
+    return out;
+  }
+
+  let impl = "after", bf = false, legal = false, testsRun = false, lastAct = null;
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    document.querySelector('[data-act="bf"]').setAttribute("aria-pressed", String(bf));
+    document.querySelector('[data-act="legal"]').setAttribute("aria-pressed", String(legal));
+    $("mode").textContent = bf ? "Black Friday aberta" : "campanhas de sempre";
+
+    const buggy = impl === "before" && bf;
+    const exp = bf ? EXP_BF : EXP_V1;
+    const tb = $("orders"); tb.replaceChildren();
+    let lost = 0;
+    for (const c of CARTS) {
+      const q = quote(c, campaigns(bf), buggy);
+      const ok = q.total === exp[c.id];
+      lost += Math.max(0, exp[c.id] - q.total);
+      const tr = document.createElement("tr"); if (!ok) tr.className = "boom";
+      const td = (t, cls) => { const d = document.createElement("td"); d.textContent = t; if (cls) d.className = cls; tr.append(d); };
+      const idc = document.createElement("td"); idc.className = "mono"; idc.textContent = c.id;
+      const lb = document.createElement("span"); lb.className = "lbl"; lb.textContent = c.label; idc.append(lb); tr.append(idc); td("−" + brl(q.discount), "n"); td(brl(q.shipping), "n" + (ok ? "" : " bad"));
+      td(brl(q.total), "n" + (ok ? "" : " bad")); td(ok ? "✓" : "💥 " + brl(exp[c.id]), "n" + (ok ? "" : " bad"));
+      tb.append(tr);
+    }
+    $("lost").textContent = brl(lost); $("k-lost").className = "kpi" + (lost > 0 ? " bad" : bf ? " ok" : "");
+
+    const bl = $("banners"); bl.replaceChildren();
+    const li = (t, cls) => { const e = document.createElement("li"); e.textContent = t; if (cls) e.className = cls; bl.append(e); };
+    if (buggy) li("💥 IllegalArgumentException: tipo de campanha desconhecido: PROGRESSIVE. A home não abre.", "bad");
+    else campaigns(bf).forEach(c => li(banner(c), c.kind === "progressive" ? "new" : ""));
+    if (legal) li("+ texto legal no e-mail para as " + campaigns(bf).length + " campanhas", "new");
+
+    const fl = files(impl, bf, legal);
+    const ul = $("files"); ul.replaceChildren();
+    for (const x of fl) {
+      const e = document.createElement("li");
+      const tag = document.createElement("span"); tag.className = "tag " + x.tag;
+      tag.textContent = { new: "novo", mod: "editado", same: "igual", bad: "esquecido" }[x.tag];
+      const n = document.createElement("span"); n.textContent = x.name;
+      e.append(tag, n);
+      if (x.why) { const w = document.createElement("span"); w.className = "why"; w.textContent = x.why; e.append(w); }
+      ul.append(e);
+    }
+    const touched = fl.filter(x => x.tag !== "same").length;
+    $("nfiles").textContent = String(touched);
+    $("k-files").className = "kpi" + (touched === 0 ? "" : touched <= 2 ? " ok" : " bad");
+
+    $("tests").textContent = testsRun ? "5 de 5 verdes" : "—";
+    $("k-tests").className = "kpi" + (testsRun ? (buggy ? " bad" : " ok") : "");
+
+    const parts = [];
+    let cls = "";
+    if (bf) {
+      if (impl === "before") { cls = "bad"; parts.push("💥 O case PROGRESSIVE sem break caiu no FREE_SHIPPING: frete grátis para o P-501 e a caneca (" + brl(lost) + "), e o BannerText, que ninguém lembrou, derrubou a home."); }
+      else if (impl === "after") { cls = "ok"; parts.push("A campanha entrou como 1 classe nova e 1 lista no registro; nenhuma linha antiga mudou. Os totais batem e o banner vem da própria regra."); }
+      else { cls = "ok"; parts.push("O tipo novo pediu um case em cada switch, mas foi o javac que listou cada um: o esquecimento não sai do build."); }
+    }
+    if (legal) {
+      if (impl === "before") { parts.push("Operação nova é barata aqui: 1 switch novo. É o eixo em que esse desenho vai bem."); if (!cls) cls = "ok"; }
+      else if (impl === "after") { parts.push("O outro lado do expression problem: a operação nova mudou a interface e as " + (bf ? 5 : 4) + " classes de campanha."); if (cls === "ok" || !cls) cls = ""; }
+      else { parts.push("Operação nova é 1 função; nenhum record mudou."); if (!cls) cls = "ok"; }
+    }
+    if (testsRun) {
+      if (buggy) parts.push("A suíte antiga passa 5 de 5: nenhum teste tem a campanha nova, e todos precisam ser revistos porque o método mudou.");
+      else if (bf && impl !== "before") parts.push("Suíte antiga: 5 de 5, e sem revisão: o código que ela cobre não mudou.");
+      else parts.push("Suíte antiga: 5 de 5 com as campanhas de sempre.");
+    }
+    if (!parts.length) parts.push(impl === "before" ? "Um switch sobre o tipo em 3 arquivos. Abra a Black Friday."
+      : impl === "after" ? "O motor depende só de DiscountRule. Abra a Black Friday e conte o que muda."
+      : "Records selados e uma função por operação. Abra a Black Friday e depois peça o texto legal.");
+    const v = $("verdict"); v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = parts.join(" ");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; render(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.act; lastAct = a;
+    if (a === "bf") bf = !bf; else if (a === "legal") legal = !legal; else testsRun = true;
+    render();
+  }));
+  $("reset").addEventListener("click", () => { bf = false; legal = false; testsRun = false; lastAct = null; render(); });
+  render();
+})();
+</script>
+</html>
