@@ -215,6 +215,27 @@ code, pre { font-variant-ligatures: none; }
     <a href="24-repository.html" aria-current="page">24 Repository</a>
     <a href="25-specification.html">25 Specification</a>
     <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
   </nav>
   <span class="eyebrow">24 · Arquitetura · PoEAA / DDD</span>
   <h1>Repository</h1>
@@ -498,7 +519,7 @@ Em conflito: reler e reaplicar a intenção
     <div class="note warn"><h3>Repositório genérico</h3><p><code>Repository&lt;T, ID&gt;</code> com <code>findAll(Predicate)</code> devolve o controle das consultas a quem chama, e o N+1 volta. Prefira métodos com nome de negócio, por agregado.</p></div>
     <div class="note warn"><h3>Telas de leitura</h3><p>Relatórios e listas com dezenas de colunas não precisam de agregados com regras. Uma consulta direta para um DTO (o "lado de leitura" do CQRS) é mais simples e mais rápida.</p></div>
     <div class="note warn"><h3>CRUD sem regras</h3><p>Se a entidade não tem invariantes, o repositório vira um repasse fino do ORM, e uma camada a mais sem ganho.</p></div>
-    <div class="note warn"><h3>Transação e unidade de trabalho</h3><p>O repositório não decide onde a transação começa e termina. Quem salva dois agregados juntos precisa de um Unit of Work ou de uma transação na camada de aplicação.</p></div>
+    <div class="note warn"><h3>Transação e unidade de trabalho</h3><p>O repositório não decide onde a transação começa e termina. Quem salva dois agregados juntos precisa de um <a href="29-unit-of-work.html">Unit of Work (29)</a> ou de uma transação na camada de aplicação.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um modelo de domínio com regras, várias partes do código mudando o mesmo agregado e a necessidade de testar essas regras sem banco.</p></div>
     <div class="note ok"><h3>Com ORM</h3><p>O <code>EntityManager</code> já é quase um repositório genérico. O seu repositório fica por cima dele, com os métodos que o domínio precisa e nenhum outro.</p></div>
   </div>
@@ -511,6 +532,7 @@ Em conflito: reler e reaplicar a intenção
     <table class="t">
       <thead><tr><th>Pattern</th><th>Relação com Repository</th></tr></thead>
       <tbody>
+        <tr><td><a href="27-data-mapper.html">Data Mapper (27)</a></td><td>A camada por baixo do repositório: converte linha em objeto e objeto em linha. O repositório é a coleção na língua do domínio; o mapper é quem conhece as colunas.</td></tr>
         <tr><td>DAO (Data Access Object)</td><td>O DAO é orientado a tabela (<code>OrderRowDao.update(row)</code>); o repositório é orientado a agregado e fala a língua do domínio. Um repositório pode usar DAOs por baixo.</td></tr>
         <tr><td>Specification (25, próximo)</td><td>Em vez de um método por consulta, o repositório recebe uma especificação com nome de negócio, que também serve para validar objetos em memória.</td></tr>
         <tr><td>Ports &amp; Adapters (26)</td><td>A interface do repositório é uma porta de saída do domínio; <code>DbOrderRepository</code> é um adaptador.</td></tr>
