@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Future e CompletableFuture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento índigo para concorrência (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F3F8; --surface: #FFFFFF; --fg: #181B2B; --muted: #565C78; --line: #D6D9E8;
+  --accent: #3F4DB0; --accent-soft: #E4E7F7;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EBF4;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1018; --surface: #171925; --fg: #E3E5F1; --muted: #9DA2BE; --line: #2C2F44;
+    --accent: #A3ADF5; --accent-soft: #1E2240; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12141E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1018; --surface: #171925; --fg: #E3E5F1; --muted: #9DA2BE; --line: #2C2F44;
+  --accent: #A3ADF5; --accent-soft: #1E2240; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12141E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: linha do tempo das chamadas (Gantt), indicadores e a prévia da página do produto. */
+.gantt { display: flex; flex-direction: column; gap: 6px; font: 0.76rem var(--font-mono); }
+.g-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 8px; align-items: center; }
+.g-name { color: var(--muted); white-space: nowrap; }
+.g-track { position: relative; height: 22px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+.g-bar { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; background: var(--accent); }
+.g-bar.falhou { background: var(--bad); }
+.g-bar.presa { background: repeating-linear-gradient(135deg, var(--warn) 0 6px, var(--warn-soft) 6px 10px); }
+.g-bar.cancelada { background: var(--muted); }
+.g-bar.late { background: var(--bad-soft); outline: 1.5px dashed var(--bad); outline-offset: -1.5px; }
+.g-bar.late.presa { background: repeating-linear-gradient(135deg, var(--bad) 0 6px, var(--bad-soft) 6px 10px); outline: none; }
+.g-out { position: absolute; top: 2px; z-index: 1; font-size: 0.7rem; white-space: nowrap; color: var(--fg); background: var(--code-bg); padding: 0 3px; border-radius: 3px; }
+.g-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--fg); }
+.g-axis { position: relative; height: 16px; color: var(--muted); font-size: 0.68rem; }
+.g-axis span { position: absolute; transform: translateX(-50%); }
+.g-axis span:first-child { transform: none; }
+.g-axis span:last-child { transform: translateX(-100%); }
+.g-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 0.72rem; }
+.g-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--accent); }
+.g-legend i.falhou { background: var(--bad); } .g-legend i.cancelada { background: var(--muted); }
+.g-legend i.presa { background: repeating-linear-gradient(135deg, var(--warn) 0 4px, var(--warn-soft) 4px 7px); }
+.g-legend i.late { background: var(--bad-soft); outline: 1.5px dashed var(--bad); outline-offset: -1.5px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.product { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.product .pname { font-weight: 600; }
+.product .price { font: 600 1.15rem var(--font-mono); }
+.product .muted { color: var(--muted); }
+.product .degr { color: var(--warn); }
+.product.err { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.product.none { color: var(--muted); border-style: dashed; }
+.opt { font-size: 0.85rem; display: inline-flex; gap: 6px; align-items: center; }
+.opt input { accent-color: var(--accent); }
+.opt[aria-disabled="true"] { opacity: 0.45; }
+svg .t-mono { font-variant-ligatures: none; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="45-completable-future.html" aria-current="page">45 CompletableFuture</a>
+    <a href="46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">45 · Concorrência · Java</span>
+  <h1>Future e CompletableFuture</h1>
+  <p class="lede">Um <code>Future</code> é um valor que ainda não chegou. O <code>CompletableFuture</code> deixa compor esses valores: juntar, transformar,
+    pôr prazo, trocar falha por reserva. O exemplo é a página do notebook NB-1400, que consulta preço, estoque, avaliações e frete em quatro serviços
+    independentes, e o que acontece com ela quando um deles cai ou trava. No fim, o mesmo código bloqueante e simples de antes volta a valer, em threads virtuais
+    e dentro de um escopo que não deixa nenhuma chamada para trás.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte a página do produto com um serviço quebrado</h2>
+  <p class="hint">Roteiro: em "em sequência", veja os 550 ms. Em "Future.get()", trave o frete e depois derrube as avaliações. No CompletableFuture, desligue
+    "falha rápida" com o estoque fora do ar e compare o instante do erro; ligue de novo e conte as chamadas órfãs. No moderno, repita os quatro defeitos.
+    Os tempos são os da demo Java, que roda num relógio simulado: mesmos números em toda execução.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Desenho</span>
+        <div class="seg" role="group" aria-label="Desenho">
+          <button type="button" data-design="seq" aria-pressed="false">antes: em sequência</button>
+          <button type="button" data-design="fut" aria-pressed="true">antes: Future.get()</button>
+          <button type="button" data-design="cf" aria-pressed="false">CompletableFuture</button>
+          <button type="button" data-design="modern" aria-pressed="false">moderno: escopo + virtual threads</button>
+        </div>
+      </div>
+      <label class="opt" id="ff-wrap"><input type="checkbox" id="ff" checked> falha rápida (whenComplete)</label>
+    </div>
+    <div>
+      <span class="group-label">Defeito do dia</span>
+      <div class="seg" role="group" aria-label="Defeito">
+        <button type="button" data-trouble="NONE" aria-pressed="true">tudo no ar</button>
+        <button type="button" data-trouble="REVIEWS_DOWN" aria-pressed="false">avaliações fora do ar</button>
+        <button type="button" data-trouble="FREIGHT_HANGS" aria-pressed="false">frete travado</button>
+        <button type="button" data-trouble="STOCK_DOWN" aria-pressed="false">estoque fora do ar</button>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Chamadas no tempo <span id="g-title">0 a 600 ms</span></h3>
+        <div class="gantt" id="gantt" aria-live="polite"></div>
+        <div class="g-legend">
+          <span><i></i>ok</span><span><i class="falhou"></i>falhou</span><span><i class="presa"></i>presa</span>
+          <span><i class="cancelada"></i>cancelada</span><span><i class="late"></i>rodando depois da resposta</span><span>│ instante da resposta</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>A página <span id="p-sku">NB-1400</span></h3>
+        <div class="product" id="product"></div>
+        <div class="kpis">
+          <div class="kpi" id="k-ans"><span>resposta em</span><b id="ans">—</b></div>
+          <div class="kpi" id="k-res"><span>resultado</span><b id="res">—</b></div>
+          <div class="kpi" id="k-orph"><span>chamadas órfãs</span><b id="orph">—</b></div>
+          <div class="kpi" id="k-waste"><span>trabalho depois da resposta</span><b id="waste">—</b></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: em fila, depois em paralelo sem prazo e sem plano para falhas</h2>
+  <p>A primeira versão chama os quatro serviços um depois do outro: 120 + 80 + 150 + 200 = 550 ms, sem nenhuma chamada precisar da anterior.
+    A segunda manda as quatro para um pool e lê os <code>Future</code> na ordem da página. Fica em 200 ms, o tempo da mais lenta, e cria três problemas novos.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">futures/before/FutureProductPage.java</span>
+<pre>Future&lt;Price&gt; price = pool.submit(() -&gt; catalog.price(sku));
+Future&lt;Integer&gt; stock = pool.submit(() -&gt; catalog.stock(sku));
+Future&lt;Reviews&gt; reviews = pool.submit(() -&gt; catalog.reviews(sku));
+Future&lt;Freight&gt; freight = pool.submit(() -&gt; catalog.freight(sku));
+
+Price p = price.get();      <span class="c">// espera, na ordem</span>
+int s = stock.get();
+<span class="bad">Reviews r = reviews.get();  // falhou? ExecutionException: 500</span>
+<span class="bad">Freight f = freight.get();  // sem prazo: travou, a página trava</span>
+<span class="k">return new</span> ProductView(p, s, f, r);</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">a saída da FuturesDemo (cenários 1 e 2)</span>
+<pre>Future.get() com o frete travado
+  sem resposta em 2000 ms · a página ficou esperando
+<span class="bad">💥 o balanceador desistiu; o frete nem é essencial</span>
+
+Future.get() com as avaliações fora do ar
+  resposta em 120 ms · erro 500 (avaliações: 503)
+  chamadas órfãs: frete (até 200 ms)
+<span class="bad">💥 um enfeite derrubou a página inteira</span>
+
+Future.get() com o estoque fora do ar
+  resposta em 120 ms · erro 500 (estoque: 503)
+  chamadas órfãs: avaliações (até 150 ms), frete (até 200 ms)
+<span class="bad">💥 falhou aos 30 ms, descoberto aos 120</span>
+
+Fire-and-forget com a fila de eventos cheia
+<span class="bad">💥 20 visualizações, 20 falhas, 0 linhas no log</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>get() sem prazo</h3><p>Um serviço que não responde (conexão aberta, nenhum byte) prende a thread da página até alguém desistir: o balanceador, o navegador ou o cliente.</p></div>
+    <div class="note bad"><h3>Tudo ou nada</h3><p>Avaliações e frete são opcionais para vender, mas uma <code>ExecutionException</code> de qualquer um vira 500. Não há onde dizer "sem isso, mostra outra coisa".</p></div>
+    <div class="note bad"><h3>Ordem fixa de leitura</h3><p><code>get()</code> na ordem da página só vê a falha do estoque (30 ms) depois de esperar o preço (120 ms). A falha mais rápida não encurta nada.</p></div>
+    <div class="note bad"><h3>Chamadas órfãs e erros engolidos</h3><p>Depois do 500, as outras chamadas seguem gastando pool e serviço para ninguém. E um <code>runAsync</code> cujo futuro ninguém lê guarda a exceção lá dentro, sem log.</p></div>
+  </div>
+  <p class="hint">Os tempos são simulados. Threads de verdade rodam as chamadas, mas o "relógio" (<code>SimClock</code>) só anda quando todas estão esperando e pula direto
+    para o próximo evento: 550 ms viram microssegundos, e os números saem iguais em toda execução.</p>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">A página como um grafo de futuros</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: quatro supplyAsync, um por serviço. Preço e estoque são obrigatórios e vão direto para o allOf. Avaliações e frete são opcionais e passam por completeOnTimeout de 300 ms e exceptionally, que devolvem null. O allOf espera os quatro e o thenApply monta o ProductView, que completa a page. Uma ligação tracejada sai dos obrigatórios para a page: se um falhar, whenComplete chama page.completeExceptionally e a página não espera os outros. Abaixo da page, um aviso: cancel(true) não interrompe as chamadas.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="470" y="30" text-anchor="middle" class="t-bad">obrigatória falhou → page.completeExceptionally(e): falha rápida, sem esperar as outras</text>
+        <path d="M125 70 V42 H890 V295 H884" class="edge-dash" marker-end="url(#arr)"/>
+        <path d="M20 178 H10 V42 H125" class="edge-dash"/>
+
+        <rect x="20" y="70" width="210" height="56" rx="8" class="box"/>
+        <text x="34" y="93" class="t-mono">supplyAsync(price, pool)</text>
+        <text x="34" y="112" class="t-small">obrigatória · 120 ms</text>
+        <rect x="20" y="150" width="210" height="56" rx="8" class="box"/>
+        <text x="34" y="173" class="t-mono">supplyAsync(stock, pool)</text>
+        <text x="34" y="192" class="t-small">obrigatória · 80 ms</text>
+        <rect x="20" y="230" width="210" height="56" rx="8" class="box-soft"/>
+        <text x="34" y="253" class="t-mono">supplyAsync(reviews, pool)</text>
+        <text x="34" y="272" class="t-small">opcional · 150 ms</text>
+        <rect x="20" y="310" width="210" height="56" rx="8" class="box-soft"/>
+        <text x="34" y="333" class="t-mono">supplyAsync(freight, pool)</text>
+        <text x="34" y="352" class="t-small">opcional · 200 ms</text>
+
+        <rect x="280" y="230" width="240" height="56" rx="8" class="box-soft"/>
+        <text x="294" y="253" class="t-mono">completeOnTimeout(null, 300)</text>
+        <text x="294" y="272" class="t-mono">.exceptionally(e -&gt; null)</text>
+        <rect x="280" y="310" width="240" height="56" rx="8" class="box-soft"/>
+        <text x="294" y="333" class="t-mono">completeOnTimeout(null, 300)</text>
+        <text x="294" y="352" class="t-mono">.exceptionally(e -&gt; null)</text>
+
+        <path d="M230 98 H568" class="edge" marker-end="url(#arr)"/>
+        <path d="M230 178 H568" class="edge" marker-end="url(#arr)"/>
+        <path d="M230 258 H278" class="edge" marker-end="url(#arr)"/>
+        <path d="M230 338 H278" class="edge" marker-end="url(#arr)"/>
+        <path d="M520 258 H568" class="edge" marker-end="url(#arr)"/>
+        <path d="M520 338 H568" class="edge" marker-end="url(#arr)"/>
+        <text x="400" y="90" text-anchor="middle" class="t-small">Price</text>
+        <text x="400" y="170" text-anchor="middle" class="t-small">Integer</text>
+        <text x="400" y="222" text-anchor="middle" class="t-small">prazo e reserva: degrada em vez de derrubar</text>
+
+        <rect x="570" y="70" width="110" height="296" rx="8" class="box"/>
+        <text x="625" y="208" text-anchor="middle" class="t-title">allOf</text>
+        <text x="625" y="228" text-anchor="middle" class="t-small">espera as 4</text>
+
+        <rect x="720" y="150" width="160" height="56" rx="8" class="box"/>
+        <text x="800" y="173" text-anchor="middle" class="t-mono">thenApply</text>
+        <text x="800" y="192" text-anchor="middle" class="t-small">monta o ProductView</text>
+        <path d="M680 178 H718" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="720" y="260" width="160" height="70" rx="8" class="box-accent"/>
+        <text x="800" y="283" text-anchor="middle" class="t-title">page</text>
+        <text x="800" y="302" text-anchor="middle" class="t-mono">CF&lt;ProductView&gt;</text>
+        <text x="800" y="319" text-anchor="middle" class="t-small">o que a página devolve</text>
+        <path d="M800 206 V258" class="edge" marker-end="url(#arr)"/>
+        <text x="808" y="238" class="t-small">complete</text>
+        <text x="800" y="352" text-anchor="middle" class="t-bad">cancel(true) não</text>
+        <text x="800" y="368" text-anchor="middle" class="t-bad">interrompe ninguém</text>
+      </svg>
+    </div>
+    <figcaption>Cada chamada é um <code>CompletableFuture</code> rodando num executor que a página escolhe (nunca o <code>commonPool</code> para I/O). As opcionais ganham prazo
+      e reserva antes de entrar no <code>allOf</code>. O detalhe que pega: <code>allOf</code> e <code>thenCombine</code> só completam quando todas as fontes terminam,
+      mesmo que uma já tenha falhado. Para responder o erro na hora, a falha das obrigatórias completa a <code>page</code> por fora.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Estoque fora do ar, no escopo: a falha interrompe as irmãs</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência do desenho moderno com o estoque fora do ar. A página abre um PageScope e faz fork das quatro chamadas, uma virtual thread cada. A página espera required(preço). Aos 30 ms o estoque falha com 503; o fork obrigatório guarda a falha e chama cancelAll, que interrompe preço, avaliações e frete. O get do preço é cancelado e o escopo devolve PageFailed com a causa original. A página fecha o escopo, que espera todas terminarem. Resposta em 30 ms, erro 500, nenhuma chamada órfã.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="120" height="40" rx="6" class="box-accent"/><text x="80" y="41" text-anchor="middle" class="t-title">página</text>
+        <rect x="170" y="16" width="120" height="40" rx="6" class="box"/><text x="230" y="41" text-anchor="middle" class="t-title">PageScope</text>
+        <rect x="320" y="16" width="120" height="40" rx="6" class="box-soft"/><text x="380" y="41" text-anchor="middle" class="t-mono">preço · vt</text>
+        <rect x="460" y="16" width="120" height="40" rx="6" class="box-soft"/><text x="520" y="41" text-anchor="middle" class="t-mono">estoque · vt</text>
+        <rect x="600" y="16" width="120" height="40" rx="6" class="box-soft"/><text x="660" y="41" text-anchor="middle" class="t-mono">avaliações · vt</text>
+        <rect x="740" y="16" width="120" height="40" rx="6" class="box-soft"/><text x="800" y="41" text-anchor="middle" class="t-mono">frete · vt</text>
+        <path d="M80 56 V350" class="life"/><path d="M230 56 V350" class="life"/><path d="M380 56 V350" class="life"/>
+        <path d="M520 56 V350" class="life"/><path d="M660 56 V350" class="life"/><path d="M800 56 V350" class="life"/>
+
+        <rect x="374" y="110" width="12" height="145" class="act"/>
+        <rect x="514" y="110" width="12" height="80" class="act"/>
+        <rect x="514" y="190" width="12" height="10" class="box-bad"/>
+        <rect x="654" y="110" width="12" height="145" class="act"/>
+        <rect x="794" y="110" width="12" height="145" class="act"/>
+
+        <path d="M80 82 H228" class="edge" marker-end="url(#a2)"/>
+        <text x="88" y="76" class="t-mono">new PageScope(…)</text>
+        <path d="M230 110 H372" class="edge" marker-end="url(#a2)"/>
+        <path d="M386 110 H512" class="edge-faint"/><path d="M526 110 H652" class="edge-faint"/><path d="M666 110 H792" class="edge-faint" marker-end="url(#a2)"/>
+        <text x="238" y="104" class="t-mono">fork × 4</text>
+        <text x="392" y="104" class="t-small">uma virtual thread por chamada</text>
+
+        <path d="M80 150 H228" class="edge" marker-end="url(#a2)"/>
+        <text x="88" y="144" class="t-mono">required(preço)</text>
+        <text x="88" y="168" class="t-small">get(): bloqueia, barato</text>
+
+        <text x="534" y="198" class="t-bad">30 ms: 503</text>
+        <path d="M514 225 H232" class="edge" marker-end="url(#a2)"/>
+        <text x="394" y="219" class="t-mono">cancelAll()</text>
+
+        <path d="M230 255 H372" class="edge-dash" marker-end="url(#a2)"/>
+        <path d="M386 255 H652" class="edge-dash" marker-end="url(#a2)"/>
+        <path d="M666 255 H792" class="edge-dash" marker-end="url(#a2)"/>
+        <text x="238" y="249" class="t-mono">cancel(true)</text>
+        <text x="392" y="272" class="t-small">interrompidas aos 30 ms</text>
+
+        <path d="M230 290 H82" class="edge-dash" marker-end="url(#a2)"/>
+        <text x="88" y="284" class="t-mono">PageFailed(503)</text>
+        <path d="M80 325 H228" class="edge" marker-end="url(#a2)"/>
+        <text x="88" y="319" class="t-mono">close()</text>
+        <text x="238" y="329" class="t-small">cancela o que sobrou e espera todas</text>
+
+        <text x="20" y="384" class="t-ok">resposta em 30 ms, erro 500 com a causa original, e nenhuma chamada sobrou rodando</text>
+      </svg>
+    </div>
+    <figcaption>O escopo é dono das subtarefas. Uma obrigatória que falha interrompe as irmãs; uma opcional que estoura o prazo é cancelada; e o <code>close()</code> do
+      try-with-resources espera todas terminarem. Interromper funciona porque cada chamada roda num <code>Future</code> do executor, que tem a thread na mão:
+      <code>Future.cancel(true)</code> a interrompe, ao contrário do <code>CompletableFuture</code>, que só se marca como cancelado.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">CompletableFuture com executor, prazo, reserva e falha rápida</h2>
+  <p>Preço e estoque são obrigatórios: sem eles não há página. Frete e avaliações têm 300 ms e um valor de reserva, e a falha deles vira "frete a calcular"
+    ou "avaliações indisponíveis". A página falha assim que uma obrigatória falha, sem esperar as outras.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">futures/after/AsyncProductPage.java</span>
+<pre><span class="k">var</span> price = supplyAsync(() -&gt; catalog.price(sku), pool);
+<span class="k">var</span> stock = supplyAsync(() -&gt; catalog.stock(sku), pool);
+<span class="k">var</span> reviews = optional(supplyAsync(() -&gt; catalog.reviews(sku), pool));
+<span class="k">var</span> freight = optional(supplyAsync(() -&gt; catalog.freight(sku), pool));
+
+<span class="k">var</span> page = <span class="k">new</span> CompletableFuture&lt;ProductView&gt;();
+allOf(price, stock, reviews, freight)
+    .thenApply(v -&gt; <span class="k">new</span> ProductView(price.join(), stock.join(),
+                                    freight.join(), reviews.join()))
+    .thenAccept(page::complete);
+<span class="hl">for (var mandatory : List.of(price, stock))           </span>
+<span class="hl">    mandatory.whenComplete((v, e) -&gt; {                 </span>
+<span class="hl">        if (e != null) page.completeExceptionally(e); </span>
+<span class="hl">    });                                                </span>
+<span class="k">return</span> page;
+
+<span class="c">// opcional: prazo e reserva (null → "a calcular")</span>
+<span class="k">return</span> call.completeOnTimeout(<span class="k">null</span>, 300, MILLISECONDS)
+           .exceptionally(e -&gt; <span class="k">null</span>);</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">futures/after/ViewTracking.java</span>
+<pre><span class="c">// fire-and-forget continua, mas alguém olha o futuro</span>
+<span class="k">return</span> runAsync(() -&gt; analytics.trackView(sku), pool)
+    .whenComplete((v, e) -&gt; {
+        <span class="k">if</span> (e != <span class="k">null</span>)
+            analytics.logError("trackView(" + sku + ") falhou: "
+                + e.getCause().getMessage());
+    });</pre>
+      <span class="file-tag">a saída da FuturesDemo (cenário 3)</span>
+<pre>Só allOf: estoque fora do ar
+  resposta em 200 ms · erro 500 (estoque: 503)
+<span class="bad">💥 falhou aos 30 ms, respondeu aos 200</span>
+
+Falha rápida: estoque fora do ar
+  resposta em 30 ms · erro 500 (estoque: 503)
+  chamadas órfãs: preço, avaliações, frete
+<span class="bad">💥 170 ms de trabalho depois da resposta</span>
+
+Avaliações fora do ar
+  resposta em 200 ms · degradada
+Frete travado
+  resposta em 300 ms · degradada
+  chamadas órfãs: frete (presa)
+<span class="bad">💥 a thread do pool fica presa para sempre</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note ok"><h3>Paralelo e com prazo</h3><p>200 ms com tudo no ar, 300 ms no pior caso de frete travado, e a página sempre responde. Avaliações fora do ar não derrubam mais a venda.</p></div>
+    <div class="note ok"><h3>Erro na hora</h3><p>Estoque fora do ar responde em 30 ms, não em 120 (ordem do <code>get</code>) nem em 200 (<code>allOf</code> esperando todas).</p></div>
+    <div class="note warn"><h3>cancel(true) é decorativo</h3><p>Num <code>CompletableFuture</code>, <code>cancel</code> só o completa com <code>CancellationException</code>. A thread que calcula não é avisada: as chamadas seguem até o fim, e a travada nunca termina.</p></div>
+    <div class="note warn"><h3>Prazo não é cancelamento</h3><p><code>completeOnTimeout</code> e <code>orTimeout</code> completam o futuro; a chamada por baixo continua. Quem libera de verdade é o timeout do cliente HTTP ou a interrupção.</p></div>
+  </div>
+  <p class="hint">Na demo, o prazo vem de <code>clock.completeOnTimeout(call, null, 300)</code> porque o <code>completeOnTimeout</code> do JDK usa o relógio real; em produção é a linha comentada acima.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Threads virtuais e um escopo: código bloqueante de novo, sem órfãs</h2>
+  <p>O <code>CompletableFuture</code> existe, em boa parte, porque bloquear uma thread de plataforma era caro. Com threads virtuais (Java 21), bloquear custa quase nada:
+    dá para escrever a página como no "antes", com <code>get()</code> direto, e pôr as subtarefas dentro de um escopo que é dono delas. O
+    <code>StructuredTaskScope</code> faz exatamente isso, mas no Java 21 ainda é preview (JEP 453); a demo usa um <code>PageScope</code> escrito à mão, sem preview.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">futures/modern/ProductPages.java</span>
+<pre><span class="k">try</span> (<span class="k">var</span> scope = <span class="k">new</span> PageScope(newVirtualThreadPerTaskExecutor(),
+                                 clock, 300)) {
+    <span class="k">var</span> price = scope.forkRequired(() -&gt; catalog.price(sku));
+    <span class="k">var</span> stock = scope.forkRequired(() -&gt; catalog.stock(sku));
+    <span class="k">var</span> reviews = scope.fork(() -&gt; catalog.reviews(sku));
+    <span class="k">var</span> freight = scope.fork(() -&gt; catalog.freight(sku));
+
+    <span class="k">return new</span> ProductPage(scope.required(price),   <span class="c">// PageFailed</span>
+                           scope.required(stock),
+                           scope.optional(freight), <span class="c">// Part&lt;Freight&gt;</span>
+                           scope.optional(reviews));
+}   <span class="c">// close(): cancela o que sobrou e espera</span>
+
+<span class="k">sealed interface</span> Part&lt;T&gt; {
+    <span class="k">record</span> Available&lt;T&gt;(T value) <span class="k">implements</span> Part&lt;T&gt; {}
+    <span class="k">record</span> Degraded&lt;T&gt;(String reason) <span class="k">implements</span> Part&lt;T&gt; {}
+}
+String frete = <span class="k">switch</span> (page.freight()) {
+    <span class="k">case</span> Available&lt;Freight&gt;(<span class="k">var</span> f) -&gt; "frete " + brl(f.cents());
+    <span class="k">case</span> Degraded&lt;Freight&gt;(<span class="k">var</span> why) -&gt; "frete a calcular";
+};</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">futures/modern/PageScope.java (trechos)</span>
+<pre><span class="c">// obrigatória: a primeira falha interrompe as irmãs</span>
+executor.submit(() -&gt; {
+    <span class="k">try</span> { <span class="k">return</span> task.call(); }
+    <span class="k">catch</span> (Exception e) {
+        <span class="k">if</span> (failure == <span class="k">null</span>) { failure = e; cancelAll(); }
+        <span class="k">throw</span> e;
+    }
+});
+
+<span class="c">// opcional: prazo; estourou, interrompe e degrada</span>
+<span class="k">try</span> { <span class="k">return new</span> Available&lt;&gt;(f.get(left, MILLISECONDS)); }
+<span class="k">catch</span> (TimeoutException e) {
+    f.cancel(<span class="k">true</span>);
+    <span class="k">return new</span> Degraded&lt;&gt;("sem resposta em 300 ms");
+}</pre>
+      <span class="file-tag">com --enable-preview (JEP 453), o mesmo escopo pronto</span>
+<pre><span class="k">try</span> (<span class="k">var</span> scope = <span class="k">new</span> StructuredTaskScope.ShutdownOnFailure()) {
+    Subtask&lt;Price&gt; price = scope.fork(() -&gt; catalog.price(sku));
+    Subtask&lt;Integer&gt; stock = scope.fork(() -&gt; catalog.stock(sku));
+    scope.join().throwIfFailed();      <span class="c">// falhou uma, cancela a outra</span>
+    <span class="k">return</span> ... price.get(), stock.get() ...;
+}   <span class="c">// as opcionais: outro escopo com joinUntil(prazo)</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>Estilo</th><th>Prazo</th><th>Falha rápida</th><th>Interrompe as irmãs</th><th>Custo de bloquear</th></tr></thead>
+      <tbody>
+        <tr><td><code>Future.get()</code></td><td>bloqueante, na ordem</td><td><code>get(timeout)</code>, por chamada</td><td>não</td><td>só se você chamar <code>cancel(true)</code> em cada uma</td><td>uma thread de plataforma por espera</td></tr>
+        <tr><td><code>CompletableFuture</code></td><td>callbacks encadeados</td><td><code>orTimeout</code>, <code>completeOnTimeout</code></td><td>à mão (<code>whenComplete</code>)</td><td>não: <code>cancel(true)</code> não interrompe</td><td>nenhum, se ninguém bloquear</td></tr>
+        <tr class="us"><td>Virtual threads + escopo</td><td>bloqueante, linear</td><td><code>get(timeout)</code> com prazo comum</td><td>sim</td><td>sim, via <code>Future.cancel(true)</code></td><td>quase nenhum</td></tr>
+        <tr><td><code>StructuredTaskScope</code></td><td>bloqueante, linear</td><td><code>joinUntil</code></td><td>sim (<code>ShutdownOnFailure</code>)</td><td>sim, e aparece no thread dump como árvore</td><td>quase nenhum; preview no 21</td></tr>
+        <tr><td>Reactor <code>Mono.zip</code></td><td>operadores reativos</td><td><code>timeout</code></td><td>sim</td><td>sim (cancela a assinatura)</td><td>nenhum; outra forma de pensar e depurar</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que costuma dar errado</h2>
+  <div class="notes">
+    <div class="note warn"><h3>O commonPool por padrão</h3><p><code>supplyAsync(fn)</code> sem executor usa o <code>ForkJoinPool.commonPool()</code>, dimensionado para CPU e compartilhado com parallel streams. Chamadas HTTP lá dentro travam o resto da aplicação. Passe sempre o executor.</p></div>
+    <div class="note warn"><h3>Em que thread roda o thenApply</h3><p>Na que completou o futuro, ou na que encadeou, se ele já estava pronto. Um <code>thenApply</code> pesado rouba a thread do cliente HTTP. As variantes <code>*Async(fn, executor)</code> deixam isso explícito.</p></div>
+    <div class="note warn"><h3>Pilha e contexto perdidos</h3><p>A exceção chega embrulhada em <code>CompletionException</code>, com uma pilha que não mostra quem pediu. MDC, transação e <code>ThreadLocal</code> não atravessam os callbacks sozinhos.</p></div>
+    <div class="note warn"><h3>Reserva que esconde incêndio</h3><p><code>exceptionally(e -&gt; null)</code> sem log nem métrica faz o frete ficar "a calcular" por uma semana sem ninguém saber. Degradar é uma decisão de produto, e precisa de alarme.</p></div>
+    <div class="note warn"><h3>Prazo é só a primeira peça</h3><p>Prazo diz quando parar de esperar; retry, circuit breaker e controle de vazão dizem o que fazer depois. Esses ficam no caderno de system design.</p></div>
+    <div class="note ok"><h3>Quando não precisa</h3><p>Uma chamada só, ou chamadas que dependem uma da outra: código sequencial basta. Cálculo puro em CPU: parallel streams ou <code>ForkJoinPool</code>. Em Java 21 com I/O bloqueante, threads virtuais antes de cadeias de callbacks.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Os exemplos do caderno que se parecem com um futuro</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Exemplo</th><th>Relação</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td>Um <code>CompletableFuture</code> é um Result assíncrono: <code>thenApply</code> é o <code>map</code>, <code>thenCompose</code> o <code>flatMap</code>, <code>exceptionally</code> o <code>recover</code>. O <code>Part</code> do moderno é um Result com o lado ruim nomeado.</td></tr>
+        <tr><td><a href="../idioms/39-null-object.html">Null Object (39)</a></td><td>O valor de reserva do <code>completeOnTimeout</code> é um Null Object: "frete a calcular" no lugar do frete. Aqui é <code>null</code> por brevidade; o <code>Degraded</code> faz o papel sem <code>null</code>.</td></tr>
+        <tr><td><a href="../structural/12-proxy.html">Proxy (12)</a></td><td>O <code>Future</code> é um proxy de um valor que ainda não existe: quem o recebe segue em frente e só para quando pede o valor.</td></tr>
+        <tr><td><a href="../structural/14-facade.html">Facade (14)</a></td><td><code>show(sku)</code> esconde quatro serviços, prazos e reservas atrás de uma chamada. O chamador não sabe que houve paralelismo.</td></tr>
+        <tr><td><a href="../behavioral/20-iterator.html">Iterator (20)</a></td><td>O Iterator puxa vários valores, um por vez, quando você quer. O futuro entrega um valor só, quando ele fica pronto. Vários valores que chegam com o tempo são um <code>Flux</code> ou uma fila.</td></tr>
+        <tr><td><a href="44-producer-consumer.html">Producer-Consumer (44)</a></td><td>Todo executor é uma fila com consumidores. <code>submit</code> produz tarefas; o tamanho do pool é o limite de quantas rodam ao mesmo tempo.</td></tr>
+        <tr><td><a href="46-immutability.html">Imutabilidade (46)</a></td><td>As tarefas devolvem valores imutáveis (records) em vez de escrever num estado compartilhado: a composição junta os valores sem lock.</td></tr>
+        <tr><td><a href="../idioms/47-execute-around.html">Execute Around (47)</a></td><td>O <code>PageScope</code> com try-with-resources é um Execute Around: o seu bloco roda entre a abertura e um <code>close()</code> que cancela e espera, aconteça o que acontecer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">No JDK e no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>HttpClient.sendAsync</code></td><td>Devolve <code>CompletableFuture&lt;HttpResponse&lt;T&gt;&gt;</code>. Com <code>HttpRequest.timeout</code>, o prazo cancela a requisição de verdade.</td></tr>
+        <tr><td>JDK</td><td><code>ExecutorService.invokeAll</code>, <code>invokeAny</code></td><td>Espera todas com um prazo comum (e cancela as atrasadas), ou fica com a primeira que der certo.</td></tr>
+        <tr><td>Spring</td><td><code>@Async</code> devolvendo <code>CompletableFuture</code></td><td>O método roda no executor do Spring; controllers MVC também aceitam <code>CompletableFuture</code> como retorno.</td></tr>
+        <tr><td>Reactor</td><td>WebFlux, <code>Mono.zip</code></td><td>O mesmo grafo da página com <code>timeout</code> e <code>onErrorResume</code>; cancelar a assinatura cancela as chamadas que faltam.</td></tr>
+        <tr><td>Resilience4j</td><td><code>TimeLimiter</code></td><td>Põe prazo num <code>CompletionStage</code>, com <code>cancelRunningFuture</code> para tentar interromper a tarefa.</td></tr>
+        <tr><td>JDK 21+</td><td><code>StructuredTaskScope</code>, threads virtuais</td><td>O escopo dono das subtarefas, ainda em preview no 21; as threads virtuais já são finais (JEP 444).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre <code>Future</code> e <code>CompletableFuture</code>?</summary><p><code>Future</code> só oferece <code>get</code>, <code>isDone</code> e <code>cancel</code>: para usar o valor, alguém bloqueia. <code>CompletableFuture</code> pode ser completado por qualquer um e aceita callbacks (<code>thenApply</code>, <code>thenCombine</code>, <code>exceptionally</code>), prazos e combinações como <code>allOf</code> e <code>anyOf</code>, sem bloquear ninguém.</p></details>
+    <details><summary><code>thenApply</code>, <code>thenCompose</code> e <code>thenCombine</code>: quando usar cada um?</summary><p><code>thenApply</code> transforma o valor com uma função comum (o <code>map</code>). <code>thenCompose</code> encadeia uma função que devolve outro futuro, sem virar futuro de futuro (o <code>flatMap</code>): buscar o frete depois de saber o CEP. <code>thenCombine</code> junta dois futuros independentes quando ambos terminam.</p></details>
+    <details><summary><code>cancel(true)</code> num <code>CompletableFuture</code> interrompe a tarefa?</summary><p>Não. O parâmetro é ignorado: o futuro passa a estar cancelado, quem espera recebe <code>CancellationException</code>, mas a thread que calcula não sabe de nada. Para interromper, é preciso ter o <code>Future</code> do executor (<code>submit</code>) ou um cancelamento cooperativo, como o timeout do próprio cliente HTTP.</p></details>
+    <details><summary>Qual a diferença entre <code>exceptionally</code>, <code>handle</code> e <code>whenComplete</code>?</summary><p><code>exceptionally</code> só roda na falha e troca a exceção por um valor. <code>handle</code> roda sempre e devolve um novo valor a partir de valor ou erro. <code>whenComplete</code> roda sempre, só observa (log, métrica) e repassa o resultado original, inclusive a falha.</p></details>
+    <details><summary>Por que <code>allOf</code> não falha quando a primeira parte falha?</summary><p>Porque ele completa quando todas as fontes completam; só então olha se alguma falhou. Com o estoque fora aos 30 ms e o frete levando 200, o erro aparece aos 200. Para falhar rápido, registre um <code>whenComplete</code> em cada parte obrigatória que complete a página com a exceção, ou use um escopo com <code>ShutdownOnFailure</code>.</p></details>
+    <details><summary>Com virtual threads, ainda preciso de <code>CompletableFuture</code>?</summary><p>Menos. Para I/O, código bloqueante em threads virtuais tem o mesmo custo e é muito mais simples de ler e depurar; o que falta é a estrutura (prazo comum, falha rápida, ninguém sobrevivendo ao bloco), que é o papel do <code>StructuredTaskScope</code>. <code>CompletableFuture</code> continua útil para APIs que já devolvem futuros, pipelines de callbacks e integração com bibliotecas assíncronas.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=completable-future</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: a página em sequência (550 ms) e com <code>Future.get()</code> (200 ms); com o frete travado, <code>get()</code> sem prazo não responde nunca.</li>
+    <li><b>Cenário 2</b>: avaliações fora do ar viram um 500 com o frete órfão; o estoque fora só é descoberto aos 120 ms; e 20 visualizações em fire-and-forget falham sem nenhuma linha de log.</li>
+    <li><b>Cenário 3</b>: <code>CompletableFuture</code> com prazo e reserva; o erro que só sai aos 200 ms com <code>allOf</code>, a falha rápida aos 30 ms com três órfãs apesar do <code>cancel(true)</code>, a página degradada e o fire-and-forget com log.</li>
+    <li><b>Cenário 4</b>: threads virtuais e o <code>PageScope</code> nos quatro defeitos, sem nenhuma órfã, e a tabela final abaixo.</li>
+  </ul>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>tudo no ar</th><th>avaliações fora</th><th>frete travado</th><th>estoque fora</th></tr></thead>
+      <tbody>
+        <tr><td>antes: em sequência</td><td>550 completa</td><td>240 erro</td><td>travou</td><td>150 erro</td></tr>
+        <tr><td>antes: Future.get()</td><td>200 completa</td><td>120 erro · 1 órfã</td><td>travou</td><td>120 erro · 2 órfãs</td></tr>
+        <tr><td>depois: CompletableFuture</td><td>200 completa</td><td>200 degradada</td><td>300 degradada · 1 órfã</td><td>30 erro · 3 órfãs</td></tr>
+        <tr class="us"><td>moderno: escopo + virtuais</td><td>200 completa</td><td>200 degradada</td><td>300 degradada</td><td>30 erro</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Código em <code>src/main/java/designpatterns/concurrency/futures</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.
+    O relógio simulado está em <code>SimClock.java</code> e o executor que o respeita em <code>SimPool.java</code>; tempos em ms simulados.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  // Mesmo modelo da FuturesDemo: mesmas latências, mesmo prazo, mesmos números.
+  const $ = (id) => document.getElementById(id);
+  const OPT_TIMEOUT = 300, WATCHDOG = 2000, SCALE = 600;
+  const SVC = [
+    { k: 'price', n: 'preço', ms: 120, req: true },
+    { k: 'stock', n: 'estoque', ms: 80, req: true },
+    { k: 'reviews', n: 'avaliações', ms: 150, req: false },
+    { k: 'freight', n: 'frete', ms: 200, req: false }
+  ];
+
+  const spec = (s, trouble) => {
+    if (s.k === 'reviews' && trouble === 'REVIEWS_DOWN') return { ms: 40, fails: true };
+    if (s.k === 'stock' && trouble === 'STOCK_DOWN') return { ms: 30, fails: true };
+    if (s.k === 'freight' && trouble === 'FREIGHT_HANGS') return { ms: Infinity, hangs: true };
+    return { ms: s.ms };
+  };
+  const outcomeOf = (sp) => sp.hangs ? 'presa' : sp.fails ? 'falhou' : 'ok';
+
+  function sequential(trouble) {
+    const calls = []; let t = 0;
+    for (const s of SVC) {
+      const sp = spec(s, trouble);
+      const c = { s, start: t, end: t + sp.ms, out: outcomeOf(sp) };
+      calls.push(c);
+      if (sp.hangs) return { calls, answer: null };
+      t = c.end;
+      if (sp.fails) return { calls, answer: t, error: s };
+    }
+    return { calls, answer: t };
+  }
+
+  function parallel(trouble) {
+    return SVC.map((s) => { const sp = spec(s, trouble); return { s, sp, start: 0, end: sp.ms, out: outcomeOf(sp) }; });
+  }
+
+  function futures(trouble) {
+    const calls = parallel(trouble); let t = 0;
+    for (const c of calls) {
+      if (c.sp.hangs) return { calls, answer: null };
+      t = Math.max(t, c.end);
+      if (c.sp.fails) return { calls, answer: t, error: c.s };
+    }
+    return { calls, answer: t };
+  }
+
+  function composed(trouble, fastFail, scoped) {
+    const calls = parallel(trouble);
+    const ready = calls.map((c) => c.s.req ? c.end : Math.min(c.end, OPT_TIMEOUT));
+    const failed = calls.find((c) => c.s.req && c.sp.fails);
+    let answer, error = null;
+    if (failed) {
+      answer = fastFail ? failed.end : Math.max(...ready);
+      error = failed.s;
+    } else {
+      answer = Math.max(...ready);
+    }
+    const degraded = error ? [] : calls.filter((c) => !c.s.req && (c.sp.fails || c.end > OPT_TIMEOUT)).map((c) => c.s.k);
+    if (scoped) {
+      for (const c of calls) if (c.end > answer) { c.end = answer; c.out = 'cancelada'; }
+    }
+    return { calls, answer, error, degraded };
+  }
+
+  function compute(design, trouble, fastFail) {
+    const r = design === 'seq' ? sequential(trouble)
+      : design === 'fut' ? futures(trouble)
+      : composed(trouble, design === 'modern' || fastFail, design === 'modern');
+    r.degraded = r.degraded || [];
+    if (r.answer === null) {
+      r.orphans = r.calls.filter((c) => c.end === Infinity);
+      r.wasted = null;
+    } else {
+      r.orphans = r.calls.filter((c) => c.end > r.answer);
+      r.wasted = r.orphans.length === 0 ? 0 : Math.max(...r.orphans.map((c) => c.end)) - r.answer;
+    }
+    r.result = r.answer === null ? 'sem resposta' : r.error ? 'erro 500' : r.degraded.length ? 'degradada' : 'completa';
+    return r;
+  }
+
+  const pct = (ms) => Math.min(100, ms / SCALE * 100) + '%';
+
+  function renderGantt(r) {
+    const g = $('gantt'); g.textContent = '';
+    for (const s of SVC) {
+      const row = document.createElement('div'); row.className = 'g-row';
+      const name = document.createElement('span'); name.className = 'g-name'; name.textContent = s.n;
+      const track = document.createElement('div'); track.className = 'g-track';
+      const c = r.calls.find((x) => x.s === s);
+      if (!c) {
+        const o = document.createElement('span'); o.className = 'g-out'; o.style.left = '6px'; o.textContent = 'não chamada';
+        o.style.color = 'var(--muted)'; track.append(o);
+      } else {
+        const cut = r.answer === null ? Infinity : r.answer;
+        const bar = (from, to, cls) => {
+          if (to <= from) return;
+          const b = document.createElement('div'); b.className = 'g-bar ' + cls;
+          b.style.left = pct(from); b.style.width = 'calc(' + pct(Math.min(to, SCALE)) + ' - ' + pct(from) + ')';
+          track.append(b);
+        };
+        const cls = c.out === 'ok' ? '' : c.out;
+        bar(c.start, Math.min(c.end, cut), cls);
+        if (c.end > cut) bar(cut, c.end, 'late' + (c.out === 'presa' ? ' presa' : ''));
+        const o = document.createElement('span'); o.className = 'g-out';
+        const endTxt = c.end === Infinity ? '∞' : (c.start > 0 ? c.start + '–' : '') + c.end + ' ms';
+        o.textContent = c.out + ' · ' + endTxt;
+        const endPos = Math.min(c.end, SCALE);
+        if (endPos > SCALE * 0.72) { o.style.right = '6px'; } else { o.style.left = 'calc(' + pct(endPos) + ' + 6px)'; }
+        track.append(o);
+      }
+      if (r.answer !== null) {
+        const l = document.createElement('div'); l.className = 'g-line'; l.style.left = pct(r.answer); track.append(l);
+      }
+      row.append(name, track); g.append(row);
+    }
+    const axisRow = document.createElement('div'); axisRow.className = 'g-row';
+    const ans = document.createElement('span'); ans.className = 'g-name';
+    ans.textContent = 'ms';
+    const axis = document.createElement('div'); axis.className = 'g-axis';
+    for (let t = 0; t <= SCALE; t += 100) {
+      const sp = document.createElement('span'); sp.style.left = pct(t); sp.textContent = t; axis.append(sp);
+    }
+    axisRow.append(ans, axis); g.append(axisRow);
+    $('g-title').textContent = r.answer === null
+      ? 'o balanceador desiste aos ' + WATCHDOG + ' ms' : 'resposta aos ' + r.answer + ' ms';
+  }
+
+  function renderProduct(r) {
+    const p = $('product'); p.textContent = ''; p.className = 'product';
+    const line = (txt, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; p.append(d); };
+    if (r.answer === null) {
+      p.classList.add('none');
+      line('carregando…'); line('a página não respondeu; aos ' + WATCHDOG + ' ms o balanceador devolve 504.');
+      return;
+    }
+    if (r.error) {
+      p.classList.add('err');
+      line('500 · não foi possível carregar o produto', 'pname');
+      line(r.error.n + ': 503 Service Unavailable');
+      return;
+    }
+    line('Notebook NB-1400', 'pname');
+    line('R$ 1.299,00', 'price');
+    line('7 em estoque', 'muted');
+    if (r.degraded.includes('freight')) line('frete a calcular', 'degr'); else line('frete R$ 24,90 (3 dias)');
+    if (r.degraded.includes('reviews')) line('avaliações indisponíveis', 'degr'); else line('★ 4,6 (312 avaliações)');
+  }
+
+  function verdictFor(design, trouble, ff, r) {
+    const hang = r.orphans.some((c) => c.end === Infinity);
+    if (r.answer === null) {
+      return ['bad', design === 'seq'
+        ? '💥 A chamada do frete prende a própria página, e sem prazo ninguém desiste dela. Aos 2000 ms o balanceador desiste.'
+        : '💥 get() sem prazo: o frete travou e a página travou junto, por um serviço opcional. Aos 2000 ms o balanceador desiste.'];
+    }
+    if (design === 'seq' && trouble === 'NONE') return ['bad', '💥 550 ms: a soma das quatro chamadas, sem nenhuma depender da outra.'];
+    if (r.error && !r.error.req) return ['bad', '💥 Avaliações são opcionais, mas a falha delas virou um 500 na página inteira' + (r.orphans.length ? ', e o frete seguiu rodando para ninguém.' : '.')];
+    if (design === 'cf' && !ff && r.error) return ['bad', '💥 O estoque falhou aos 30 ms, e o erro só saiu aos ' + r.answer + ': allOf espera todas as partes terminarem.'];
+    if (design === 'fut' && r.error) return ['bad', '💥 O estoque falhou aos 30 ms, mas get() na ordem só descobre aos ' + r.answer + ', depois de esperar o preço.'];
+    if (hang) return ['bad', '💥 A página respondeu "frete a calcular" no prazo, mas a chamada do frete ficou presa numa thread do pool, para sempre.'];
+    if (r.orphans.length) {
+      return ['bad', '💥 ' + r.orphans.length + (r.orphans.length > 1 ? ' chamadas seguiram' : ' chamada seguiu') + ' rodando ' + r.wasted +
+        ' ms depois da resposta' + (design === 'cf' ? ': cancel(true) não interrompe um CompletableFuture.' : '.')];
+    }
+    if (design === 'seq') return ['', 'Erro legítimo (o estoque é obrigatório), mas só aos 150 ms: a chamada esperou o preço na fila.'];
+    if (design === 'fut') return ['', '200 ms, o tempo da chamada mais lenta. Funciona enquanto nada falha: troque o defeito.'];
+    if (r.error) return ['ok', 'Erro em 30 ms e nenhuma chamada sobrou: o escopo interrompeu as irmãs assim que a obrigatória falhou.'];
+    if (r.degraded.length) {
+      const what = r.degraded.includes('freight') ? 'o frete' : 'as avaliações';
+      return ['ok', 'A página vendeu sem ' + what + ': a parte opcional degradou em vez de derrubar' +
+        (design === 'modern' && trouble === 'FREIGHT_HANGS' ? ', e a chamada presa foi interrompida aos 300 ms.' : '.')];
+    }
+    return ['ok', '200 ms com tudo no ar: o tempo da chamada mais lenta, com prazo e reserva prontos para quando algo cair.'];
+  }
+
+  let design = 'fut', trouble = 'NONE';
+
+  function render() {
+    document.querySelectorAll('[data-design]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.design === design)));
+    document.querySelectorAll('[data-trouble]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.trouble === trouble)));
+    const ff = $('ff').checked;
+    const ffEnabled = design === 'cf';
+    $('ff').disabled = !ffEnabled;
+    $('ff-wrap').setAttribute('aria-disabled', String(!ffEnabled));
+    const r = compute(design, trouble, ff);
+    renderGantt(r);
+    renderProduct(r);
+    $('ans').textContent = r.answer === null ? '—' : r.answer + ' ms';
+    $('k-ans').className = 'kpi' + (r.answer === null || r.answer > 300 ? ' bad' : '');
+    $('res').textContent = r.result;
+    $('k-res').className = 'kpi' + (r.answer === null || r.error && !r.error.req ? ' bad' : r.error ? '' : ' ok');
+    $('orph').textContent = r.answer === null ? r.orphans.length + ' presa' : String(r.orphans.length);
+    $('k-orph').className = 'kpi' + (r.orphans.length ? ' bad' : ' ok');
+    $('waste').textContent = r.answer === null ? '—' : r.wasted === 0 ? '0 ms' : r.orphans.some((c) => c.end === Infinity) ? '∞' : r.wasted + ' ms';
+    $('k-waste').className = 'kpi' + (r.answer !== null && r.wasted !== 0 ? ' bad' : '');
+    const [cls, txt] = verdictFor(design, trouble, ff, r);
+    $('verdict').className = 'verdict' + (cls ? ' ' + cls : '');
+    $('verdict').textContent = txt;
+  }
+
+  document.querySelectorAll('[data-design]').forEach((b) => b.addEventListener('click', () => {
+    design = b.dataset.design;
+    render();
+  }));
+  document.querySelectorAll('[data-trouble]').forEach((b) => b.addEventListener('click', () => {
+    trouble = b.dataset.trouble;
+    render();
+  }));
+  $('ff').addEventListener('change', render);
+  render();
+
+})();
+</script>
+</html>

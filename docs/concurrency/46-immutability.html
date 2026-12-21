@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imutabilidade, confinamento e locks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento índigo para concorrência (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F3F8; --surface: #FFFFFF; --fg: #181B2B; --muted: #565C78; --line: #D6D9E8;
+  --accent: #3F4DB0; --accent-soft: #E4E7F7;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EBF4;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1018; --surface: #171925; --fg: #E3E5F1; --muted: #9DA2BE; --line: #2C2F44;
+    --accent: #A3ADF5; --accent-soft: #1E2240; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12141E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1018; --surface: #171925; --fg: #E3E5F1; --muted: #9DA2BE; --line: #2C2F44;
+  --accent: #A3ADF5; --accent-soft: #1E2240; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12141E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: linha do tempo das threads, indicadores e o que protege cada desenho. */
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.82rem; padding: 6px 12px; }
+.timeline { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.74rem var(--font-mono); display: flex; flex-direction: column; gap: 3px; min-height: 12em; }
+.timeline li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; overflow-wrap: anywhere; }
+.timeline li .who { color: var(--muted); }
+.timeline li.wA .who { color: var(--accent); font-weight: 600; }
+.timeline li.wait { color: var(--warn); }
+.timeline li.bad { color: var(--bad); font-weight: 600; grid-template-columns: minmax(0, 1fr); }
+.timeline li.ok { color: var(--ok); font-weight: 600; grid-template-columns: minmax(0, 1fr); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.guards { display: flex; flex-wrap: wrap; gap: 6px; }
+.guards span { font: 500 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.guards span.on { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+.opt { font-size: 0.85rem; display: inline-flex; gap: 6px; align-items: center; }
+.opt input { accent-color: var(--accent); }
+.opt[aria-disabled="true"] { opacity: 0.45; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="45-completable-future.html">45 CompletableFuture</a>
+    <a href="46-immutability.html" aria-current="page">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">46 · Concorrência · Java</span>
+  <h1>Imutabilidade, confinamento e locks</h1>
+  <p class="lede">Estado mutável compartilhado entre threads é a origem de quase todo bug de concorrência. Há três saídas: proteger o estado com um lock,
+    trocar a operação por uma atômica, ou não compartilhar nada que mude (valores imutáveis publicados de uma vez, ou estado confinado a uma tarefa).
+    O exemplo é a Black Friday da loja: o último console disputado por dois compradores, a tabela de preços reajustada enquanto carrinhos somam o kit,
+    e uma transferência entre os depósitos de SP e RJ.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Escolha a intercalação perigosa e veja quem protege o quê</h2>
+  <p class="hint">Roteiro: no "antes", rode as três ações e repare nos números que não fecham. No "locks", rode a transferência com e sem
+    "ordem fixa de locks". No "moderno", veja o carrinho lendo a versão antiga inteira enquanto a nova é publicada.
+    A intercalação é sempre a mesma da demo Java: o escalonador escolhe a ordem que mostra o problema.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Desenho</span>
+        <div class="seg" role="group" aria-label="Desenho">
+          <button type="button" data-impl="before" aria-pressed="true">antes: estado compartilhado</button>
+          <button type="button" data-impl="after" aria-pressed="false">locks e atômicos</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: imutável + CAS</button>
+        </div>
+      </div>
+      <label class="opt" id="order-wrap"><input type="checkbox" id="order"> ordem fixa de locks</label>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Linha do tempo <span id="tl-title">nenhuma ação ainda</span></h3>
+        <div class="actions">
+          <button type="button" data-act="last">dois compradores, última unidade</button>
+          <button type="button" data-act="reprice">reajuste de 10% durante o carrinho</button>
+          <button type="button" data-act="transfer">transferência SP ⇄ RJ</button>
+        </div>
+        <ol class="timeline" id="timeline" aria-live="polite"></ol>
+      </div>
+      <div class="card">
+        <h3>Resultado</h3>
+        <div class="kpis">
+          <div class="kpi" id="k-sold"><span>consoles vendidos (1 em estoque)</span><b id="sold">—</b></div>
+          <div class="kpi" id="k-kit"><span>kit cobrado no carrinho</span><b id="kit">—</b></div>
+          <div class="kpi" id="k-dep"><span>SP + RJ (eram 30)</span><b id="dep">—</b></div>
+        </div>
+        <h3>O que protege o estado</h3>
+        <div class="guards" id="guards"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: um int, um HashMap e quatro passos soltos</h2>
+  <p>Cada linha parece atômica e não é. <code>estoque--</code> são três operações (ler, subtrair, gravar). <code>if (estoque &gt; 0) estoque--</code> são duas decisões
+    com um intervalo no meio. E um reajuste que grava item por item deixa a tabela pela metade enquanto alguém lê.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">immutability/before/UnsafeStock.java</span>
+<pre><span class="k">private volatile int</span> units;   <span class="c">// visibilidade, não atomicidade</span>
+
+<span class="k">public void</span> decrement() {
+<span class="bad">  write(read() - 1);            <span class="c">// ler, subtrair, gravar</span></span>
+}
+
+<span class="k">public boolean</span> tryBuy() {
+<span class="bad">  <span class="k">if</span> (read() &gt; 0) {             <span class="c">// checa...</span>
+    decrement();                <span class="c">// ...e só depois age</span></span>
+    <span class="k">return true</span>;
+  }
+  <span class="k">return false</span>;
+}</pre>
+      <span class="file-tag">immutability/before/MutablePriceTable.java</span>
+<pre><span class="k">private final</span> Map&lt;String, Long&gt; prices = <span class="k">new</span> HashMap&lt;&gt;(...);
+
+<span class="k">public void</span> reprice(LongUnaryOperator change) {
+  <span class="k">for</span> (String sku : ...) {
+<span class="bad">    set(sku, change.applyAsLong(price(sku)));  <span class="c">// um item de cada vez</span></span>
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 1 e 2</span>
+<pre>if (estoque &gt; 0) estoque-- com volatile (última unidade)
+  A │ checa 1 &gt; 0 ✓
+  B │ checa 1 &gt; 0 ✓
+  A │ estoque-- → 0
+  B │ estoque-- → -1
+<span class="bad">💥 2 consoles vendidos para 1 em estoque (estoque -1)</span>
+
+Transferência: A leva 5 de SP para RJ, B traz 3 de RJ para SP
+  A │ lê SP = 20
+  B │ lê RJ = 10
+  B │ grava RJ = 7
+  B │ lê SP = 20
+  A │ grava SP = 15
+  B │ grava SP = 23
+  A │ lê RJ = 7
+  A │ grava RJ = 12
+<span class="bad">💥 SP 23 + RJ 12 = 35 unidades</span>
+
+O comercial aplica +10% enquanto um carrinho soma o kit
+  comercial │ teclado → R$ 219,89
+  carrinho  │ lê teclado = R$ 219,89
+  carrinho  │ lê mouse = R$ 99,90
+  comercial │ mouse → R$ 109,89
+<span class="bad">💥 o carrinho cobrou R$ 319,79</span>   <span class="c">// antes 299,80, depois 329,78</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>volatile não é atômico</h3><p>Ele garante que B veja o último valor gravado. Não impede que A e B leiam o mesmo 10 e gravem o mesmo 9: uma baixa some.</p></div>
+    <div class="note bad"><h3>Checar e depois agir</h3><p>Entre o <code>if</code> e o <code>estoque--</code> outra thread pode levar a última unidade. Dois consoles vendidos, estoque −1, nenhum erro no log.</p></div>
+    <div class="note bad"><h3>Leitura no meio da escrita</h3><p>R$ 319,79 não é o preço antigo nem o novo: é teclado novo com mouse velho. Um <code>HashMap</code> alterado enquanto outra thread lê pode até se corromper.</p></div>
+    <div class="note bad"><h3>O formatador estático</h3><p><code>SimpleDateFormat</code> guarda um <code>Calendar</code> interno que muda a cada <code>format</code>. Compartilhado, troca datas de entrega entre pedidos ou lança no <code>parse</code>.</p></div>
+  </div>
+  <p class="hint">Corridas reais mudam a cada execução. A demo usa um escalonador simulado (<code>Interleaving</code>) que executa um passo de cada "thread" na ordem escolhida:
+    é uma das intercalações que o sistema operacional pode produzir, e o resultado sai sempre igual.</p>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Copy-on-write: o único ponto mutável é uma referência</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: o PriceBoard guarda um AtomicReference que aponta para a versão vigente da tabela de preços. A versão 1 continua sendo lida pelo carrinho 1; o comercial monta a versão 2 a partir da 1 com repriced e a publica com set; o carrinho 2 lê a versão 2. Cada versão é um record imutável com Map.copyOf.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="320" y="20" width="260" height="70" rx="8" class="box-accent"/>
+        <text x="450" y="44" text-anchor="middle" class="t-title">PriceBoard</text>
+        <text x="334" y="64" class="t-mono">AtomicReference&lt;PriceTable&gt;</text>
+        <text x="334" y="80" class="t-small">o único ponto mutável do desenho</text>
+
+        <rect x="60" y="170" width="300" height="96" rx="8" class="box"/>
+        <text x="210" y="190" text-anchor="middle" class="t-stereo">record · imutável</text>
+        <text x="210" y="208" text-anchor="middle" class="t-title">PriceTable v1</text>
+        <text x="74" y="230" class="t-mono">teclado R$ 199,90 · mouse R$ 99,90</text>
+        <text x="74" y="250" class="t-small">Map.copyOf: put lança exceção</text>
+
+        <rect x="540" y="170" width="300" height="96" rx="8" class="box-ok"/>
+        <text x="690" y="190" text-anchor="middle" class="t-stereo">record · imutável</text>
+        <text x="690" y="208" text-anchor="middle" class="t-title">PriceTable v2</text>
+        <text x="554" y="230" class="t-mono">teclado R$ 219,89 · mouse R$ 109,89</text>
+        <text x="554" y="250" class="t-small">montada numa cópia, longe dos leitores</text>
+
+        <path d="M520 90 V130 H690 V168" class="edge" marker-end="url(#arr)"/>
+        <text x="606" y="124" text-anchor="middle" class="t-mono">current (depois do set)</text>
+        <path d="M380 90 V130 H210 V168" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="296" y="124" text-anchor="middle" class="t-small">current (antes)</text>
+
+        <path d="M362 218 H538" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="450" y="210" text-anchor="middle" class="t-mono">repriced(+10%)</text>
+        <text x="450" y="236" text-anchor="middle" class="t-small">o comercial; depois set(v2)</text>
+
+        <rect x="60" y="300" width="300" height="44" rx="6" class="box-soft"/>
+        <text x="210" y="320" text-anchor="middle" class="t-mono">carrinho 1 · pegou v1</text>
+        <text x="210" y="336" text-anchor="middle" class="t-small">lê os dois preços da mesma versão: R$ 299,80</text>
+        <path d="M210 298 V268" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="540" y="300" width="300" height="44" rx="6" class="box-soft"/>
+        <text x="690" y="320" text-anchor="middle" class="t-mono">carrinho 2 · pegou v2</text>
+        <text x="690" y="336" text-anchor="middle" class="t-small">R$ 329,78; nenhum carrinho vê R$ 319,79</text>
+        <path d="M690 298 V268" class="edge" marker-end="url(#arr)"/>
+      </svg>
+    </div>
+    <figcaption>Ninguém altera uma versão publicada: o reajuste monta a seguinte numa cópia e troca a referência de uma vez (<code>AtomicReference.set</code>, ou
+      <code>updateAndGet</code> se dois reajustes puderem disputar). Quem pegou a v1 termina de ler a v1 inteira; a v1 vira lixo quando o último leitor a solta.
+      Não há lock, então não há leitor esperando nem ordem de lock para errar. O preço é uma cópia por escrita, o que só compensa quando se lê muito mais do que se escreve.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A última unidade com compareAndSet: quem perde a disputa relê</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 290" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: os compradores A e B leem Stock com 1 unidade do StockCell. A faz compareAndSet de 1 para 0 e consegue. B faz compareAndSet de 1 para 0 e falha, porque a versão mudou. B relê, encontra 0 unidades e recebe SoldOut. Nenhum dos dois esperou um lock.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="40" y="16" width="160" height="40" rx="6" class="box"/><text x="120" y="41" text-anchor="middle" class="t-title">comprador A</text>
+        <rect x="370" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="450" y="41" text-anchor="middle" class="t-title">StockCell</text>
+        <rect x="700" y="16" width="160" height="40" rx="6" class="box"/><text x="780" y="41" text-anchor="middle" class="t-title">comprador B</text>
+        <line x1="120" y1="56" x2="120" y2="280" class="life"/><line x1="450" y1="56" x2="450" y2="280" class="life"/><line x1="780" y1="56" x2="780" y2="280" class="life"/>
+        <path d="M120 84 H448" class="edge" marker-end="url(#a2)"/><text x="284" y="78" text-anchor="middle" class="t-mono">get() → Stock[units=1]</text>
+        <path d="M780 112 H452" class="edge" marker-end="url(#a2)"/><text x="616" y="106" text-anchor="middle" class="t-mono">get() → Stock[units=1]</text>
+        <path d="M120 146 H448" class="edge" marker-end="url(#a2)"/><text x="284" y="140" text-anchor="middle" class="t-mono">compareAndSet(1 → 0)</text>
+        <text x="284" y="162" text-anchor="middle" class="t-ok">✓ Sold, restam 0</text>
+        <path d="M780 190 H452" class="edge" marker-end="url(#a2)"/><text x="616" y="184" text-anchor="middle" class="t-mono">compareAndSet(1 → 0)</text>
+        <text x="616" y="206" text-anchor="middle" class="t-bad">✗ a versão já não é a que B leu</text>
+        <path d="M780 240 H452" class="edge" marker-end="url(#a2)"/><text x="616" y="234" text-anchor="middle" class="t-mono">relê → Stock[units=0]</text>
+        <text x="616" y="258" text-anchor="middle" class="t-small">devolve SoldOut, sem esperar ninguém</text>
+        <text x="40" y="280" class="t-small">O record não impede a disputa; o CAS decide quem ganhou.</text>
+      </svg>
+    </div>
+    <figcaption>É a mesma ideia da trava otimista do <a href="../architecture/24-repository.html">Repository (24)</a>, só que na memória: grava se ninguém mudou desde a leitura;
+      senão, relê e decide de novo. Funciona para um valor só. Os dois depósitos cabem num valor só (<code>record Warehouses(int sp, int rj)</code>), por isso a transferência
+      também vira um CAS.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Locks e atômicos: a forma clássica</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">immutability/after/LockedStock.java</span>
+<pre><span class="k">private int</span> units;   <span class="c">// guardado por this</span>
+
+<span class="hl"><span class="k">public synchronized boolean</span> tryBuy() {</span>
+  <span class="k">if</span> (units &gt; 0) { units--; <span class="k">return true</span>; }   <span class="c">// checa e age juntos</span>
+  <span class="k">return false</span>;
+}</pre>
+      <span class="file-tag">immutability/after/AtomicStock.java</span>
+<pre><span class="k">while</span> (<span class="k">true</span>) {
+  <span class="k">int</span> seen = units.get();
+  <span class="k">if</span> (seen == 0) <span class="k">return false</span>;
+<span class="hl">  <span class="k">if</span> (units.compareAndSet(seen, seen - 1)) <span class="k">return true</span>;</span>
+}                                  <span class="c">// perdeu? relê</span></pre>
+      <span class="file-tag">immutability/after/LockedWarehouses.java</span>
+<pre><span class="c">// sempre do menor para o maior, nunca "de onde sai, para onde vai"</span>
+<span class="hl">List&lt;String&gt; order = lockOrder(from, to);   <span class="c">// [RJ, SP]</span></span>
+first.lock();
+<span class="k">try</span> { second.lock(); <span class="k">try</span> { ... } <span class="k">finally</span> { second.unlock(); } }
+<span class="k">finally</span> { first.unlock(); }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>A última unidade sob o mesmo lock
+  A │ pega o lock
+  A │ checa 1 &gt; 0 ✓
+  B │ ⏸ B espera o lock do estoque (está com A)
+  A │ estoque-- → 0
+  A │ solta o lock
+  B │ pega o lock
+  B │ checa 0 &gt; 0 ✗
+  B │ recusa: esgotado
+  B │ solta o lock
+
+Dois locks travados na ordem de chegada
+  A │ trava SP
+  B │ trava RJ
+  A │ ⏸ A espera o lock RJ (está com B)
+  B │ ⏸ B espera o lock SP (está com A)
+<span class="bad">  💥 deadlock: A espera RJ; B espera SP. Ninguém anda, para sempre.</span>
+
+Com threads de verdade: 1.000 compradores, 8 threads, 500 consoles
+  LockedStock (synchronized)   500 vendidos, 500 recusados, estoque 0
+  AtomicStock (compareAndSet)  500 vendidos, 500 recusados, estoque 0
+<span class="hl">  LockedPriceTable: 4 × 20.000 kits, 100 reajustes → 0 kits misturados</span>
+  LockedWarehouses: 1.000 transferências → SP 20, RJ 10, total 30</pre>
+    </div>
+  </div>
+  <p>Com o lock, a checagem e a baixa viram uma seção crítica; com o <code>ReadWriteLock</code>, os leitores andam juntos e o reajuste espera todos saírem
+    (e eles esperam o reajuste terminar). Os testes com threads de verdade só rodam código correto: o resultado sai igual em toda execução, sem depender da sorte.
+    O deadlock aparece só na simulação, porque travar a demo de verdade não ensinaria nada além de esperar.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Valores imutáveis publicados de uma vez, e CAS para o que é contador</h2>
+  <p>Records com <code>Map.copyOf</code> são imutáveis de verdade; uma <code>AtomicReference</code> aponta para a versão vigente. Para o estoque, o record não basta:
+    duas threads podem criar <code>Stock(0)</code> a partir do mesmo <code>Stock(1)</code>. O que decide é o <code>compareAndSet</code> sobre a referência.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">immutability/modern/Prices.java</span>
+<pre><span class="k">public record</span> PriceTable(<span class="k">int</span> version, Map&lt;String, Long&gt; prices) {
+  <span class="k">public</span> PriceTable { prices = Map.copyOf(prices); }
+  <span class="k">public</span> PriceTable repriced(LongUnaryOperator change) { ... }
+}
+
+<span class="k">private final</span> AtomicReference&lt;PriceTable&gt; current = ...;
+<span class="hl"><span class="k">public</span> PriceTable current() { <span class="k">return</span> current.get(); }   <span class="c">// pega uma vez, lê tudo dela</span></span>
+<span class="k">public</span> PriceTable reprice(LongUnaryOperator change) {
+  <span class="k">return</span> current.updateAndGet(t -&gt; t.repriced(change));   <span class="c">// função pura</span>
+}</pre>
+      <span class="file-tag">immutability/modern/Stocks.java</span>
+<pre><span class="k">public sealed interface</span> Purchase <span class="k">permits</span> Sold, SoldOut { }
+<span class="k">public record</span> Stock(<span class="k">int</span> units) { ... }
+<span class="k">public record</span> Warehouses(<span class="k">int</span> sp, <span class="k">int</span> rj) { Warehouses move(...) }
+
+Stock next = <span class="k">new</span> Stock(seen.units() - 1);
+<span class="hl"><span class="k">if</span> (ref.compareAndSet(seen, next)) <span class="k">return new</span> Sold(next.units());</span></pre>
+      <span class="file-tag">immutability/modern/Confined.java</span>
+<pre><span class="k">try</span> (ExecutorService exec = Executors.newVirtualThreadPerTaskExecutor()) {
+  exec.submit(() -&gt; { List&lt;Long&gt; cart = <span class="k">new</span> ArrayList&lt;&gt;(); ... });  <span class="c">// confinado</span>
+}
+<span class="k">static final</span> DateTimeFormatter DELIVERY = DateTimeFormatter.ofPattern("dd/MM/yyyy");</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>O carrinho lê de uma versão; o reajuste publica outra
+  carrinho  │ pega a versão vigente: v1
+  comercial │ monta a v2 numa cópia: kit R$ 329,78
+  comercial │ publica a v2 (AtomicReference.set)
+  carrinho  │ lê teclado = R$ 199,90 (v1)
+  carrinho  │ lê mouse = R$ 99,90 (v1)
+<span class="hl">o carrinho cobrou R$ 299,80, inteiro da v1</span>
+prices().put(...) → UnsupportedOperationException
+
+PriceBoard: 4 × 20.000 kits, 100 reajustes
+  → 0 kits misturados, versão final v101
+
+StockCell: 1.000 compradores → 500 Sold, 500 SoldOut
+
+Os dois depósitos num valor só
+  A │ troca por Warehouses[sp=15, rj=15] ✓
+  B │ troca por Warehouses[sp=23, rj=7] ✗ versão mudou
+  B │ relê, troca por Warehouses[sp=18, rj=12] ✓
+
+1.000 carrinhos, um por virtual thread: R$ 99.750,10
+DateTimeFormatter compartilhado: entrega em 27/11/2026</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Estratégia</th><th>Serve para</th><th>Leitores esperam?</th><th>Risco</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Estado compartilhado (before)</td><td>nada, com mais de uma thread</td><td>não</td><td>venda a mais, unidades que nascem, preço que nunca existiu</td><td>zero, até o incidente</td></tr>
+        <tr><td>Lock (<code>synchronized</code>, <code>ReentrantLock</code>)</td><td>várias variáveis que mudam juntas</td><td>sim</td><td>deadlock, contenção, esquecer de travar em um caminho</td><td>espera sob disputa</td></tr>
+        <tr><td><code>ReadWriteLock</code></td><td>muita leitura, pouca escrita, estado mutável</td><td>só durante a escrita</td><td>o mesmo do lock; escritor pode ficar na fila</td><td>mais caro que um lock simples se a seção é curta</td></tr>
+        <tr class="us"><td>Atômico (CAS)</td><td>um valor só: contador, referência</td><td>não</td><td>laço de retentativa sob disputa forte</td><td>baixo</td></tr>
+        <tr class="us"><td>Imutável + publicação</td><td>lido muito, muda às vezes (tabela de preços, configuração)</td><td>nunca</td><td>a função de <code>updateAndGet</code> precisa ser pura</td><td>uma cópia por escrita</td></tr>
+        <tr class="us"><td>Confinamento</td><td>estado de uma tarefa (carrinho, buffer)</td><td>não há o que esperar</td><td>vazar a referência para outra thread</td><td>nenhum</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que cada saída não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Copiar a cada escrita</h3><p>Uma tabela de 200 mil preços reajustada item a item, mil vezes por segundo, vira mil cópias por segundo. Aí um <code>ConcurrentHashMap</code> ou um lock é mais barato.</p></div>
+    <div class="note warn"><h3>Imutável não é contador</h3><p>Records não impedem duas threads de calcular o mesmo próximo valor. Contador compartilhado precisa de CAS, lock ou do banco.</p></div>
+    <div class="note warn"><h3>Lock grosso demais</h3><p>Um <code>synchronized</code> no serviço inteiro acaba com a disputa e com o paralelismo junto. Proteja o estado, não o método.</p></div>
+    <div class="note warn"><h3>ThreadLocal com virtual threads</h3><p>Cada virtual thread ganha a sua cópia, e são milhões; em pools, o valor vaza para a próxima tarefa se ninguém limpa. <code>ScopedValue</code> resolve isso, mas ainda é preview no Java 21.</p></div>
+    <div class="note warn"><h3>O banco também é compartilhado</h3><p>Com várias instâncias do serviço, o estoque na memória de uma não vale para as outras. O decremento atômico vai para o banco (<code>UPDATE ... WHERE units &gt; 0</code>) ou para a trava otimista do 24.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Estado lido por muitas threads, bugs que "só acontecem em produção" e números que não fecham por um ou dois. Comece por não compartilhar; depois imutável; depois atômico; lock por último.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Os exemplos do caderno que tocam no mesmo problema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Exemplo</th><th>Relação</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../idioms/38-value-object.html">Value Object (38)</a></td><td>A <code>PriceTable</code> é um Value Object: imutável, comparado por valor. Value Objects são thread-safe de graça.</td></tr>
+        <tr><td><a href="../creational/10-singleton.html">Singleton (10)</a></td><td>O double-checked locking com <code>volatile</code> é o mesmo problema de publicação segura, com um objeto só.</td></tr>
+        <tr><td><a href="../creational/09-prototype.html">Prototype (09)</a></td><td><code>repriced()</code> é uma cópia modificada; com dados imutáveis, a cópia compartilha o que não mudou.</td></tr>
+        <tr><td><a href="../structural/16-flyweight.html">Flyweight (16)</a></td><td>Só dá para compartilhar o estado intrínseco entre milhares de objetos (e de threads) porque ele é imutável e existe uma vez por chave.</td></tr>
+        <tr><td><a href="../behavioral/19-memento.html">Memento (19)</a></td><td>Cada versão publicada é um memento; o leitor segura a sua enquanto precisa.</td></tr>
+        <tr><td><a href="../architecture/24-repository.html">Repository (24)</a></td><td>A trava otimista com <code>version</code> é o compareAndSet do banco.</td></tr>
+        <tr><td><a href="44-producer-consumer.html">Producer-Consumer (44)</a></td><td>Outra forma de confinamento: o dado passa de uma thread para outra pela fila, e só uma o tem por vez.</td></tr>
+        <tr><td><a href="45-completable-future.html">CompletableFuture (45)</a></td><td>Tarefas que devolvem valores em vez de escrever em estado compartilhado: confinamento com composição.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">No JDK e no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>java.util.concurrent.atomic</code></td><td><code>AtomicInteger</code>, <code>AtomicReference</code>, <code>LongAdder</code> (contador com muita disputa, soma no fim).</td></tr>
+        <tr><td>JDK</td><td><code>ConcurrentHashMap.compute</code>, <code>merge</code></td><td>Ler, decidir e gravar uma chave atomicamente, sem lock seu.</td></tr>
+        <tr><td>JDK</td><td><code>CopyOnWriteArrayList</code></td><td>O copy-on-write da tabela de preços, pronto: ótimo para listas de listeners, ruim para listas que mudam muito.</td></tr>
+        <tr><td>JDK</td><td><code>List.copyOf</code> × <code>Collections.unmodifiableList</code></td><td>O primeiro copia e é imutável; o segundo é uma vista que muda se a lista original mudar.</td></tr>
+        <tr><td>JDK</td><td><code>java.time</code></td><td><code>DateTimeFormatter</code>, <code>LocalDate</code>, <code>Instant</code>: imutáveis, compartilháveis; o substituto do <code>SimpleDateFormat</code>.</td></tr>
+        <tr><td>Livro</td><td>Java Concurrency in Practice (Goetz)</td><td>A referência sobre publicação segura, confinamento e objetos imutáveis.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary><code>volatile</code> resolve <code>contador++</code>?</summary><p>Não. <code>volatile</code> garante visibilidade e ordem das gravações, mas <code>++</code> é ler, somar e gravar: duas threads leem o mesmo valor e uma soma se perde. Use <code>AtomicInteger</code>, <code>LongAdder</code> ou um lock.</p></details>
+    <details><summary>O que é uma condição de corrida do tipo check-then-act?</summary><p>Decidir com base num valor e agir depois, com um intervalo em que outra thread muda o valor. "Se tem estoque, baixa" vende a mesma unidade duas vezes. A checagem e a ação precisam estar na mesma operação atômica ou na mesma seção crítica.</p></details>
+    <details><summary>Como evitar deadlock?</summary><p>Travar sempre na mesma ordem global (por id, por nome), segurar locks pelo menor tempo possível, não chamar código desconhecido com lock na mão, e usar <code>tryLock</code> com timeout quando a ordem não dá para garantir. Melhor ainda: não precisar de dois locks, juntando o estado num valor só.</p></details>
+    <details><summary>Por que objetos imutáveis são thread-safe?</summary><p>Porque não há escrita depois da construção: nenhuma thread vê um estado pela metade. Com campos <code>final</code>, o modelo de memória do Java garante que quem recebe a referência vê os valores do construtor, sem sincronização.</p></details>
+    <details><summary>Quando usar <code>ReadWriteLock</code> em vez de <code>synchronized</code>?</summary><p>Quando há muito mais leitura que escrita e a leitura é demorada o bastante para valer a pena paralelizar. Para seções curtas, um lock simples costuma ser mais rápido; e se a estrutura puder ser imutável, copy-on-write dispensa os dois.</p></details>
+    <details><summary>O que é confinamento, e onde o <code>ThreadLocal</code> entra?</summary><p>Garantir que um estado só seja tocado por uma thread: variáveis locais, um objeto por tarefa, uma fila que passa o dado adiante. <code>ThreadLocal</code> confina por thread, mas vaza em pools que reaproveitam threads e pesa com milhões de virtual threads; <code>ScopedValue</code> é a alternativa (preview no Java 21).</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=immutability</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o estoque como <code>int</code>; a baixa perdida, a última unidade vendida duas vezes com <code>volatile</code> e as 5 unidades que nascem numa transferência.</li>
+    <li><b>Cenário 2</b>: a tabela de preços reajustada no lugar; o kit cobrado por R$ 319,79, e o <code>SimpleDateFormat</code> compartilhado.</li>
+    <li><b>Cenário 3</b>: <code>synchronized</code>, <code>ReadWriteLock</code>, o deadlock simulado e a ordem fixa; depois, threads de verdade com resultados exatos.</li>
+    <li><b>Cenário 4</b>: a tabela imutável publicada com <code>AtomicReference</code>, o estoque com CAS sobre um record, os depósitos num valor só e o confinamento com virtual threads.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/concurrency/immutability</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.
+    O escalonador simulado está em <code>Interleaving.java</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  // Os roteiros abaixo são os mesmos da ImmutabilityDemo: mesmas intercalações, mesmos números.
+  const $ = (id) => document.getElementById(id);
+  const brl = (c) => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const K0 = 19990, M0 = 9990, up = (c) => Math.floor(c * 110 / 100);
+  const K1 = up(K0), M1 = up(M0);
+
+  const S = (w, m, cls) => ({ w, m, cls: cls || '' });
+  const W = (w, m) => S(w, '⏸ ' + m, 'wait');
+  const END = (m, ok) => ({ w: '', m, cls: ok ? 'ok' : 'bad' });
+
+  const scripts = {
+    last: {
+      title: 'última unidade, compradores A e B',
+      before: () => ({ lines: [S('A', 'checa 1 > 0 ✓'), S('B', 'checa 1 > 0 ✓'), S('A', 'estoque-- → 0'), S('B', 'estoque-- → -1'),
+        END('💥 2 consoles vendidos para 1 em estoque (estoque -1)')], kpi: ['sold', '2 · estoque -1', false],
+        why: 'volatile deixou B ver o 1, mas não impediu os dois de checarem antes de qualquer baixa.' }),
+      after: () => ({ lines: [S('A', 'pega o lock'), S('A', 'checa 1 > 0 ✓'), W('B', 'espera o lock do estoque (está com A)'), S('A', 'estoque-- → 0'),
+        S('A', 'solta o lock'), S('B', 'pega o lock'), S('B', 'checa 0 > 0 ✗'), S('B', 'recusa: esgotado'), S('B', 'solta o lock'),
+        END('1 venda, estoque 0', true)], kpi: ['sold', '1 · estoque 0', true],
+        why: 'synchronized junta checagem e baixa: B espera e decide com o valor certo.' }),
+      modern: () => ({ lines: [S('A', 'lê Stock[units=1]'), S('B', 'lê Stock[units=1]'), S('A', 'compareAndSet(Stock[units=1] → Stock[units=0]) ✓'),
+        S('B', 'compareAndSet(Stock[units=1] → Stock[units=0]) ✗ outra thread trocou a versão'), S('B', 'relê Stock[units=0] → SoldOut'),
+        END('1 venda, estoque 0, ninguém esperou um lock', true)], kpi: ['sold', '1 · estoque 0', true],
+        why: 'o record sozinho não basta: quem decide é o compareAndSet, e quem perde relê.' })
+    },
+    reprice: {
+      title: 'reajuste de +10% com um carrinho somando o kit',
+      before: () => ({ lines: [S('comercial', 'teclado → ' + brl(K1)), S('carrinho', 'lê teclado = ' + brl(K1)), S('carrinho', 'lê mouse = ' + brl(M0)),
+        S('comercial', 'mouse → ' + brl(M1)), END('💥 o carrinho cobrou ' + brl(K1 + M0) + ': antes ' + brl(K0 + M0) + ', depois ' + brl(K1 + M1))],
+        kpi: ['kit', brl(K1 + M0), false], why: 'o carrinho leu a tabela no meio do reajuste: teclado novo, mouse velho.' }),
+      after: () => ({ lines: [S('comercial', 'pega a trava de escrita'), S('comercial', 'teclado → ' + brl(K1)), W('carrinho', 'espera o lock da tabela (está com comercial)'),
+        S('comercial', 'mouse → ' + brl(M1)), S('comercial', 'solta a trava'), S('carrinho', 'pega a trava de leitura'), S('carrinho', 'lê teclado = ' + brl(K1)), S('carrinho', 'lê mouse = ' + brl(M1)), S('carrinho', 'solta a trava'),
+        END('o carrinho cobrou ' + brl(K1 + M1) + ', inteiro da tabela nova', true)], kpi: ['kit', brl(K1 + M1), true],
+        why: 'o ReadWriteLock deixa leitores juntos, mas o carrinho esperou o reajuste terminar.' }),
+      modern: () => ({ lines: [S('carrinho', 'pega a versão vigente: v1'), S('comercial', 'monta a v2 numa cópia: kit ' + brl(K1 + M1)),
+        S('comercial', 'publica a v2 (AtomicReference.set)'), S('carrinho', 'lê teclado = ' + brl(K0) + ' (v1)'), S('carrinho', 'lê mouse = ' + brl(M0) + ' (v1)'),
+        END('o carrinho cobrou ' + brl(K0 + M0) + ', inteiro da v1; o próximo carrinho pega a v2 e cobra ' + brl(K1 + M1), true)], kpi: ['kit', brl(K0 + M0) + ' (v1)', true],
+        why: 'ninguém esperou: o carrinho terminou na versão que pegou, e a v1 nunca mudou.' })
+    },
+    transfer: {
+      title: 'A leva 5 de SP para RJ, B traz 3 de RJ para SP',
+      before: () => ({ lines: [S('A', 'lê SP = 20'), S('B', 'lê RJ = 10'), S('B', 'grava RJ = 7'), S('B', 'lê SP = 20'), S('A', 'grava SP = 15'),
+        S('B', 'grava SP = 23'), S('A', 'lê RJ = 7'), S('A', 'grava RJ = 12'), END('💥 SP 23 + RJ 12 = 35 unidades: 5 consoles que não existem')],
+        kpi: ['dep', 'SP 23 + RJ 12 = 35', false], why: 'B gravou SP em cima de uma leitura velha; a baixa de A sumiu.' }),
+      after: (fixed) => fixed
+        ? ({ lines: [S('A', 'trava RJ'), W('B', 'espera o lock RJ (está com A)'), S('A', 'trava SP'),
+            S('A', 'move 5 de SP · SP 15, RJ 15'), S('A', 'solta os dois'), S('B', 'trava RJ'), S('B', 'trava SP'), S('B', 'move 3 de RJ · SP 18, RJ 12'), S('B', 'solta os dois'),
+            END('SP 18 + RJ 12 = 30', true)], kpi: ['dep', 'SP 18 + RJ 12 = 30', true],
+            why: 'com a mesma ordem para todos, quem chega segundo espera no primeiro lock, sem segurar nada.' })
+        : ({ lines: [S('A', 'trava SP'), S('B', 'trava RJ'), W('A', 'espera o lock RJ (está com B)'), W('B', 'espera o lock SP (está com A)'),
+            END('💥 deadlock: A espera o lock RJ (está com B); B espera o lock SP (está com A). Ninguém anda, para sempre.')], kpi: ['dep', 'travado', false],
+            why: 'cada um travou primeiro o depósito de onde sai. Marque "ordem fixa de locks" e rode de novo.' }),
+      modern: () => ({ lines: [S('A', 'lê Warehouses[sp=20, rj=10]'), S('B', 'lê Warehouses[sp=20, rj=10]'), S('A', 'troca por Warehouses[sp=15, rj=15] ✓'),
+        S('B', 'troca por Warehouses[sp=23, rj=7] ✗ versão mudou'), S('B', 'relê Warehouses[sp=15, rj=15], troca por Warehouses[sp=18, rj=12] ✓'),
+        END('SP 18 + RJ 12 = 30, sem nenhum lock', true)], kpi: ['dep', 'SP 18 + RJ 12 = 30', true],
+        why: 'os dois depósitos viraram um valor só: um CAS cobre a transferência inteira.' })
+    }
+  };
+
+  const guards = {
+    before: [['volatile int', false], ['HashMap mutável', false], ['nada protege a sequência', false]],
+    after: [['synchronized', true], ['ReentrantReadWriteLock', true], ['ReentrantLock por depósito', true], ['ordem fixa', null]],
+    modern: [['record imutável', true], ['AtomicReference', true], ['compareAndSet', true], ['confinamento', true]]
+  };
+  const labels = { before: 'antes', after: 'locks', modern: 'moderno' };
+
+  let impl = 'before';
+  let results = {};
+
+  function renderGuards() {
+    const box = $('guards'); box.textContent = '';
+    for (const [name, on] of guards[impl]) {
+      const s = document.createElement('span'); s.textContent = name;
+      const active = on === null ? $('order').checked : on;
+      if (active) s.className = 'on';
+      box.appendChild(s);
+    }
+  }
+
+  function renderKpis() {
+    for (const k of ['sold', 'kit', 'dep']) {
+      const r = results[k];
+      $(k).textContent = r ? r.text : '—';
+      $('k-' + k).className = 'kpi' + (r ? (r.ok ? ' ok' : ' bad') : '');
+    }
+  }
+
+  function renderVerdict(last) {
+    const v = $('verdict');
+    const done = Object.values(results);
+    if (!last) { v.className = 'verdict'; v.textContent = 'Rode uma das três ações para ver a intercalação no desenho "' + labels[impl] + '".'; return; }
+    const bad = done.filter((r) => !r.ok).length;
+    v.className = 'verdict ' + (last.ok ? 'ok' : 'bad');
+    v.textContent = (last.ok ? 'Correto: ' : 'Errado: ') + last.why + (done.length > 1 ? ' (' + (done.length - bad) + ' de ' + done.length + ' ações corretas neste desenho.)' : '');
+  }
+
+  function run(act) {
+    const sc = scripts[act];
+    const out = sc[impl]($('order').checked);
+    $('tl-title').textContent = sc.title;
+    const tl = $('timeline'); tl.textContent = '';
+    for (const l of out.lines) {
+      const li = document.createElement('li');
+      li.className = (l.cls + (l.w === 'A' ? ' wA' : '')).trim();
+      if (l.w) { const w = document.createElement('span'); w.className = 'who'; w.textContent = l.w + ' │'; li.appendChild(w); }
+      const m = document.createElement('span'); m.textContent = l.m; li.appendChild(m);
+      tl.appendChild(li);
+    }
+    const [k, text, ok] = out.kpi;
+    results[k] = { text, ok, why: out.why };
+    renderKpis(); renderVerdict(results[k]);
+    return out;
+  }
+
+  function setImpl(next) {
+    impl = next; results = {};
+    document.querySelectorAll('[data-impl]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.impl === impl)));
+    const enabled = impl === 'after';
+    $('order').disabled = !enabled;
+    $('order-wrap').setAttribute('aria-disabled', String(!enabled));
+    $('timeline').textContent = ''; $('tl-title').textContent = 'nenhuma ação ainda';
+    renderGuards(); renderKpis(); renderVerdict(null);
+  }
+
+  document.querySelectorAll('[data-impl]').forEach((b) => b.addEventListener('click', () => setImpl(b.dataset.impl)));
+  document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => run(b.dataset.act)));
+  $('order').addEventListener('change', () => { renderGuards(); if (results.dep) run('transfer'); });
+
+  setImpl('before');
+  window.__immSim = { run, setImpl, brl };
+})();
+</script>
+</html>

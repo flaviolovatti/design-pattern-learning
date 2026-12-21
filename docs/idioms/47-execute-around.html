@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Execute Around e Fluent Interface</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento rosa para os modernos (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F2F4; --surface: #FFFFFF; --fg: #23181D; --muted: #6A5560; --line: #E2D5DB;
+  --accent: #A23B6E; --accent-soft: #F6E3EC;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #F0E8EC;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+    --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+  --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: pool de conexões, log, indicadores e o relatório. */
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.74rem var(--font-mono); display: flex; flex-direction: column; gap: 3px; max-height: 18em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.slots span { height: 22px; border-radius: 5px; border: 1px solid var(--line); background: var(--bg); }
+.slots span.used { background: var(--accent-soft); border-color: var(--accent); }
+.slots span.leak { background: var(--bad-soft); border-color: var(--bad); }
+.rep { font: 0.8rem var(--font-mono); padding: 8px 10px; border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
+.rep.bad { background: var(--bad-soft); color: var(--bad); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html" aria-current="page">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">47 · Modernos · Java</span>
+  <h1>Execute Around e Fluent Interface</h1>
+  <p class="lede">Todo recurso que abre precisa fechar: conexão, transação, arquivo, cronômetro. O Execute Around escreve o "abre, faz, fecha" uma vez só,
+    num método que empresta o recurso a uma função e sempre devolve. A Fluent Interface é o outro lado da mesma ideia: em vez de setters soltos,
+    uma API que se lê como frase e não deixa o objeto pela metade. O exemplo é a loja com um pool de 10 conexões, a exportação noturna para o ERP
+    e o relatório de receita por região.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Vaze conexões, perca estoque e esconda a causa de um erro</h2>
+  <p class="hint">Roteiro: no "antes", rode o lote de cancelamentos e depois os 5 checkouts. Transfira para o CD-PE (inativo) e olhe o estoque total.
+    Exporte com o disco cheio e leia o log. No relatório, marque "esquecer o período". Depois repita tudo no Execute Around e no moderno.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: try/finally copiado</button>
+          <button type="button" data-impl="after" aria-pressed="false">Execute Around</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: try-with-resources</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pool de conexões <span id="pool-label">0 de 10 em uso</span></h3>
+        <div class="slots" id="slots" aria-hidden="true"></div>
+        <div class="actions">
+          <button type="button" data-act="cancels">cancelar P-7001 a P-7033</button>
+          <button type="button" data-act="checkouts">5 checkouts</button>
+          <button type="button" data-act="toRJ">transferir 5 un. CD-SP → CD-RJ</button>
+          <button type="button" data-act="toPE">transferir 5 un. CD-SP → CD-PE (inativo)</button>
+          <button type="button" data-act="export">exportar pedidos</button>
+          <button type="button" data-act="report">relatório: pagos, dezembro, top 3</button>
+          <button type="button" data-act="reuse">reaproveitar para "tudo de dezembro"</button>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="full"> disco cheio</label>
+          <label><input type="checkbox" id="forget"> esquecer o período</label>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-open"><span>conexões em uso</span><b id="open">0</b></div>
+          <div class="kpi" id="k-refused"><span>recusas por pool esgotado</span><b id="refused">0</b></div>
+          <div class="kpi" id="k-stock"><span>estoque total (era 170)</span><b id="stock">170</b></div>
+          <div class="kpi" id="k-implicit"><span>COMMITs implícitos no close</span><b id="implicit">0</b></div>
+        </div>
+        <div class="rep" id="rep">relatório: ainda não rodou</div>
+      </div>
+      <div class="card">
+        <h3>Log da aplicação</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o mesmo try/finally em quatro classes, e cada cópia com um defeito diferente</h2>
+  <p>Quem usa o recurso também cuida de abrir e fechar. São quatro classes com o seu try/finally: <code>CheckoutService</code>, <code>CancelService</code>,
+    <code>TransferService</code> e <code>ExportJob</code>. O checkout acertou. As outras três erraram de jeitos diferentes, e nenhuma falha aparece num teste do caminho feliz.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">executearound/before/CancelService.java</span>
+<pre><span class="k">try</span> {
+  c.begin();
+  c.cancel(orderId);
+  c.commit();
+  c.close();
+  <span class="k">return</span> "cancelado";
+} <span class="k">catch</span> (SQLException e) {
+<span class="bad">  <span class="k">return</span> "recusado: " + e.getMessage();  <span class="c">// sem rollback, sem close</span></span>
+}</pre>
+      <span class="file-tag">executearound/before/TransferService.java</span>
+<pre>c.begin();
+c.move(from, -qty);
+<span class="bad"><span class="k">if</span> (!c.isActive(to)) <span class="k">return</span> "destino " + to + " inativo";</span>
+c.move(to, qty);
+c.commit();
+...
+} <span class="k">finally</span> { c.close(); }  <span class="c">// o driver faz COMMIT do débito</span></pre>
+      <span class="file-tag">executearound/before/ExportJob.java</span>
+<pre><span class="k">try</span> {
+  <span class="k">for</span> (Order o : orders) f.write(ExportFile.line(o));
+} <span class="k">finally</span> {
+<span class="bad">  f.close();   <span class="c">// se lançar, substitui a exceção do write</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 1 e 2</span>
+<pre>O app cancela P-7001 a P-7033 (pool de 10 conexões)
+  P-7003 → recusado: ...   (conexões em uso: 1)
+  P-7006 → recusado: ...   (conexões em uso: 2)
+  P-7033 → recusado: ...   (conexões em uso: 10)
+<span class="bad">  💥 10 conexões que nunca voltaram.</span>
+
+Em seguida, 5 clientes tentam fechar a compra
+<span class="bad">  checkout P-8001 → 💥 pool esgotado: 10 de 10</span>
+  ... (os 5)
+
+Transferências de 5 unidades a partir do CD-SP
+  CD-SP → CD-PE: destino CD-PE inativo
+<span class="bad">  estoque: CD-SP 80 · total 170 → 160</span>
+<span class="bad">  💥 10 unidades sumiram (2 COMMITs implícitos)</span>
+
+A mesma exportação com o disco cheio
+<span class="bad">  log: falha na exportação: disco cheio ao</span>
+<span class="bad">       descarregar 12 linhas de pedidos-2026-12.csv</span>
+       suprimidas: 0</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Vazamento que para outra tela</h3><p>O cancelamento recusado não devolve a conexão. Depois de 10 recusas o pool esgota, e quem para é o checkout, que estava certo.</p></div>
+    <div class="note bad"><h3>Return sem rollback</h3><p>O <code>return</code> do meio sai com a transação aberta. O driver decide o que fazer no close, e o do exemplo (como o do Oracle) faz COMMIT do débito: 10 unidades somem.</p></div>
+    <div class="note bad"><h3>A causa some do log</h3><p>Com o disco cheio, o <code>close()</code> do finally lança e a exceção dele substitui a do <code>write</code>. O P-7013 sem cliente, que é o defeito de verdade, não aparece em lugar nenhum.</p></div>
+  </div>
+  <p>A consulta do relatório tem o problema parecido do lado da montagem: setters soltos deixam o objeto pela metade e guardam estado entre usos.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">executearound/before/ReportQuery.java (uso)</span>
+<pre>ReportQuery q = <span class="k">new</span> ReportQuery();
+q.setStatus(Status.PAGO);
+q.setLimit(3);
+<span class="bad">q.run(orders);              <span class="c">// esqueceram o setMonth</span></span>
+
+q.setMonth(Month.DECEMBER);
+q.setLimit(0);              <span class="c">// 0 = "sem limite"</span>
+<span class="bad">q.run(orders);              <span class="c">// o PAGO de antes continua lá</span></span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>Relatório "receita paga por região em dezembro, top 3"
+<span class="bad">  PR R$ 2.531,58 · MG R$ 2.521,80 · BA R$ 2.319,15</span>
+  certo (só dezembro):
+  BA R$ 2.319,15 · RJ R$ 1.938,56 · PR R$ 1.562,30
+
+"todos os pedidos de dezembro"
+<span class="bad">  total do relatório: R$ 7.106,05</span>
+  total real de dezembro: R$ 12.406,50</pre>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Um método segura o recurso; o chamador só passa o trabalho</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 420" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: CancelService e TransferService chamam Transactions.inTransaction passando um Work; inTransaction pega a conexão do Pool, faz begin, chama work.run, faz commit ou rollback e sempre close. Ao lado, Exports.withExportFile e Timing.timed seguem o mesmo formato. Embaixo, a interface fluente: Report.of, where, in e top, cada passo devolvendo um objeto novo, e top só existe depois de in.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+        </defs>
+        <text x="20" y="28" class="t-accent">EXECUTE AROUND · o recurso mora num lugar só</text>
+        <rect x="20" y="44" width="170" height="40" rx="6" class="box"/><text x="105" y="69" text-anchor="middle" class="t-mono">CancelService</text>
+        <rect x="20" y="100" width="170" height="40" rx="6" class="box"/><text x="105" y="125" text-anchor="middle" class="t-mono">TransferService</text>
+        <text x="105" y="162" text-anchor="middle" class="t-small">passam só o trabalho</text>
+        <rect x="250" y="40" width="300" height="140" rx="8" class="box-accent"/>
+        <text x="400" y="62" text-anchor="middle" class="t-title">Transactions.inTransaction(pool, work)</text>
+        <text x="264" y="86" class="t-mono">c = pool.acquire(); c.begin()</text>
+        <text x="264" y="104" class="t-mono">r = work.run(c); c.commit()</text>
+        <text x="264" y="122" class="t-mono">catch → c.rollback(); throw</text>
+        <text x="264" y="140" class="t-mono">finally → c.close()</text>
+        <text x="264" y="164" class="t-small">voltou normal = COMMIT; lançou = ROLLBACK</text>
+        <path d="M190 64 H248" class="edge" marker-end="url(#arr)"/>
+        <path d="M190 120 H248" class="edge" marker-end="url(#arr)"/>
+        <rect x="610" y="40" width="270" height="72" rx="8" class="box"/>
+        <text x="745" y="60" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="745" y="100" text-anchor="middle" class="t-small">throws SQLException</text>
+        <text x="745" y="80" text-anchor="middle" class="t-mono">Work&lt;T&gt;: T run(Conn c)</text>
+        <path d="M550 68 H608" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="579" y="60" text-anchor="middle" class="t-small">chama</text>
+        <rect x="610" y="130" width="270" height="40" rx="6" class="box-soft"/><text x="745" y="155" text-anchor="middle" class="t-mono">Pool (10) · Conn</text>
+        <path d="M550 150 H608" class="edge" marker-end="url(#arr)"/>
+        <rect x="250" y="200" width="300" height="40" rx="6" class="box"/><text x="400" y="225" text-anchor="middle" class="t-mono">Exports.withExportFile(disk, nome, work)</text>
+        <rect x="610" y="200" width="270" height="40" rx="6" class="box"/><text x="745" y="225" text-anchor="middle" class="t-mono">Timing.timed(clock, log, nome, work)</text>
+        <text x="20" y="225" class="t-small">mesmo formato, outro recurso:</text>
+
+        <line x1="20" y1="268" x2="880" y2="268" class="divider"/>
+        <text x="20" y="294" class="t-accent">FLUENT INTERFACE · cada passo devolve um objeto novo</text>
+        <rect x="20" y="314" width="150" height="40" rx="6" class="box"/><text x="95" y="339" text-anchor="middle" class="t-mono">Report.of(orders)</text>
+        <rect x="230" y="314" width="150" height="40" rx="6" class="box"/><text x="305" y="339" text-anchor="middle" class="t-mono">where(PAGO)</text>
+        <rect x="440" y="314" width="170" height="40" rx="6" class="box-accent"/><text x="525" y="339" text-anchor="middle" class="t-mono">in(DECEMBER) → Period</text>
+        <rect x="670" y="314" width="210" height="40" rx="6" class="box-ok"/><text x="775" y="339" text-anchor="middle" class="t-mono">top(3) → Map</text>
+        <path d="M170 334 H228" class="edge" marker-end="url(#arr)"/>
+        <path d="M380 334 H438" class="edge" marker-end="url(#arr)"/>
+        <path d="M610 334 H668" class="edge" marker-end="url(#arr)"/>
+        <text x="95" y="380" text-anchor="middle" class="t-small">Report</text>
+        <text x="305" y="380" text-anchor="middle" class="t-small">Report novo</text>
+        <text x="525" y="380" text-anchor="middle" class="t-small">só aqui existe top(n)</text>
+        <text x="775" y="380" text-anchor="middle" class="t-small">valida n ≥ 1</text>
+        <text x="20" y="408" class="t-small">Sem in(...) o compilador não oferece top(...): o período deixa de ser esquecível.</text>
+      </svg>
+    </div>
+    <figcaption>Kent Beck descreveu o Execute Around em <i>Smalltalk Best Practice Patterns</i>; em Scala e Java ele também é chamado de <b>loan pattern</b>, porque o recurso é emprestado
+      à função e devolvido no fim. A Fluent Interface é de Martin Fowler e Eric Evans: a API desenhada para ser lida, com cada chamada devolvendo o próximo passo.
+      As duas tiram do chamador uma sequência que ele podia errar.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Cancelar o P-7003, que já foi enviado: a conexão volta mesmo assim</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: CancelService chama inTransaction; inTransaction pega a conexão do Pool e faz begin; chama o trabalho, que chama cancel na conexão; a conexão lança SQLException; inTransaction faz rollback e, no finally, close, e a conexão volta ao pool; a exceção sobe ao CancelService, que responde recusado.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="150" height="40" rx="6" class="box"/><text x="95" y="41" text-anchor="middle" class="t-title">CancelService</text>
+        <rect x="230" y="16" width="170" height="40" rx="6" class="box-accent"/><text x="315" y="41" text-anchor="middle" class="t-title">inTransaction</text>
+        <rect x="460" y="16" width="130" height="40" rx="6" class="box"/><text x="525" y="41" text-anchor="middle" class="t-title">work (lambda)</text>
+        <rect x="650" y="16" width="100" height="40" rx="6" class="box"/><text x="700" y="41" text-anchor="middle" class="t-title">Conn</text>
+        <rect x="790" y="16" width="90" height="40" rx="6" class="box-soft"/><text x="835" y="41" text-anchor="middle" class="t-title">Pool</text>
+        <line x1="95" y1="56" x2="95" y2="320" class="life"/><line x1="315" y1="56" x2="315" y2="320" class="life"/>
+        <line x1="525" y1="56" x2="525" y2="320" class="life"/><line x1="700" y1="56" x2="700" y2="320" class="life"/><line x1="835" y1="56" x2="835" y2="320" class="life"/>
+        <path d="M95 82 H313" class="edge" marker-end="url(#a2)"/><text x="204" y="76" text-anchor="middle" class="t-mono">inTransaction(pool, c -&gt; ...)</text>
+        <path d="M315 106 H833" class="edge" marker-end="url(#a2)"/><text x="600" y="100" text-anchor="middle" class="t-mono">acquire()  · em uso: 1</text>
+        <path d="M315 130 H698" class="edge" marker-end="url(#a2)"/><text x="600" y="124" text-anchor="middle" class="t-mono">begin()</text>
+        <path d="M315 154 H523" class="edge" marker-end="url(#a2)"/><text x="420" y="148" text-anchor="middle" class="t-mono">run(c)</text>
+        <path d="M525 178 H698" class="edge" marker-end="url(#a2)"/><text x="612" y="172" text-anchor="middle" class="t-mono">cancel("P-7003")</text>
+        <path d="M700 202 H317" class="edge-dash" marker-end="url(#a2)"/><text x="508" y="196" text-anchor="middle" class="t-bad">SQLException: já foi enviado</text>
+        <path d="M315 238 H698" class="edge" marker-end="url(#a2)"/><text x="600" y="232" text-anchor="middle" class="t-mono">rollback()</text>
+        <path d="M315 262 H698" class="edge" marker-end="url(#a2)"/><text x="600" y="256" text-anchor="middle" class="t-mono">close()  (finally)</text>
+        <path d="M700 280 H833" class="edge" marker-end="url(#a2)"/><text x="767" y="296" text-anchor="middle" class="t-ok">em uso: 0</text>
+        <path d="M315 304 H97" class="edge-dash" marker-end="url(#a2)"/><text x="204" y="298" text-anchor="middle" class="t-small">relança → "recusado: ..."</text>
+      </svg>
+    </div>
+    <figcaption>O trabalho (a lambda) não sabe que existe pool, begin, rollback nem close. Ele só faz o cancelamento e lança se o banco recusar.
+      O <code>inTransaction</code> é o único que decide entre COMMIT e ROLLBACK, e o finally dele roda em qualquer caminho.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Três helpers de Execute Around e um relatório que se lê como frase</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">executearound/after/Transactions.java</span>
+<pre><span class="k">public static</span> &lt;T&gt; T inTransaction(Pool pool, Work&lt;T&gt; work)
+    <span class="k">throws</span> SQLException {
+  Conn c = pool.acquire();
+  <span class="k">try</span> {
+    c.begin();
+    T result = work.run(c);
+<span class="hl">    c.commit();</span>
+    <span class="k">return</span> result;
+  } <span class="k">catch</span> (SQLException | RuntimeException | Error e) {
+<span class="hl">    c.rollback();</span>
+    <span class="k">throw</span> e;
+  } <span class="k">finally</span> {
+<span class="hl">    c.close();</span>
+  }
+}</pre>
+      <span class="file-tag">executearound/after/Exports.java (o finally)</span>
+<pre><span class="k">if</span> (primary == <span class="k">null</span>) {
+  f.close();
+} <span class="k">else</span> {
+  <span class="k">try</span> { f.close(); }
+<span class="hl">  <span class="k">catch</span> (IOException closeFailure) { primary.addSuppressed(closeFailure); }</span>
+}</pre>
+      <span class="file-tag">executearound/after/CancelService.java</span>
+<pre><span class="k">return</span> Transactions.inTransaction(pool, c -&gt; {
+  c.cancel(orderId);
+  <span class="k">return</span> "cancelado";
+});</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>Os mesmos 33 cancelamentos, com inTransaction(pool, c -> ...)
+<span class="hl">  10 recusas · 10 ROLLBACKs · conexões em uso: 0 de 10</span>
+  os 5 checkouts seguintes: 5 gravados
+
+timed(...) em volta de dois cancelamentos
+  métrica: cancelar P-7034 · ok · 15 ms
+  métrica: cancelar P-7036 · falhou · 15 ms
+
+As mesmas transferências; o destino inativo agora é exceção
+  CD-SP → CD-PE: destino CD-PE inativo (ROLLBACK)
+<span class="hl">  estoque: CD-SP 90 · total 170 → 170 · COMMITs implícitos: 0</span>
+
+Exportação com o disco cheio, via withExportFile
+<span class="hl">  log: falha na exportação: P-7013 sem cliente: ...</span>
+       suprimida: disco cheio ao descarregar 12 linhas ...
+
+Report.of(orders).where(PAGO).in(DECEMBER).top(3)
+  BA R$ 2.319,15 · RJ R$ 1.938,56 · PR R$ 1.562,30
+  base.in(DECEMBER).top(6) soma R$ 12.406,50
+  top(0) → top(0): informe quantas regiões, a partir de 1</pre>
+    </div>
+  </div>
+  <p>Uma regra do helper precisa ficar clara para quem escreve o trabalho: <b>voltar normalmente é COMMIT</b>. O <code>return</code> do meio, que no antes deixou a transação aberta,
+    aqui faria o helper gravar o débito. Por isso o destino inativo virou exceção. No moderno, a regra fica ao contrário, e mais segura: sem <code>commit()</code>, o fechamento faz ROLLBACK.</p>
+  <p>Do lado do relatório, <code>Report</code> é imutável: <code>where</code> devolve um relatório novo, então a base reaproveitada não carrega filtro. E <code>top</code> só existe no objeto
+    que <code>in(...)</code> devolve, então o período não tem como ser esquecido.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">try-with-resources faz metade do trabalho; records fazem a outra</h2>
+  <p>Desde o Java 7, o try-with-resources é um Execute Around embutido na linguagem: fecha sempre, na ordem inversa, e guarda a exceção do <code>close()</code> como suprimida.
+    O que ele não decide é o COMMIT. Para isso, a transação vira um <code>AutoCloseable</code> que faz ROLLBACK quando ninguém chamou <code>commit()</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">executearound/modern/Db.java</span>
+<pre>@FunctionalInterface
+<span class="k">public interface</span> SqlWork&lt;T&gt; { T run(Conn c) <span class="k">throws</span> SQLException; }
+
+<span class="k">public final class</span> Tx <span class="k">implements</span> AutoCloseable {
+  ...
+  @Override <span class="k">public void</span> close() {
+<span class="hl">    <span class="k">if</span> (!committed) conn.rollback();</span>
+    conn.close();
+  }
+}
+
+<span class="k">public</span> &lt;T&gt; T inTransaction(SqlWork&lt;T&gt; work) <span class="k">throws</span> SQLException {
+  <span class="k">try</span> (Tx tx = begin()) {
+    T result = work.run(tx.conn());
+    tx.commit();
+    <span class="k">return</span> result;
+  }
+}</pre>
+      <span class="file-tag">executearound/modern/Reports.java</span>
+<pre><span class="k">public record</span> Report(List&lt;Order&gt; source, Optional&lt;Status&gt; status,
+                     Month month, <span class="k">int</span> top) {
+  <span class="k">public</span> Report {
+    source = List.copyOf(source);
+<span class="hl">    <span class="k">if</span> (top &lt; 1) <span class="k">throw new</span> IllegalArgumentException(...);</span>
+  }
+  <span class="k">public</span> Report where(Status s) { <span class="k">return new</span> Report(source, Optional.of(s), month, top); }
+  <span class="k">public</span> Report in(Month m)     { ... }
+  <span class="k">public</span> Report top(<span class="k">int</span> n)     { ... }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Db.inTransaction(c -> ...) com try-with-resources
+  10 recusas · 10 ROLLBACKs · conexões em uso: 0 de 10
+
+A transferência com o return no meio, como no antes
+<span class="hl">  CD-SP → CD-PE: destino CD-PE inativo (ROLLBACK no close)</span>
+  estoque: CD-SP 90 · total 170 → 170 · COMMITs implícitos: 0
+
+Exportação com try-with-resources e o disco cheio
+  log: falha na exportação: P-7013 sem cliente: ...
+<span class="hl">       suprimida: disco cheio ao descarregar 12 linhas ...</span>
+
+Reports.Report como record: of(orders, DECEMBER).where(PAGO)
+  Report[60 pedidos, status=PAGO, mês=DECEMBER, top=3]
+  BA R$ 2.319,15 · RJ R$ 1.938,56 · PR R$ 1.562,30
+  igual ao clássico: true
+  r.top(0) → top(0): informe quantas regiões, a partir de 1</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Recurso devolvido</th><th>Return no meio</th><th>Causa no log</th><th>Montar a consulta</th></tr></thead>
+      <tbody>
+        <tr><td>try/finally copiado (before)</td><td>depende da cópia: 10 vazamentos</td><td>COMMIT implícito: −10 unidades</td><td>perdida para o close()</td><td>setters: esquece o período, herda o filtro</td></tr>
+        <tr class="us"><td>Execute Around (after)</td><td>sempre, num finally só</td><td>vira COMMIT: falha precisa ser exceção</td><td>principal + suprimida (à mão)</td><td>fluente, imutável, top só depois de in</td></tr>
+        <tr class="us"><td>try-with-resources + records (modern)</td><td>sempre, pela linguagem</td><td>ROLLBACK no close: seguro por padrão</td><td>principal + suprimida (automático)</td><td>record com withers, valida no construtor</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>O record dá de graça o que ajuda a depurar uma cadeia fluente: <code>toString</code> mostra o estado de cada passo e <code>equals</code> compara dois relatórios.
+    A diferença para o <a href="../creational/08-builder.html">Builder (08)</a> está no fim da cadeia: o builder acumula campos e só entrega o objeto no <code>build()</code>;
+    na interface fluente, cada passo já é um objeto válido e a cadeia é a própria API.</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que os patterns não resolvem</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Exceções checadas nas lambdas</h3><p><code>Function</code> e <code>Supplier</code> não deixam lançar <code>SQLException</code>. Sem uma interface própria (<code>SqlWork</code>), o trabalho embrulha tudo em <code>RuntimeException</code> e o tipo do erro se perde.</p></div>
+    <div class="note warn"><h3>Transação longa</h3><p>O helper deixa fácil pôr coisa demais dentro da transação: uma chamada HTTP no meio segura a conexão e os locks pelo tempo da rede. A transação deve conter só o banco.</p></div>
+    <div class="note warn"><h3>Aninhamento</h3><p>Um <code>inTransaction</code> dentro de outro abre uma segunda conexão, ou precisa saber que já existe uma. O Spring resolve com propagação (<code>REQUIRED</code>, <code>REQUIRES_NEW</code>); um helper caseiro costuma não resolver.</p></div>
+    <div class="note warn"><h3>Fluência demais</h3><p>Uma DSL fluente para tudo vira uma linguagem que só o autor entende: o stack trace aponta para a cadeia inteira, e o autocomplete oferece métodos que não fazem sentido naquele passo.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O mesmo abre/fecha copiado em três ou mais lugares, ou um recurso caro (conexão, lock, arquivo) cujo vazamento derruba outra parte do sistema.</p></div>
+    <div class="note ok"><h3>Com AutoCloseable, comece por ele</h3><p>Se o recurso já é <code>AutoCloseable</code> e fechar é tudo que precisa, o try-with-resources basta. O helper só se paga quando existe decisão no fim (COMMIT × ROLLBACK, métrica de falha).</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Execute Around, Fluent Interface e os patterns que se parecem com eles</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>O <code>JdbcTemplate</code> é um Template Method em que o passo variável é um callback: exatamente o Execute Around, sem subclasse.</td></tr>
+        <tr><td><a href="../creational/08-builder.html">Builder (08)</a></td><td>Também encadeia chamadas, mas acumula e termina num <code>build()</code>. A Fluent Interface não tem esse fim: cada passo já é o objeto.</td></tr>
+        <tr><td><a href="../structural/03-decorator.html">Decorator (03)</a></td><td>Medição e log em volta de uma operação podem ser um decorador da interface; o <code>timed(...)</code> faz o mesmo em volta de uma chamada só.</td></tr>
+        <tr><td><a href="../structural/12-proxy.html">Proxy (12)</a></td><td><code>@Transactional</code> é Execute Around aplicado por um proxy, com a armadilha da autoinvocação.</td></tr>
+        <tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>O trabalho passado ao helper é um comando: um objeto que representa uma ação a executar depois.</td></tr>
+        <tr><td><a href="../architecture/29-unit-of-work.html">Unit of Work (29)</a></td><td>O commit da unidade de trabalho costuma rodar dentro de um <code>inTransaction</code>: a unidade decide o que escrever, o helper decide a fronteira.</td></tr>
+        <tr><td><a href="40-result.html">Result (40)</a></td><td>Um jeito de o trabalho dizer "falhou" sem exceção: o helper faz ROLLBACK quando o resultado é <code>Err</code>.</td></tr>
+        <tr><td><a href="../concurrency/45-completable-future.html">CompletableFuture (45)</a></td><td><code>whenComplete</code> e <code>handle</code> são o "finally" assíncrono: rodam no sucesso e na falha.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">No JDK e nas bibliotecas</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td>try-with-resources, <code>AutoCloseable</code>, <code>Throwable.addSuppressed</code></td><td>O Execute Around da linguagem, com as suprimidas automáticas.</td></tr>
+        <tr><td>JDK</td><td><code>Files.lines</code>, <code>Files.newBufferedWriter</code></td><td>Recursos que precisam de try-with-resources; o <code>Stream</code> de <code>Files.lines</code> segura o arquivo aberto.</td></tr>
+        <tr><td>JDK</td><td><code>Lock.lock()</code> + <code>try/finally unlock()</code></td><td>O caso em que a linguagem não ajuda: <code>Lock</code> não é <code>AutoCloseable</code>, e o padrão é escrito à mão.</td></tr>
+        <tr><td>Spring</td><td><code>JdbcTemplate</code>, <code>TransactionTemplate.execute(status -&gt; ...)</code></td><td>Execute Around explícito; <code>@Transactional</code> faz o mesmo por proxy.</td></tr>
+        <tr><td>Fluentes</td><td>Stream API, <code>StringBuilder</code>, <code>HttpRequest.newBuilder()</code>, jOOQ, AssertJ</td><td>jOOQ e AssertJ usam tipos diferentes por passo, como o <code>Period</code> do exemplo, para o autocomplete oferecer só o que faz sentido.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que é o Execute Around?</summary><p>Um método que cuida do antes e do depois de um recurso (abrir, fechar, começar, confirmar) e recebe o trabalho do meio como função. Quem usa não tem como esquecer o fechamento, porque não escreve o fechamento.</p></details>
+    <details><summary>O try-with-resources não resolve isso?</summary><p>Resolve o fechamento e as exceções suprimidas. Não decide nada sobre o resultado: COMMIT ou ROLLBACK, registrar métrica de falha. Para isso, ou um helper com a função, ou um <code>AutoCloseable</code> cujo <code>close()</code> sabe o que fazer quando ninguém confirmou.</p></details>
+    <details><summary>O que são exceções suprimidas?</summary><p>Quando o bloco lança e o <code>close()</code> também, a do bloco é a principal e a do close é anexada com <code>addSuppressed</code>. Sem isso, um <code>finally</code> que lança substitui a exceção original, e a causa real some do log.</p></details>
+    <details><summary>Por que um return no meio da transação é perigoso?</summary><p>Sai sem COMMIT nem ROLLBACK, e o que acontece fica a cargo do driver no fechamento: alguns descartam, outros confirmam. O exemplo mostra 10 unidades de estoque sumindo por um COMMIT implícito.</p></details>
+    <details><summary>Qual a diferença entre Fluent Interface e Builder?</summary><p>O Builder é mutável por dentro e entrega um objeto pronto no <code>build()</code>. A Fluent Interface é a própria API: cada chamada devolve um objeto (de preferência novo e imutável), e a cadeia termina numa operação de verdade.</p></details>
+    <details><summary>Como impedir que um passo obrigatório seja esquecido numa API fluente?</summary><p>Com tipos diferentes por passo: o método que vem depois só existe no objeto que o passo obrigatório devolve. No exemplo, <code>top(...)</code> só existe em <code>Period</code>, que só <code>in(...)</code> cria. É o mesmo truque do step builder do Builder (08).</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=execute-around</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o try/finally copiado; 10 cancelamentos recusados vazam 10 conexões, os 5 checkouts seguintes encontram o pool esgotado, e o return do meio da transferência faz 10 unidades sumirem.</li>
+    <li><b>Cenário 2</b>: o <code>close()</code> que esconde o P-7013 sem cliente atrás do disco cheio, e a consulta com setters que esquece o período e herda o filtro.</li>
+    <li><b>Cenário 3</b>: <code>inTransaction</code>, <code>withExportFile</code> e <code>timed</code>; 0 conexões presas, estoque intacto, a causa no log com a suprimida, e o relatório fluente.</li>
+    <li><b>Cenário 4</b>: try-with-resources com ROLLBACK por padrão, as suprimidas automáticas e o relatório como record com withers.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/idioms/executearound</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const REGIONS = ["SP", "RJ", "MG", "RS", "PR", "BA"];
+
+  // ---------- Sample.java ----------
+  function orders() {
+    const out = [];
+    for (let i = 1; i <= 60; i++) {
+      const status = i % 7 === 0 ? "CANCELADO" : i % 3 === 0 ? "ENVIADO" : "PAGO";
+      out.push({ id: "P-" + (7000 + i), customer: i === 13 ? null : "cliente-" + (i % 9 + 1), region: REGIONS[i % 6],
+        month: i % 4 === 0 ? "NOVEMBER" : "DECEMBER", status, amount: 5000 + (i * 7919) % 45000 });
+    }
+    return out;
+  }
+  const ORDERS = orders();
+
+  let impl = "before", st, log, last;
+  function fresh() {
+    const status = {}; ORDERS.forEach(o => { status[o.id] = o.status; });
+    return { status, stock: { "CD-SP": 100, "CD-RJ": 40, "CD-MG": 30, "CD-PE": 0 }, active: { "CD-SP": true, "CD-RJ": true, "CD-MG": true, "CD-PE": false },
+      open: 0, leaked: 0, refused: 0, implicit: 0, query: null };
+  }
+  const total = () => Object.values(st.stock).reduce((a, b) => a + b, 0);
+  const add = (t, c) => log.push({ t, c: c || "" });
+
+  function acquire() {
+    if (st.open === 10) { st.refused++; return false; }
+    st.open++; return true;
+  }
+
+  // ---------- ações ----------
+  function cancels() {
+    log = []; last = { act: "cancels" };
+    add(impl === "before" ? "CancelService (try/finally à mão) · P-7001 a P-7033" : impl === "after" ? "inTransaction(pool, c -> c.cancel(id)) · P-7001 a P-7033" : "db.inTransaction(...) com try-with-resources · P-7001 a P-7033", "app");
+    let refusedBiz = 0, noConn = 0;
+    for (let i = 1; i <= 33; i++) {
+      const id = "P-" + (7000 + i);
+      if (!acquire()) { noConn++; continue; }
+      if (st.status[id] === "ENVIADO") {
+        refusedBiz++;
+        if (impl === "before") { st.leaked++; if (refusedBiz <= 2 || st.open === 10) add(id + " → recusado: já foi enviado   (em uso: " + st.open + ")", "bad"); }
+        else { st.open--; if (refusedBiz <= 2) add(id + " → recusado · ROLLBACK · close (em uso: " + st.open + ")", "ok"); }
+      } else { st.status[id] = "CANCELADO"; st.open--; }
+    }
+    add(refusedBiz + " recusas do banco" + (noConn ? " · " + noConn + " pedidos sem conexão" : "") + " · em uso: " + st.open + " de 10", impl === "before" && st.open > 0 ? "bad" : "ok");
+    if (noConn) last.bad = "nopool";
+    else if (impl === "before" && st.leaked) last.bad = "leak";
+    else last.ok = "cancels";
+  }
+  function checkouts() {
+    log = []; last = { act: "checkouts" };
+    let ok = 0;
+    for (let i = 1; i <= 5; i++) {
+      const id = "P-80" + String(i).padStart(2, "0");
+      if (!acquire()) add("checkout " + id + " → 💥 pool esgotado: 10 de 10 conexões em uso", "bad");
+      else { st.open--; ok++; add("checkout " + id + " → pedido gravado", "ok"); }
+    }
+    if (ok < 5) last.bad = "nopool"; else last.ok = "checkouts";
+  }
+  function transfer(to) {
+    log = []; last = { act: "transfer", to };
+    add("CD-SP → " + to + " · 5 unidades (job de estoque, com pool próprio)", "app");
+    add("UPDATE stock SET qty = qty - 5 WHERE cd = 'CD-SP'   (pendente)");
+    if (!st.active[to]) {
+      if (impl === "before") {
+        add("return \"destino " + to + " inativo\"  (sem rollback)", "bad");
+        add("finally → close() com transação aberta: o driver faz COMMIT do débito", "bad");
+        st.stock["CD-SP"] -= 5; st.implicit++; last.bad = "implicit";
+      } else if (impl === "after") {
+        add("throw IllegalArgumentException(\"destino " + to + " inativo\")");
+        add("inTransaction → ROLLBACK · close()", "ok"); last.ok = "rollback";
+      } else {
+        add("return \"destino " + to + " inativo\"  (sem commit())");
+        add("try-with-resources → Tx.close() → ROLLBACK, porque ninguém chamou commit()", "ok"); last.ok = "rollback";
+      }
+    } else {
+      add("UPDATE stock SET qty = qty + 5 WHERE cd = '" + to + "'   (pendente)");
+      add("COMMIT", "ok"); st.stock["CD-SP"] -= 5; st.stock[to] += 5; last.ok = "transfer";
+    }
+  }
+  function exportOrders() {
+    log = []; last = { act: "export" };
+    const full = $("full").checked;
+    add((impl === "before" ? "ExportJob.export(\"pedidos-2026-12.csv\")" : impl === "after" ? "Exports.withExportFile(disk, \"pedidos-2026-12.csv\", f -> ...)" : "try (ExportFile f = new ExportFile(disk, \"pedidos-2026-12.csv\"))") + (full ? " · disco cheio" : ""), "app");
+    add("12 linhas no buffer; a 13ª: P-7013 sem cliente → IllegalStateException");
+    if (!full) { add("log: falha na exportação: P-7013 sem cliente: o cadastro foi apagado", "ok"); last.ok = "cause"; return; }
+    add("close() → IOException: disco cheio ao descarregar 12 linhas de pedidos-2026-12.csv");
+    if (impl === "before") {
+      add("log: falha na exportação: disco cheio ao descarregar 12 linhas de pedidos-2026-12.csv", "bad");
+      add("     suprimidas: 0", "bad"); last.bad = "masked";
+    } else {
+      add("log: falha na exportação: P-7013 sem cliente: o cadastro foi apagado", "ok");
+      add("     suprimida: disco cheio ao descarregar 12 linhas de pedidos-2026-12.csv", "ok");
+      last.ok = "suppressed";
+    }
+  }
+  function runReport(status, month, limit) {
+    const by = {};
+    ORDERS.filter(o => (!status || o.status === status) && (!month || o.month === month)).forEach(o => { by[o.region] = (by[o.region] || 0) + o.amount; });
+    return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, limit || 99);
+  }
+  const fmt = rows => rows.map(([r, v]) => r + " " + brl(v)).join(" · ");
+  function report() {
+    log = []; last = { act: "report" };
+    const forget = $("forget").checked;
+    const right = runReport("PAGO", "DECEMBER", 3);
+    if (impl === "before") {
+      add("q.setStatus(PAGO); " + (forget ? "" : "q.setMonth(DECEMBER); ") + "q.setLimit(3); q.run(orders)", "app");
+      st.query = { status: "PAGO", month: forget ? null : "DECEMBER" };
+      const rows = runReport("PAGO", forget ? null : "DECEMBER", 3);
+      showReport(fmt(rows), forget);
+      if (forget) { add("💥 sem setMonth: novembro entrou junto", "bad"); last.bad = "period"; } else last.ok = "report";
+    } else if (impl === "after") {
+      add("Report.of(orders).where(PAGO).in(DECEMBER).top(3)", "app");
+      if (forget) add("sem in(...): o objeto devolvido por where(...) não tem top(...) — não compila", "ok");
+      showReport(fmt(right), false); last.ok = forget ? "noforget" : "report";
+    } else {
+      add("Report.of(orders, DECEMBER).where(PAGO)" + (forget ? "" : ".in(DECEMBER)") + ".rows()", "app");
+      if (forget) add("of(orders, current) já começa com o mês corrente: não existe período nulo", "ok");
+      showReport(fmt(right), false); last.ok = forget ? "noforget" : "report";
+    }
+  }
+  function reuse() {
+    log = []; last = { act: "reuse" };
+    const real = ORDERS.filter(o => o.month === "DECEMBER").reduce((a, o) => a + o.amount, 0);
+    if (impl === "before") {
+      const q = st.query || { status: null, month: null };
+      add("q.setMonth(DECEMBER); q.setLimit(0); q.run(orders)   // a mesma instância", "app");
+      const sum = runReport(q.status, "DECEMBER", 0).reduce((a, r) => a + r[1], 0);
+      add("total do relatório: " + brl(sum) + " · real de dezembro: " + brl(real), sum !== real ? "bad" : "ok");
+      showReport("tudo de dezembro: " + brl(sum), sum !== real);
+      if (sum !== real) { last.bad = "inherit"; } else { last.ok = "noquery"; }
+    } else {
+      add(impl === "after" ? "base.in(DECEMBER).top(6)   // a base nunca recebeu where(PAGO)" : "Report.of(orders, DECEMBER).top(6).rows()", "app");
+      add("total: " + brl(real) + " · real de dezembro: " + brl(real), "ok");
+      showReport("tudo de dezembro: " + brl(real), false); last.ok = "reuse";
+    }
+  }
+  function showReport(t, bad) { const r = $("rep"); r.textContent = "relatório: " + t; r.className = "rep" + (bad ? " bad" : ""); }
+  function reset() { st = fresh(); log = []; last = null; showReport("ainda não rodou", false); render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const sl = $("slots"); sl.replaceChildren();
+    for (let i = 0; i < 10; i++) { const s = document.createElement("span"); if (i < st.leaked) s.className = "leak"; else if (i < st.open) s.className = "used"; sl.append(s); }
+    $("pool-label").textContent = st.open + " de 10 em uso";
+    $("open").textContent = st.open + " / 10"; $("k-open").className = "kpi" + (st.open === 10 ? " bad" : st.open === 0 && last ? " ok" : "");
+    $("refused").textContent = String(st.refused); $("k-refused").className = "kpi" + (st.refused ? " bad" : "");
+    const t = total(); $("stock").textContent = String(t); $("k-stock").className = "kpi" + (t !== 170 ? " bad" : last && last.act === "transfer" ? " ok" : "");
+    $("implicit").textContent = String(st.implicit); $("k-implicit").className = "kpi" + (st.implicit ? " bad" : "");
+    const ul = $("log"); ul.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; ul.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; ul.append(li); });
+    const v = $("verdict");
+    const set = (c, x) => { v.className = "verdict" + (c ? " " + c : ""); v.textContent = x; };
+    if (!last) set("", impl === "before" ? "Quatro classes com o seu try/finally. Rode o lote de cancelamentos e olhe o pool." : impl === "after" ? "O try/finally mora em inTransaction, withExportFile e timed. Repita o roteiro." : "try-with-resources e uma transação que faz ROLLBACK quando ninguém confirmou.");
+    else if (last.bad === "leak") set("bad", "💥 Cada recusa saiu pelo catch sem close: " + st.leaked + " conexões presas. Rode os 5 checkouts.");
+    else if (last.bad === "nopool") set("bad", "💥 Pool esgotado. O código que falha agora estava certo; o vazamento foi do cancelamento.");
+    else if (last.bad === "implicit") set("bad", "💥 O return saiu com a transação aberta, e o close fez COMMIT do débito: 5 unidades sumiram do estoque.");
+    else if (last.bad === "masked") set("bad", "💥 A exceção do close() substituiu a do write: o log fala do disco e o P-7013 sem cliente sumiu.");
+    else if (last.bad === "period") set("bad", "💥 Nada obrigou a informar o período: o top 3 de \"dezembro\" inclui novembro.");
+    else if (last.bad === "inherit") set("bad", "💥 A instância reaproveitada guardou o setStatus(PAGO): enviados e cancelados ficaram de fora do total.");
+    else if (last.ok === "rollback") set("ok", impl === "after" ? "A falha virou exceção, e o helper fez ROLLBACK: nenhum COMMIT implícito, estoque intacto." : "O return continua lá, mas sem commit() o close faz ROLLBACK: o padrão seguro é o padrão.");
+    else if (last.ok === "suppressed") set("ok", "A causa real é a principal; o disco cheio vem anexado como suprimida.");
+    else if (last.ok === "noforget") set("ok", impl === "after" ? "Sem in(...) não existe top(...): esquecer o período é erro de compilação." : "O record começa com o mês corrente: não existe estado sem período.");
+    else if (last.ok === "cancels") set("ok", "Todas as conexões voltaram, inclusive as das recusas: o finally está num lugar só.");
+    else if (last.ok === "cause") set("ok", "Com o disco livre, o log mostra a causa certa. Marque \"disco cheio\" e exporte de novo.");
+    else if (last.ok === "noquery") set("", "Rode o relatório antes, para ter uma consulta para reaproveitar.");
+    else set("ok", "Tudo certo nesta ação.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+    ({ cancels, checkouts, toRJ: () => transfer("CD-RJ"), toPE: () => transfer("CD-PE"), export: exportOrders, report, reuse })[b.dataset.act]();
+    render();
+  }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
