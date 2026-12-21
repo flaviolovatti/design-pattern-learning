@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transactional Outbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: a grade dos 200 pedidos, a história de um pedido e o gráfico do outbox. */
+.faults { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.86rem; }
+.faults label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.faults label.off { color: var(--muted); cursor: default; opacity: 0.6; }
+.faults input { accent-color: var(--accent); }
+.cells { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+.cells button { padding: 0; aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--line); background: var(--ok-soft); min-width: 0; }
+.cells button.ok { background: var(--ok-soft); border-color: var(--ok); }
+.cells button.refused { background: var(--code-bg); border-color: var(--line); }
+.cells button.orphan { background: var(--bad); border-color: var(--bad); }
+.cells button.ghost { background: var(--bad-soft); border: 2px dashed var(--bad); }
+.cells button.doubled { background: var(--warn); border-color: var(--warn); }
+.cells button.dlq { background: var(--warn-soft); border: 2px solid var(--warn); }
+.cells button.sel { outline: 2px solid var(--fg); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.74rem; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--line); }
+.legend i.ok { background: var(--ok-soft); border-color: var(--ok); } .legend i.refused { background: var(--code-bg); }
+.legend i.orphan { background: var(--bad); border-color: var(--bad); } .legend i.ghost { background: var(--bad-soft); border: 2px dashed var(--bad); }
+.legend i.doubled { background: var(--warn); border-color: var(--warn); } .legend i.dlq { background: var(--warn-soft); border: 2px solid var(--warn); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.kpi span { display: block; font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.statline { font: 0.74rem var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.picks button { font: 500 0.74rem var(--font-mono); padding: 3px 9px; }
+.trace { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 17em; overflow: auto; }
+.trace li { overflow-wrap: anywhere; }
+.trace li.app { color: var(--accent); font-weight: 600; }
+.trace li.bad { color: var(--bad); font-weight: 600; }
+.trace li.ok { color: var(--ok); font-weight: 600; }
+.trace li.warn { color: var(--warn); font-weight: 600; }
+.chart svg { display: block; width: 100%; height: auto; color: var(--fg); }
+.chart .band { fill: var(--bad-soft); }
+.chart .axis { stroke: var(--line); stroke-width: 1; }
+.chart .series-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart text { font: 10px var(--font-mono); fill: var(--muted); }
+svg .zone { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html" aria-current="page">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">42 · Arquitetura · microsserviços</span>
+  <h1>Transactional Outbox</h1>
+  <p class="lede">Um serviço que grava no banco e avisa outro serviço pelo broker faz duas escritas, e elas não estão na mesma transação. O outbox grava o evento numa tabela,
+    na mesma transação do pedido, e um relay o publica depois. No exemplo, 200 pedidos pagos precisam baixar o estoque. No caminho, o processo cai, o banco recusa transações
+    e confirmações do broker se perdem.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">200 pedidos, três falhas e um estoque que precisa bater</h2>
+  <p class="hint">Roteiro: em "publica depois do commit", com as três falhas ligadas, clique no P-1007 e no P-1003. Passe para "dentro da transação" e veja os órfãos virarem fantasmas.
+    No Outbox, ligue e desligue o consumidor idempotente. No moderno, olhe o gráfico durante a queda do broker e procure o P-1150 na dead letter.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="commit" aria-pressed="true">antes: publica depois do commit</button>
+          <button type="button" data-impl="inside" aria-pressed="false">antes: publica dentro da transação</button>
+          <button type="button" data-impl="outbox" aria-pressed="false">Outbox</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="group-label">Falhas e consumidor</span>
+      <div class="faults">
+        <label id="l-crash"><input type="checkbox" id="f-crash" checked> processo cai (8 pedidos)</label>
+        <label id="l-failtx"><input type="checkbox" id="f-failtx" checked> banco recusa a transação (5)</label>
+        <label id="l-ack"><input type="checkbox" id="f-ack" checked> ack do broker se perde (10)</label>
+        <label id="l-idem"><input type="checkbox" id="f-idem"> consumidor idempotente</label>
+        <label id="l-outage"><input type="checkbox" id="f-outage" checked> broker fora de 60 s a 90 s</label>
+        <label id="l-limit"><input type="checkbox" id="f-limit" checked> limite de 256 bytes por mensagem</label>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Os 200 pedidos <span>clique para ver a história</span></h3>
+        <div class="cells" id="cells" role="group" aria-label="Pedidos P-1001 a P-1200"></div>
+        <div class="legend">
+          <span><i class="ok"></i>pago, baixou uma vez</span><span><i class="refused"></i>recusado, nada baixou</span>
+          <span><i class="orphan"></i>órfão: pago, estoque não soube</span><span><i class="ghost"></i>fantasma: baixou sem pedido</span>
+          <span><i class="doubled"></i>baixou em dobro</span><span><i class="dlq"></i>na dead letter</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-paid"><span>pagos no banco</span><b id="paid">—</b></div>
+          <div class="kpi" id="k-deliv"><span>entregues ao estoque</span><b id="deliv">—</b></div>
+          <div class="kpi" id="k-orph"><span>órfãos</span><b id="orph">—</b></div>
+          <div class="kpi" id="k-ghost"><span>fantasmas</span><b id="ghost">—</b></div>
+          <div class="kpi" id="k-dbl"><span>baixas em dobro</span><b id="dbl">—</b></div>
+          <div class="kpi" id="k-units"><span>unidades: não saíram · sem venda</span><b id="units">—</b></div>
+        </div>
+        <div class="statline" id="stat"></div>
+      </div>
+      <div class="card">
+        <h3>História do <b id="who" style="font-family:var(--font-mono)">P-1007</b></h3>
+        <div class="picks">
+          <button type="button" data-pick="P-1003">P-1003 ack perdido</button>
+          <button type="button" data-pick="P-1007">P-1007 queda</button>
+          <button type="button" data-pick="P-1013">P-1013 recusa</button>
+          <button type="button" data-pick="P-1150">P-1150 grande</button>
+        </div>
+        <ul class="trace" id="trace" aria-live="polite"></ul>
+        <div class="chart" id="chart-box">
+          <h3>Linhas pendentes no outbox <span>a cada 5 s</span></h3>
+          <div id="chart"></div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: duas escritas, e nenhuma ordem entre elas resolve</h2>
+  <p>O serviço de pedidos grava no banco e publica <code>OrderPaid</code> no broker, e o estoque baixa as unidades quando recebe. São dois sistemas, cada um com o seu commit.
+    O primeiro desenho publica depois do commit. A "correção" óbvia publica antes do commit, ainda dentro da transação. Nos dois casos, uma falha no meio separa o pedido do evento.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">outbox/before/PublishAfterCommit.java</span>
+<pre>db.begin();
+db.insert("orders", ...);  db.insert("loyalty", ...);
+db.commit();
+<span class="bad"><span class="c">// 💥 o processo cai aqui: pedido pago, evento nenhum</span></span>
+<span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt &lt;= 3; attempt++) {
+  <span class="k">try</span> { broker.publish(m); <span class="k">return</span> "pago"; }
+<span class="bad">  <span class="k">catch</span> (BrokerTimeout e) { retries++; }  <span class="c">// gravou ou não? publica de novo</span></span>
+}</pre>
+      <span class="file-tag">outbox/before/PublishInsideTransaction.java</span>
+<pre>db.begin();
+db.insert("orders", ...);
+<span class="bad">publishWithRetry(m);          <span class="c">// a mensagem já saiu...</span></span>
+db.insert("loyalty", ...);    <span class="c">// ...e aqui o banco recusa</span>
+db.commit();
+} <span class="k">catch</span> (DbException e) {
+<span class="bad">  db.rollback();   <span class="c">// desfaz o pedido; a mensagem não tem como voltar</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1: publica depois do commit</span>
+<pre>200 pedidos: 5 recusados pelo banco (rollback), 8 quedas do processo entre o commit e o publish
+10 timeouts no publish, cada um seguido de uma nova tentativa
+mensagens no tópico: 197 · entregues ao estoque: 197
+pagos no banco de pedidos: 195
+<span class="bad">💥 órfãos (pagos e o estoque nunca soube): 8 (P-1007, P-1032, P-1057, ...)</span>
+✓ fantasmas (estoque baixou por pedido que não existe)
+<span class="bad">💥 baixas em dobro: 10 (P-1003, P-1023, P-1043, ...)</span>
+estoque: 34 unidades vendidas que não saíram · 38 unidades baixadas sem venda</pre>
+      <span class="file-tag">saída do cenário 2: publica dentro da transação</span>
+<pre>200 pedidos: 5 rollbacks depois do publish, 8 quedas entre o publish e o commit
+mensagens no tópico: 210 · entregues ao estoque: 210
+pagos no banco de pedidos: 187
+✓ órfãos (pagos e o estoque nunca soube)
+<span class="bad">💥 fantasmas: 13 (P-1007, P-1013, P-1032, ...)</span>
+<span class="bad">💥 baixas em dobro: 10 (P-1003, P-1023, P-1043, ...)</span>
+estoque: 0 unidades vendidas que não saíram · 94 unidades baixadas sem venda</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Órfãos</h3><p>Depois do commit, a queda leva junto o evento, que só existia na memória do processo. São 8 pedidos cobrados e nunca separados, e nenhum log de erro.</p></div>
+    <div class="note bad"><h3>Fantasmas</h3><p>Antes do commit, o broker recebe uma mensagem que o rollback não desfaz. São 13 baixas por pedidos que não existem: 94 unidades a menos no estoque.</p></div>
+    <div class="note bad"><h3>Cópias</h3><p>Um timeout não diz se o broker gravou. Quem tenta de novo pode publicar duas vezes, e quem não tenta pode perder o evento. As 10 baixas em dobro aparecem nos dois desenhos.</p></div>
+    <div class="note warn"><h3>E uma transação distribuída?</h3><p>Um 2PC/XA entre banco e broker resolveria em tese. Mas a maioria dos brokers (Kafka, por exemplo) não participa de XA, e o pedido passaria a depender de o broker estar no ar.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Uma escrita só, no banco; o broker fica com o relay</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 420" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: OutboxOrderService grava orders, loyalty e uma linha na tabela outbox numa única transação local do banco de pedidos. O OutboxRelay lê as linhas pendentes em ordem de seq, publica no broker e marca a linha como ENVIADO. O broker entrega pelo menos uma vez ao IdempotentStockConsumer, que guarda os ids em processed_messages e baixa o estoque uma vez por pedido.</title>
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="60" width="150" height="50" rx="6" class="box"/>
+        <text x="95" y="82" text-anchor="middle" class="t-mono">OutboxOrderService</text>
+        <text x="95" y="99" text-anchor="middle" class="t-small">não fala com o broker</text>
+        <text x="20" y="140" class="t-bad">💥 cai depois do commit?</text>
+        <text x="20" y="158" class="t-small">o evento já está no banco</text>
+        <path d="M170 85 H248" class="edge" marker-end="url(#arr)"/>
+        <text x="209" y="78" text-anchor="middle" class="t-small">1 transação</text>
+
+        <rect x="250" y="20" width="290" height="230" rx="10" class="box-soft"/>
+        <rect x="250" y="20" width="290" height="230" rx="10" class="zone"/>
+        <text x="264" y="40" class="t-accent">BANCO DE PEDIDOS · BEGIN … COMMIT</text>
+        <rect x="266" y="54" width="120" height="36" rx="6" class="box"/><text x="326" y="77" text-anchor="middle" class="t-mono">orders</text>
+        <rect x="404" y="54" width="120" height="36" rx="6" class="box"/><text x="464" y="77" text-anchor="middle" class="t-mono">loyalty</text>
+        <rect x="266" y="106" width="258" height="128" rx="6" class="box-accent"/>
+        <text x="395" y="126" text-anchor="middle" class="t-title">outbox</text>
+        <text x="278" y="146" class="t-stereo">seq · id · aggregate_id · type</text>
+        <text x="278" y="162" class="t-stereo">payload · status · attempts</text>
+        <line x1="278" y1="172" x2="512" y2="172" class="divider"/>
+        <text x="278" y="190" class="t-mono">3  M-3  P-1003  ENVIADO</text>
+        <text x="278" y="206" class="t-mono">7  M-7  P-1007  PENDENTE</text>
+        <text x="278" y="222" class="t-mono">8  M-8  P-1008  PENDENTE</text>
+
+        <rect x="640" y="110" width="240" height="56" rx="6" class="box"/>
+        <text x="760" y="133" text-anchor="middle" class="t-mono">OutboxRelay</text>
+        <text x="760" y="151" text-anchor="middle" class="t-small">a cada N s · em ordem de seq</text>
+        <path d="M524 132 H638" class="edge" marker-end="url(#arr)"/>
+        <text x="592" y="125" text-anchor="middle" class="t-small">lê PENDENTE</text>
+        <path d="M640 156 H526" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="592" y="176" text-anchor="middle" class="t-small">ENVIADO</text>
+
+        <rect x="640" y="220" width="240" height="50" rx="6" class="box-soft"/>
+        <text x="760" y="242" text-anchor="middle" class="t-mono">Broker · tópico pedidos</text>
+        <text x="760" y="259" text-anchor="middle" class="t-small">grava, mas o ack pode se perder</text>
+        <path d="M760 166 V218" class="edge" marker-end="url(#arr)"/>
+        <text x="770" y="197" class="t-mono">publish</text>
+
+        <rect x="640" y="316" width="240" height="70" rx="6" class="box-ok"/>
+        <text x="760" y="338" text-anchor="middle" class="t-mono">IdempotentStockConsumer</text>
+        <text x="760" y="356" text-anchor="middle" class="t-stereo">processed_messages</text>
+        <text x="760" y="374" text-anchor="middle" class="t-small">id já visto? ignora a cópia</text>
+        <path d="M760 270 V314" class="edge" marker-end="url(#arr)"/>
+        <text x="770" y="297" class="t-small">pelo menos uma vez</text>
+
+        <rect x="250" y="321" width="210" height="60" rx="6" class="box"/>
+        <text x="355" y="344" text-anchor="middle" class="t-mono">Inventory</text>
+        <text x="355" y="363" text-anchor="middle" class="t-small">baixa uma vez por pedido</text>
+        <path d="M640 351 H462" class="edge" marker-end="url(#arr)"/>
+        <text x="551" y="343" text-anchor="middle" class="t-ok">efeito uma vez</text>
+
+        <text x="20" y="408" class="t-small">Antes, o serviço de pedidos publicava direto no broker: duas escritas, cada uma com o seu commit.</text>
+      </svg>
+    </div>
+    <figcaption>A borda tracejada é a única transação. O serviço de pedidos só escreve no próprio banco, e a linha do outbox entra no mesmo commit do pedido: ou as duas ficam, ou nenhuma.
+      O relay é um processo à parte, que pode cair e voltar quantas vezes for preciso, porque o estado dele é a coluna <code>status</code>. Ele entrega pelo menos uma vez,
+      e o consumidor idempotente transforma isso em um efeito por pedido.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A queda que não perde nada e o timeout que não baixa duas vezes</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 540" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência em duas partes. A: o OutboxOrderService grava o P-1007 e a linha M-7 e faz commit; o processo cai; na rodada seguinte, o relay lê M-7, publica, marca como ENVIADO, e o estoque baixa 4 unidades. B: o relay publica M-3, o broker grava mas a confirmação se perde e o relay vê um timeout; na rodada seguinte publica M-3 de novo; o estoque recebe duas cópias e ignora a segunda.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <text x="20" y="22" class="t-accent">A · P-1007: O PROCESSO CAI DEPOIS DO COMMIT</text>
+        <rect x="15" y="36" width="150" height="40" rx="6" class="box"/><text x="90" y="61" text-anchor="middle" class="t-title">OrderService</text>
+        <rect x="205" y="36" width="150" height="40" rx="6" class="box-accent"/><text x="280" y="61" text-anchor="middle" class="t-title">banco + outbox</text>
+        <rect x="395" y="36" width="150" height="40" rx="6" class="box"/><text x="470" y="61" text-anchor="middle" class="t-title">OutboxRelay</text>
+        <rect x="565" y="36" width="150" height="40" rx="6" class="box-soft"/><text x="640" y="61" text-anchor="middle" class="t-title">Broker</text>
+        <rect x="735" y="36" width="150" height="40" rx="6" class="box-ok"/><text x="810" y="61" text-anchor="middle" class="t-title">Estoque</text>
+        <line x1="90" y1="76" x2="90" y2="512" class="life"/><line x1="280" y1="76" x2="280" y2="512" class="life"/>
+        <line x1="470" y1="76" x2="470" y2="512" class="life"/><line x1="640" y1="76" x2="640" y2="512" class="life"/>
+        <line x1="810" y1="76" x2="810" y2="512" class="life"/>
+
+        <path d="M90 104 H278" class="edge" marker-end="url(#a2)"/><text x="185" y="98" text-anchor="middle" class="t-small">INSERT orders + outbox M-7</text>
+        <path d="M90 130 H278" class="edge" marker-end="url(#a2)"/><text x="185" y="124" text-anchor="middle" class="t-mono">COMMIT</text>
+        <text x="100" y="160" class="t-bad">💥 o processo cai aqui</text>
+        <path d="M470 190 H282" class="edge" marker-end="url(#a2)"/><text x="375" y="184" text-anchor="middle" class="t-small">SELECT PENDENTE ORDER BY seq</text>
+        <path d="M280 214 H468" class="edge-dash" marker-end="url(#a2)"/><text x="375" y="230" text-anchor="middle" class="t-small">M-7 (PENDENTE)</text>
+        <path d="M470 248 H638" class="edge" marker-end="url(#a2)"/><text x="555" y="242" text-anchor="middle" class="t-mono">publish M-7</text>
+        <path d="M470 272 H282" class="edge" marker-end="url(#a2)"/><text x="375" y="266" text-anchor="middle" class="t-small">UPDATE M-7 → ENVIADO</text>
+        <path d="M640 298 H808" class="edge" marker-end="url(#a2)"/><text x="725" y="292" text-anchor="middle" class="t-mono">M-7</text>
+        <text x="890" y="320" text-anchor="end" class="t-ok">estoque baixa 4 unidades</text>
+
+        <line x1="15" y1="336" x2="885" y2="336" class="divider"/>
+        <text x="20" y="358" class="t-accent">B · P-1003: TIMEOUT COM A MENSAGEM JÁ GRAVADA</text>
+        <path d="M470 384 H638" class="edge" marker-end="url(#a2)"/><text x="555" y="378" text-anchor="middle" class="t-mono">publish M-3</text>
+        <path d="M640 406 H472" class="edge-dash" marker-end="url(#a2)"/><text x="555" y="422" text-anchor="middle" class="t-bad">timeout (gravou, sem ack)</text>
+        <path d="M470 454 H638" class="edge" marker-end="url(#a2)"/><text x="555" y="448" text-anchor="middle" class="t-small">próxima rodada: publish M-3</text>
+        <path d="M640 476 H472" class="edge-dash" marker-end="url(#a2)"/><text x="555" y="492" text-anchor="middle" class="t-small">ok → ENVIADO</text>
+        <path d="M640 506 H808" class="edge" marker-end="url(#a2)"/><text x="725" y="500" text-anchor="middle" class="t-mono">M-3 · M-3</text>
+        <text x="890" y="530" text-anchor="end" class="t-ok">a 2ª cópia já está em processed_messages: ignorada</text>
+      </svg>
+    </div>
+    <figcaption>Em A, ninguém precisa lembrar do evento: ele está numa linha do banco, e a próxima rodada do relay o encontra. Em B, o relay não tem como saber se o broker gravou,
+      e por isso tenta de novo. Quem resolve a cópia é o consumidor, que reconhece o id <code>M-3</code>. O id da mensagem nasce no banco (<code>"M-" + seq</code>),
+      e não no momento do publish. Por isso as duas cópias têm o mesmo id.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A linha no outbox, o relay e o consumidor que reconhece cópias</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">outbox/after/OutboxOrderService.java</span>
+<pre>db.begin();
+<span class="k">try</span> {
+  db.insert("orders", o.id(), ...);
+<span class="hl">  <span class="k">long</span> seq = db.nextSequence();
+  db.insert("outbox", "M-" + seq, Map.of("seq", seq, "type", "OrderPaid",
+      "aggregate_id", o.id(), "payload", o.payload(), "status", "PENDENTE", ...));</span>
+  db.insert("loyalty", o.id(), ...);
+  db.commit();
+} <span class="k">catch</span> (DbException e) {
+  db.rollback();   <span class="c">// o pedido e a linha do outbox voltam juntos</span>
+}</pre>
+      <span class="file-tag">outbox/after/OutboxRelay.java</span>
+<pre><span class="k">for</span> (Map&lt;String, Object&gt; row : pendentesEmOrdemDeSeq(batch)) {
+  <span class="k">try</span> {
+    broker.publish(<span class="k">new</span> Message(id, type, aggregateId, payload));
+<span class="hl">    db.update("outbox", id, Map.of("status", "ENVIADO"));</span>
+  } <span class="k">catch</span> (BrokerTimeout | BrokerUnavailable e) {
+    db.update("outbox", id, Map.of("attempts", attempts + 1));
+    <span class="k">break</span>;   <span class="c">// a próxima rodada recomeça desta linha</span>
+  }
+}</pre>
+      <span class="file-tag">outbox/after/IdempotentStockConsumer.java</span>
+<pre><span class="k">if</span> (processed.contains(m.id())) { ignored++; <span class="k">return</span>; }
+inventory.reserve(m.aggregateId(), Order.parse(m.payload()));
+processed.add(m.id());   <span class="c">// na mesma transação local da baixa</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>Com o consumidor antigo, que baixa sempre
+200 pedidos: 5 rollbacks (pedido e evento voltam juntos), 8 quedas depois do commit
+linhas no outbox: 195 · relay: 20 rodadas, 195 publicações, 10 timeouts
+<span class="hl">P-1007 (o processo caiu logo depois do commit): linha M-7, status ENVIADO</span>
+mensagens no tópico: 205 · entregues: 205
+pagos no banco de pedidos: 195
+✓ órfãos (pagos e o estoque nunca soube)
+✓ fantasmas (estoque baixou por pedido que não existe)
+<span class="bad">💥 baixas em dobro: 10 (P-1003, P-1023, P-1043, ...)</span>
+estoque: 0 unidades vendidas que não saíram · 38 unidades baixadas sem venda
+
+Com consumidor idempotente
+mensagens no tópico: 205 · entregues: 205 · ignoradas por já vistas: 10
+pagos no banco de pedidos: 195
+✓ órfãos (pagos e o estoque nunca soube)
+✓ fantasmas (estoque baixou por pedido que não existe)
+✓ baixas em dobro
+<span class="hl">estoque bate com as vendas, unidade por unidade</span></pre>
+    </div>
+  </div>
+  <p>O outbox resolve órfãos e fantasmas sozinho. As cópias continuam, porque a entrega é pelo menos uma vez, e só somem quando o consumidor é idempotente. Os dois lados formam
+    um contrato só. É o mesmo <code>OrderPaid</code> do <a href="41-domain-events.html">Domain Events (41)</a>: lá o evento sai do agregado e é despachado dentro do processo;
+    aqui ele atravessa para outro serviço e não se perde no caminho. A sequência do banco não volta no rollback, e por isso o P-1013 deixa um buraco em <code>seq</code>.
+    O relay não depende de números contíguos, só da ordem.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Eventos selados, três resultados possíveis e ordem por pedido</h2>
+  <p>O relay clássico para no primeiro erro, e uma mensagem que o broker sempre recusa trava o outbox inteiro. O moderno descreve cada tentativa como um record selado,
+    <code>Published | Retry | DeadLetter</code>, com backoff por linha. Ele também garante a ordem por agregado: uma linha de P-1003 esperando nova tentativa segura só as linhas seguintes do P-1003.
+    Cada pedido gera dois eventos, <code>OrderPaid</code> e <code>InvoiceRequested</code>, gravados com um codec exaustivo.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">outbox/modern/Outbox.java</span>
+<pre><span class="k">public sealed interface</span> OrderEvent <span class="k">permits</span> OrderPaid, InvoiceRequested { ... }
+
+<span class="k">static</span> String encode(OrderEvent e) {
+  <span class="k">return switch</span> (e) {   <span class="c">// um evento novo não compila sem formato</span>
+    <span class="k">case</span> OrderPaid(<span class="k">var</span> id, <span class="k">var</span> lines) -&gt; ...;
+    <span class="k">case</span> InvoiceRequested(<span class="k">var</span> id, <span class="k">var</span> customer, <span class="k">var</span> total) -&gt; customer + ";" + total;
+  };
+}
+
+<span class="k">public sealed interface</span> Outcome <span class="k">permits</span> Published, Retry, DeadLetter { Row row(); }
+
+<span class="k">for</span> (Row row : pending) {
+<span class="hl">  <span class="k">if</span> (blocked.contains(row.aggregateId())) <span class="k">continue</span>;   <span class="c">// ordem por pedido</span></span>
+  <span class="k">if</span> (row.nextAttemptAt() &gt; now) { blocked.add(row.aggregateId()); <span class="k">continue</span>; }
+  <span class="k">switch</span> (attempt(row, now)) {
+    <span class="k">case</span> Published p  -&gt; db.update(..., "status", "ENVIADO");
+    <span class="k">case</span> DeadLetter d -&gt; db.update(..., "status", "DLQ", "reason", d.reason());
+    <span class="k">case</span> Retry r -&gt; { ...; blocked.add(row.aggregateId()); }
+  }
+}
+
+<span class="k">static long</span> backoff(<span class="k">int</span> attempt) { <span class="k">return</span> Math.min(60, 5L &lt;&lt; (attempt - 1)); }
+
+<span class="c">// consumidor: Set.add devolve false para um id já visto</span>
+<span class="k">if</span> (!seen.add(m.id())) { duplicates++; <span class="k">return</span>; }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>1 pedido por segundo; o broker fica fora do ar de t=60 s a t=90 s; o relay roda a cada 5 s.
+linhas no outbox: 390
+Published: 389 · Retry: 16 (6 com o broker fora, 10 timeouts) · DeadLetter: 1
+<span class="hl">  DeadLetter M-299 OrderPaid de P-1150: mensagem de 323 bytes, o limite é 256</span>
+pico de linhas pendentes: 70 · maior atraso até publicar: 39 s · outbox vazio em t=201 s
+
+Do lado do estoque
+entregues: 399 · cópias ignoradas pelo Set.add: 10 · notas fiscais pedidas: 195
+InvoiceRequested que chegou antes do OrderPaid do mesmo pedido: 0 (fora o P-1150)
+pagos no banco de pedidos: 195
+<span class="bad">💥 órfãos (pagos e o estoque nunca soube): 1 (P-1150)</span>
+✓ fantasmas (estoque baixou por pedido que não existe)
+✓ baixas em dobro
+estoque: 80 unidades vendidas que não saíram · 0 unidades baixadas sem venda
+O único órfão é o P-1150, e ele não sumiu: está na dead letter com o motivo, esperando alguém.</pre>
+    </div>
+  </div>
+  <p>Durante a queda do broker, o relay tenta uma vez por rodada e para, sem gastar as tentativas das outras linhas. Os pedidos continuam sendo aceitos, e o outbox cresce até 70 linhas.
+    Quando o broker volta, o atraso máximo foi de 39 s, e nada se perdeu. O <code>start(ScheduledExecutorService, ...)</code> agenda o relay em produção; a demo chama <code>step(t)</code> com um relógio simulado,
+    para os números se repetirem. O backoff aqui é o mínimo. Retry com jitter, circuit breaker e backpressure estão nos capítulos 06, 08 e 32 do caderno de system design.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Órfãos</th><th>Fantasmas</th><th>Baixas em dobro</th><th>Broker fora do ar</th><th>Mensagem que o broker recusa</th></tr></thead>
+      <tbody>
+        <tr><td>publica depois do commit</td><td>8</td><td>0</td><td>10</td><td>o publish falha com o pedido já pago</td><td>pedido pago sem evento</td></tr>
+        <tr><td>publica dentro da transação</td><td>0</td><td>13</td><td>10</td><td>nenhum pedido é aceito</td><td>pedido recusado por causa do broker</td></tr>
+        <tr><td>Outbox + consumidor antigo</td><td>0</td><td>0</td><td>10</td><td>as linhas esperam na tabela</td><td>o relay trava na linha</td></tr>
+        <tr class="us"><td>Outbox + idempotente (after)</td><td>0</td><td>0</td><td>0</td><td>as linhas esperam na tabela</td><td>o relay trava na linha</td></tr>
+        <tr class="us"><td>moderno</td><td>1, na dead letter</td><td>0</td><td>0</td><td>backoff; 39 s de atraso no pior caso</td><td><code>DeadLetter</code> com o motivo; o resto segue</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">O que o outbox custa, e quando é excesso</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Atraso</h3><p>O evento sai quando o relay roda, e não no commit. No cenário 4, o atraso chegou a 39 s com o broker fora. Um poller frequente pesa no banco; um poller espaçado atrasa o evento.</p></div>
+    <div class="note warn"><h3>A tabela cresce</h3><p>Cada evento vira uma linha. É preciso limpar as linhas <code>ENVIADO</code> (um job, ou partições por dia) e indexar <code>(status, seq)</code>, senão o <code>SELECT</code> do relay fica mais lento a cada dia.</p></div>
+    <div class="note warn"><h3>Mais de um relay</h3><p>Duas instâncias lendo as mesmas linhas publicam em dobro e embaralham a ordem. As saídas são <code>SELECT ... FOR UPDATE SKIP LOCKED</code>, uma lease com um relay ativo, ou um relay por faixa de agregados.</p></div>
+    <div class="note warn"><h3>Pelo menos uma vez, sempre</h3><p>O outbox não entrega exatamente uma vez. O efeito único vem do consumidor idempotente, e o tema completo (exactly-once) está no capítulo 14 do caderno de system design.</p></div>
+    <div class="note bad"><h3>Quando é excesso</h3><p>Num monolito com um banco só, o "evento" pode ser uma chamada na mesma transação, sem broker. E eventos cuja perda é aceitável (métricas, analytics, aquecer cache) podem ser publicados direto.</p></div>
+    <div class="note ok"><h3>Poller ou CDC</h3><p>Em vez de consultar a tabela, um conector de CDC como o Debezium lê o log de transações do banco (WAL, binlog) e publica as linhas do outbox, sem polling e com pouco atraso. O custo é mais infraestrutura. CDC está no capítulo 38 do caderno de system design.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma mudança no banco precisa avisar outro serviço, e o aviso não pode se perder: pagamento, estoque, nota fiscal. O outbox é a base da Saga (15) e do CQRS / Event Sourcing (16), também no caderno de system design.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Outbox e os patterns em volta dele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com o Outbox</th></tr></thead>
+      <tbody>
+        <tr><td><a href="41-domain-events.html">Domain Events (41)</a></td><td>O agregado levanta o evento e o despachante o entrega depois do save. Para atravessar o processo sem se perder, esse despachante grava no outbox em vez de chamar o broker.</td></tr>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29)</a></td><td>A linha do outbox é mais uma escrita registrada na unidade de trabalho, e o commit grava o pedido e o evento juntos.</td></tr>
+        <tr><td><a href="24-repository.html">Repository (24)</a></td><td>O <code>save</code> do agregado pode gravar os eventos pendentes no outbox, na mesma transação. É o que o Spring Modulith faz.</td></tr>
+        <tr><td><a href="26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>A publicação de eventos é uma porta de saída. O outbox troca o adaptador síncrono por uma tabela, e o relay é o adaptador que de fato fala com o broker.</td></tr>
+        <tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>Cada linha do outbox é uma intenção serializada, guardada para executar depois, com tentativas e histórico.</td></tr>
+        <tr><td><a href="../behavioral/20-iterator.html">Iterator (20)</a></td><td>O relay percorre o outbox em lotes, em ordem de <code>seq</code>, e retoma de onde parou: um cursor que sobrevive a quedas.</td></tr>
+        <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Published | Retry | DeadLetter</code> é um resultado com três saídas, tratado num <code>switch</code> exaustivo, sem exceção atravessando o laço.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Outbox no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Debezium</td><td>Outbox Event Router (SMT)</td><td>Lê a tabela outbox pelo log do banco e roteia cada linha para um tópico pelo tipo do agregado. As colunas são as do exemplo: id, aggregatetype, aggregateid, type, payload.</td></tr>
+        <tr><td>Spring Modulith</td><td>Event Publication Registry</td><td>Grava cada publicação de evento na tabela <code>event_publication</code>, na transação de quem publicou, e republica as incompletas quando a aplicação reinicia. Com <code>spring-modulith-events-kafka</code>, o evento vai para o broker.</td></tr>
+        <tr><td>Axon Framework</td><td>event store + tracking processors</td><td>Os eventos são gravados na mesma transação do agregado, e os processadores acompanham o fluxo por um token de posição, como o relay acompanha o <code>seq</code>.</td></tr>
+        <tr><td>microservices.io</td><td>Chris Richardson</td><td>Cataloga o Transactional Outbox junto com Polling Publisher, Transaction Log Tailing e Idempotent Consumer, as quatro peças desta página.</td></tr>
+        <tr><td>Fora do Java</td><td>MassTransit, NServiceBus</td><td>No .NET, o outbox vem pronto no barramento, com a tabela de mensagens processadas do lado do consumidor.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que é o problema do dual write?</summary><p>É gravar em dois sistemas que não compartilham transação, como o banco e o broker. Qualquer ordem das duas escritas tem uma janela de falha: commit primeiro deixa pedido sem evento, publicar primeiro deixa evento sem pedido. O outbox reduz tudo a uma escrita local.</p></details>
+    <details><summary>O outbox garante entrega exatamente uma vez?</summary><p>Não. Ele garante pelo menos uma vez: um timeout com a mensagem já gravada vira uma cópia. O efeito único vem do consumidor idempotente, que guarda os ids processados na mesma transação local da baixa.</p></details>
+    <details><summary>Poller ou CDC?</summary><p>O poller é simples, usa só SQL e funciona em qualquer banco, mas pesa no banco e tem o atraso do intervalo. O CDC (Debezium) lê o log de transações, tem pouco atraso e não consulta a tabela, mas exige conector, Kafka Connect e acesso ao log.</p></details>
+    <details><summary>Como manter a ordem dos eventos?</summary><p>Com uma sequência no outbox e publicação em ordem. Em escala, a ordem global vira ordem por agregado: o relay segura as linhas seguintes do mesmo pedido quando uma falha, e o broker particiona pela mesma chave.</p></details>
+    <details><summary>Como rodar mais de um relay?</summary><p>Com <code>SELECT ... FOR UPDATE SKIP LOCKED</code> para cada instância pegar linhas diferentes, com uma lease que mantém um relay ativo por vez, ou dividindo os agregados entre as instâncias. Sem isso, duas instâncias publicam a mesma linha.</p></details>
+    <details><summary>O que fazer com uma mensagem que nunca sai?</summary><p>Limitar as tentativas, guardar o motivo e mandar para uma dead letter com alerta, sem travar o resto. No cenário 4, o P-1150 tem 323 bytes para um limite de 256: alguém precisa corrigir o evento e republicar.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=outbox</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: grava, faz commit e depois publica; 8 órfãos das quedas e 10 baixas em dobro dos retries.</li>
+    <li><b>Cenário 2</b>: publica dentro da transação; os órfãos viram 13 fantasmas, e as 10 baixas em dobro continuam.</li>
+    <li><b>Cenário 3</b>: a tabela outbox e o relay, primeiro com o consumidor antigo (10 cópias baixadas) e depois com o idempotente (estoque bate).</li>
+    <li><b>Cenário 4</b>: eventos selados, <code>Published | Retry | DeadLetter</code>, o broker fora de 60 s a 90 s e o P-1150 na dead letter.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/outbox</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const num = n => n.toLocaleString("pt-BR");
+
+  // ---------- Sample.java ----------
+  const ORDERS = [];
+  for (let i = 1; i <= 200; i++) {
+    const n = i === 150 ? 40 : 1 + i % 3, lines = [];
+    let total = 0;
+    for (let j = 1; j <= n; j++) {
+      const sku = 1 + (i * 7 + j) % 10, qty = 1 + (i + j) % 3;
+      lines.push([sku, qty]);
+      total += qty * (2990 + sku * 1000);
+    }
+    ORDERS.push({
+      i, id: "P-" + (1000 + i), customer: "cliente-" + (1 + i % 37), lines, total,
+      units: lines.reduce((s, l) => s + l[1], 0),
+      payload: lines.map(l => "SKU-" + l[0] + ":" + l[1]).join(",")
+    });
+  }
+  const BY_ID = new Map(ORDERS.map(o => [o.id, o]));
+
+  // ---------- os quatro desenhos ----------
+  function simulate(impl, f) {
+    const crash = o => f.crash && o.i % 25 === 7;
+    const failTx = o => f.failtx && o.i % 40 === 13;
+    const ack = id => f.ack && (Number(id.slice(2)) - 1000) % 20 === 3;
+    const paid = new Set(), times = new Map(), tr = {}, queue = [], st = { errors: 0, crashes: 0 };
+    ORDERS.forEach(o => { tr[o.id] = []; times.set(o.id, 0); });
+    const log = (id, cls, txt) => tr[id].push([cls, txt]);
+    const msg = (id, type, o, payload) => ({ id, type, agg: o.id, payload });
+    let dlq = new Set();
+
+    if (impl === "commit" || impl === "inside") {
+      st.retries = 0;
+      const publish = (o, m) => {
+        queue.push(m);
+        if (ack(o.id)) {
+          st.retries++;
+          log(o.id, "bad", "publish " + m.id + " → timeout: o broker gravou, a confirmação se perdeu");
+          log(o.id, "", "na dúvida, retry: publish " + m.id + " de novo → ok");
+          queue.push(m);
+        } else {
+          log(o.id, "", "publish " + m.id + " → ok");
+        }
+      };
+      for (const o of ORDERS) {
+        const m = msg("evt-" + o.id, "OrderPaid", o, o.payload);
+        if (impl === "commit") {
+          log(o.id, "app", "BEGIN · INSERT orders · INSERT loyalty");
+          if (failTx(o)) { st.errors++; log(o.id, "bad", "INSERT loyalty viola uma constraint → ROLLBACK"); log(o.id, "", "o cliente vê o erro; nada foi publicado"); continue; }
+          log(o.id, "ok", "COMMIT: pedido PAGO"); paid.add(o.id);
+          if (crash(o)) { st.crashes++; log(o.id, "bad", "💥 o processo cai entre o commit e o publish"); log(o.id, "bad", "quando ele volta, ninguém lembra deste evento"); continue; }
+          publish(o, m);
+        } else {
+          log(o.id, "app", "BEGIN · INSERT orders");
+          publish(o, m);
+          if (crash(o)) { st.crashes++; log(o.id, "bad", "💥 o processo cai entre o publish e o commit"); log(o.id, "bad", "o banco desfaz a transação; a mensagem já saiu"); continue; }
+          if (failTx(o)) { st.errors++; log(o.id, "bad", "INSERT loyalty viola uma constraint → ROLLBACK"); log(o.id, "bad", "o pedido volta; a mensagem não tem como voltar"); continue; }
+          log(o.id, "ok", "INSERT loyalty · COMMIT: pedido PAGO"); paid.add(o.id);
+        }
+      }
+    } else if (impl === "outbox") {
+      const rows = [], lost = new Set();
+      let seq = 0;
+      Object.assign(st, { rounds: 0, published: 0, failures: 0 });
+      const pending = () => rows.filter(r => r.status === "PENDENTE");
+      const poll = () => {
+        st.rounds++;
+        for (const r of pending().slice(0, 50)) {
+          queue.push(r.m);
+          if (ack(r.agg) && !lost.has(r.id)) {
+            lost.add(r.id); st.failures++; r.attempts++;
+            log(r.agg, "bad", "relay, rodada " + st.rounds + ": publish " + r.id + " → timeout (gravou, sem ack); a linha continua PENDENTE");
+            break;
+          }
+          r.status = "ENVIADO"; st.published++;
+          log(r.agg, "", "relay, rodada " + st.rounds + ": publish " + r.id + " → ok · UPDATE " + r.id + " ENVIADO");
+        }
+      };
+      for (const o of ORDERS) {
+        log(o.id, "app", "BEGIN · INSERT orders");
+        const id = "M-" + (++seq);
+        log(o.id, "", "INSERT outbox " + id + " (OrderPaid, PENDENTE)");
+        if (failTx(o)) {
+          st.errors++;
+          log(o.id, "bad", "INSERT loyalty viola uma constraint → ROLLBACK");
+          log(o.id, "ok", "o pedido e a linha " + id + " voltam juntos: nada a publicar");
+        } else {
+          log(o.id, "ok", "INSERT loyalty · COMMIT: pedido e evento gravados juntos"); paid.add(o.id);
+          rows.push({ seq, id, agg: o.id, status: "PENDENTE", attempts: 0, m: msg(id, "OrderPaid", o, o.payload) });
+          if (crash(o)) { st.crashes++; log(o.id, "warn", "💥 o processo cai depois do commit: tanto faz, o evento está no banco"); }
+        }
+        if (o.i % 10 === 0) poll();
+      }
+      for (let k = 0; k < 1000 && pending().length > 0; k++) poll();
+      st.rows = rows.length;
+    } else {
+      const rows = [], lost = new Set(), series = [];
+      let seq = 0, avail = true, peak = 0, end = 0, maxLag = 0;
+      Object.assign(st, { pub: 0, retry: 0, retryDown: 0, dead: [] });
+      const limit = f.limit ? 256 : Infinity;
+      const pendingRows = () => rows.filter(r => r.status === "PENDENTE");
+      const write = (o, t) => {
+        log(o.id, "app", "t=" + t + " s · BEGIN · INSERT orders");
+        const evs = [["OrderPaid", o.payload], ["InvoiceRequested", o.customer + ";" + o.total]];
+        const made = evs.map(([type, payload]) => {
+          const id = "M-" + (++seq);
+          log(o.id, "", "INSERT outbox " + id + " " + type + " (" + payload.length + " bytes)");
+          return { seq, id, agg: o.id, type, payload, created: t, attempts: 0, next: t, status: "PENDENTE" };
+        });
+        if (failTx(o)) {
+          st.errors++;
+          log(o.id, "bad", "INSERT loyalty viola uma constraint → ROLLBACK");
+          log(o.id, "ok", "o pedido e as linhas " + made[0].id + " e " + made[1].id + " voltam juntos");
+          return;
+        }
+        log(o.id, "ok", "INSERT loyalty · COMMIT"); paid.add(o.id); rows.push(...made);
+        if (crash(o)) { st.crashes++; log(o.id, "warn", "💥 o processo cai depois do commit: tanto faz, os eventos estão no banco"); }
+      };
+      const step = now => {
+        const blocked = new Set();
+        for (const r of pendingRows()) {
+          if (blocked.has(r.agg)) continue;
+          if (r.next > now) { blocked.add(r.agg); continue; }
+          let out;
+          if (!avail) out = { k: "retry", reason: "broker indisponível" };
+          else if (r.payload.length > limit) out = { k: "dead", reason: "mensagem de " + r.payload.length + " bytes, o limite é 256" };
+          else {
+            queue.push({ id: r.id, type: r.type, agg: r.agg, payload: r.payload });
+            if (r.type === "OrderPaid" && ack(r.agg) && !lost.has(r.id)) { lost.add(r.id); out = { k: "retry", reason: "timeout" }; }
+            else out = { k: "pub" };
+          }
+          if (out.k === "retry") {
+            const attempt = r.attempts + 1;
+            if (attempt >= 6) out = { k: "dead", reason: attempt + " tentativas: " + out.reason };
+            else { out.attempt = attempt; out.nextAt = now + Math.min(60, 5 * 2 ** (attempt - 1)); }
+          }
+          if (out.k === "pub") {
+            r.status = "ENVIADO"; st.pub++; maxLag = Math.max(maxLag, now - r.created);
+            log(r.agg, "", "t=" + now + " s · Published " + r.id + " " + r.type + " (atraso " + (now - r.created) + " s)");
+          } else if (out.k === "dead") {
+            r.status = "DLQ"; st.dead.push(r); dlq.add(r.agg);
+            log(r.agg, "warn", "t=" + now + " s · DeadLetter " + r.id + " " + r.type + ": " + out.reason);
+          } else {
+            r.attempts = out.attempt; r.next = out.nextAt; blocked.add(r.agg); st.retry++;
+            if (out.reason === "broker indisponível") st.retryDown++;
+            log(r.agg, "bad", "t=" + now + " s · Retry " + r.id + " " + r.type + ": " + out.reason + "; tentativa " + out.attempt + ", de novo em t=" + out.nextAt + " s");
+            if (out.reason === "broker indisponível") break;
+          }
+        }
+      };
+      for (let t = 1; t <= 1000; t++) {
+        if (t <= 200) write(ORDERS[t - 1], t);
+        avail = !f.outage || t < 60 || t >= 90;
+        if (t % 5 === 0) {
+          const p = pendingRows().length;
+          peak = Math.max(peak, p); series.push([t, p]);
+          step(t);
+        }
+        if (t > 200 && pendingRows().length === 0) { end = t; break; }
+      }
+      Object.assign(st, { rows: rows.length, peak, end, maxLag, series });
+    }
+
+    // ---------- o consumidor ----------
+    const seen = new Set();
+    let ignored = 0, invoices = 0;
+    const idem = impl === "modern" || (impl === "outbox" && f.idem);
+    for (const m of queue) {
+      if (idem && seen.has(m.id)) { ignored++; log(m.agg, "ok", "estoque: " + m.id + " já está em processed_messages → ignorada"); continue; }
+      seen.add(m.id);
+      if (m.type === "InvoiceRequested") { invoices++; log(m.agg, "", "faturamento recebe " + m.id + ": nota fiscal pedida"); continue; }
+      const o = BY_ID.get(m.agg), n = times.get(m.agg) + 1;
+      times.set(m.agg, n);
+      log(m.agg, n > 1 ? "bad" : "", "estoque recebe " + m.id + " → baixa " + o.units + " unidades" + (n > 1 ? " de novo (" + n + "ª vez)" : ""));
+    }
+
+    // ---------- Audit.java ----------
+    const a = { paid: paid.size, orphans: [], ghosts: [], doubled: [], notReserved: 0, wrong: 0 };
+    const status = {};
+    for (const o of ORDERS) {
+      const n = times.get(o.id), p = paid.has(o.id);
+      if (p && n === 0) { a.orphans.push(o.id); a.notReserved += o.units; }
+      else if (!p) a.wrong += n * o.units;
+      else a.wrong += (n - 1) * o.units;
+      if (!p && n > 0) a.ghosts.push(o.id);
+      if (p && n > 1) a.doubled.push(o.id);
+      status[o.id] = dlq.has(o.id) ? "dlq" : !p ? (n > 0 ? "ghost" : "refused") : n === 0 ? "orphan" : n > 1 ? "doubled" : "ok";
+    }
+    return { impl, f, st, a, tr, status, topic: queue.length, ignored, invoices, idem };
+  }
+
+  // ---------- tela ----------
+  const state = { impl: "commit", pick: "P-1007", idem: false };
+  const boxes = { crash: $("f-crash"), failtx: $("f-failtx"), ack: $("f-ack"), idem: $("f-idem"), outage: $("f-outage"), limit: $("f-limit") };
+  const cells = $("cells");
+  for (const o of ORDERS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.id = o.id; b.title = o.id;
+    b.addEventListener("click", () => { state.pick = o.id; render(); });
+    cells.appendChild(b);
+  }
+
+  const STATUS_TXT = { ok: "pago, baixou uma vez", refused: "recusado, nada baixou", orphan: "órfão", ghost: "fantasma", doubled: "baixou em dobro", dlq: "na dead letter" };
+
+  function chart(series, end, outage) {
+    const W = 400, H = 130, L = 30, B = 18, T = 8, R = 8;
+    const maxT = Math.max(end || 0, series.length ? series[series.length - 1][0] : 0, 200);
+    const maxY = Math.max(10, ...series.map(s => s[1]));
+    const x = t => L + (W - L - R) * t / maxT, y = v => H - B - (H - B - T) * v / maxY;
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Linhas pendentes no outbox ao longo do tempo"><title>Linhas pendentes no outbox ao longo do tempo</title>';
+    if (outage) s += '<rect class="band" x="' + x(60) + '" y="' + T + '" width="' + (x(90) - x(60)) + '" height="' + (H - B - T) + '"/><text x="' + x(75) + '" y="' + (H - B - 4) + '" text-anchor="middle">broker fora</text>';
+    s += '<line class="axis" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/><line class="axis" x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - B) + '"/>';
+    s += '<text x="' + (L - 4) + '" y="' + (y(maxY) + 4) + '" text-anchor="end">' + maxY + '</text><text x="' + (L - 4) + '" y="' + (H - B) + '" text-anchor="end">0</text>';
+    for (const t of [0, 100, 200]) if (t <= maxT) s += '<text x="' + x(t) + '" y="' + (H - 4) + '" text-anchor="middle">' + t + ' s</text>';
+    s += '<polyline class="series-line" points="' + series.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ") + '"/></svg>';
+    return s;
+  }
+
+  function verdict(r) {
+    const { a, impl, f } = r, bad = [];
+    if (a.orphans.length) bad.push(a.orphans.length + (a.orphans.length === 1 ? " órfão" : " órfãos"));
+    if (a.ghosts.length) bad.push(a.ghosts.length + " fantasmas");
+    if (a.doubled.length) bad.push(a.doubled.length + " baixas em dobro");
+    const why = [];
+    if (impl === "commit" && a.orphans.length) why.push("o evento morreu com o processo entre o commit e o publish");
+    if (impl === "inside" && a.ghosts.length) why.push("a mensagem saiu antes de um commit que não aconteceu, e o rollback não a desfaz");
+    if (a.doubled.length && impl !== "outbox") why.push("o retry depois do timeout publicou de novo o que o broker já tinha");
+    if (a.doubled.length && impl === "outbox") why.push("o relay entrega pelo menos uma vez; ligue o consumidor idempotente");
+    if (impl === "modern" && a.orphans.length) why.push("o P-1150 não sumiu: está na dead letter com o motivo, esperando alguém corrigir e republicar");
+    if (bad.length) return ["bad", "💥 " + bad.join(", ") + ": " + why.join("; ") + "."];
+    if (impl === "commit" || impl === "inside") {
+      return ["", (f.crash || f.failtx || f.ack) ? "Com estas falhas, o desenho aguentou. Ligue as outras: cada uma abre uma janela diferente entre as duas escritas."
+        : "Sem falhas, as duas escritas parecem bastar. O problema só aparece quando algo cai no meio: ligue as falhas."];
+    }
+    return ["ok", impl === "modern"
+      ? "✓ Estoque bate com as vendas" + (f.outage ? ". A queda do broker só atrasou: nada se perdeu, e a ordem por pedido ficou de pé." : ", e cada pedido foi publicado na ordem dos seus eventos.")
+      : "✓ Estoque bate com as vendas, unidade por unidade: o outbox não perde nem inventa eventos, e o consumidor idempotente desfaz as cópias."];
+  }
+
+  function render() {
+    const impl = state.impl;
+    boxes.idem.checked = impl === "outbox" ? state.idem : impl === "modern";
+    const f = Object.fromEntries(Object.entries(boxes).map(([k, el]) => [k, el.checked]));
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const enable = { idem: impl === "outbox", outage: impl === "modern", limit: impl === "modern" };
+    for (const k of Object.keys(enable)) {
+      boxes[k].disabled = !enable[k];
+      $("l-" + k).classList.toggle("off", !enable[k]);
+    }
+    const r = simulate(impl, f);
+
+    for (const b of cells.children) {
+      const s = r.status[b.dataset.id];
+      b.className = s + (b.dataset.id === state.pick ? " sel" : "");
+      b.setAttribute("aria-label", b.dataset.id + ": " + STATUS_TXT[s]);
+      b.setAttribute("aria-pressed", String(b.dataset.id === state.pick));
+    }
+    const { a, st } = r;
+    $("paid").textContent = num(a.paid);
+    $("deliv").textContent = num(r.topic);
+    $("orph").textContent = num(a.orphans.length);
+    $("ghost").textContent = num(a.ghosts.length);
+    $("dbl").textContent = num(a.doubled.length);
+    $("units").textContent = num(a.notReserved) + " · " + num(a.wrong);
+    $("k-orph").className = "kpi " + (a.orphans.length ? "bad" : "ok");
+    $("k-ghost").className = "kpi " + (a.ghosts.length ? "bad" : "ok");
+    $("k-dbl").className = "kpi " + (a.doubled.length ? "bad" : "ok");
+    $("k-units").className = "kpi " + (a.notReserved || a.wrong ? "bad" : "ok");
+
+    let stat;
+    if (impl === "commit") stat = st.errors + " recusados · " + st.crashes + " quedas entre o commit e o publish · " + st.retries + " retries depois de timeout";
+    else if (impl === "inside") stat = st.errors + " rollbacks depois do publish · " + st.crashes + " quedas entre o publish e o commit";
+    else if (impl === "outbox") stat = "linhas no outbox " + st.rows + " · relay: " + st.rounds + " rodadas, " + st.published + " publicações, " + st.failures + " timeouts" + (r.idem ? " · ignoradas por já vistas " + r.ignored : "");
+    else stat = "linhas no outbox " + st.rows + " · Published " + st.pub + " · Retry " + st.retry + " (" + st.retryDown + " com o broker fora, " + (st.retry - st.retryDown) + " timeouts) · DeadLetter " + st.dead.length
+      + " · pico de pendentes " + st.peak + " · maior atraso " + st.maxLag + " s · outbox vazio em t=" + st.end + " s · cópias ignoradas " + r.ignored + " · notas fiscais " + r.invoices;
+    $("stat").textContent = stat;
+
+    $("who").textContent = state.pick;
+    const ul = $("trace");
+    ul.textContent = "";
+    for (const [cls, txt] of r.tr[state.pick]) {
+      const li = document.createElement("li");
+      if (cls) li.className = cls;
+      li.textContent = txt;
+      ul.appendChild(li);
+    }
+    const end = document.createElement("li");
+    const s = r.status[state.pick];
+    end.className = s === "ok" || s === "refused" ? "ok" : s === "dlq" ? "warn" : "bad";
+    end.textContent = "→ " + STATUS_TXT[s];
+    ul.appendChild(end);
+
+    $("chart-box").hidden = impl !== "modern";
+    $("chart").innerHTML = impl === "modern" ? chart(st.series, st.end, f.outage) : "";
+
+    const [cls, txt] = verdict(r);
+    $("verdict").className = "verdict" + (cls ? " " + cls : "");
+    $("verdict").textContent = txt;
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { state.impl = b.dataset.impl; render(); }));
+  document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => { state.pick = b.dataset.pick; render(); }));
+  boxes.idem.addEventListener("change", () => { state.idem = boxes.idem.checked; });
+  Object.values(boxes).forEach(el => el.addEventListener("change", render));
+  render();
+})();
+</script>

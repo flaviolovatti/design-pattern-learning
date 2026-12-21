@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domain Events</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura,
+   verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: pedidos com os efeitos de cada um, o registro do que foi disparado e a auditoria. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.orders td.num { white-space: nowrap; }
+.orders td.num, .orders td:first-child { white-space: nowrap; }
+.sim .board { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+.orders td, .orders th { padding: 7px 8px; }
+@media (max-width: 760px) { .sim .board { grid-template-columns: 1fr; } }
+.orders td:last-child { white-space: nowrap; }
+.orders td.bad { color: var(--bad); font-weight: 600; }
+.orders td button { padding: 2px 9px; font-size: 0.72rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips span { font: 500 0.68rem var(--font-mono); padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chips span.on { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+.chips span.ghost { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 17em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.ev { color: var(--accent); font-weight: 600; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.log li.tx { color: var(--muted); }
+.checks label.off { opacity: 0.5; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html" aria-current="page">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">41 · Arquitetura · DDD</span>
+  <h1>Domain Events</h1>
+  <p class="lede">Um evento de domínio é um fato que já aconteceu, com nome no passado: <code>OrderPaid</code>, <code>OrderCancelled</code>. O agregado registra o fato; quem se interessa reage
+    depois que a mudança foi gravada. O exemplo é o pagamento de pedidos de uma loja: e-mail, pontos de fidelidade, separação no CD e nota fiscal, disparados por três canais de pagamento
+    que cada um lembrou de um pedaço.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Pague pedidos, derrube o e-mail e o banco</h2>
+  <p class="hint">Roteiro: no "antes", pague o P-4001 (app), o P-4004 (webhook) e o P-4005 (admin) e compare os efeitos. Marque "SMTP fora do ar" e pague o P-4002; marque "commit falha" e pague o P-4003.
+    Repita no "Domain Events". No moderno, marque "o processo cai depois do commit" e pague o P-4007.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: chamadas diretas</button>
+          <button type="button" data-impl="after" aria-pressed="true">Domain Events</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: selados e imutáveis</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="checks" role="group" aria-label="Falhas no próximo pagamento">
+      <label><input type="checkbox" id="f-mail"> SMTP fora do ar no próximo pagamento</label>
+      <label><input type="checkbox" id="f-commit"> commit falha no próximo pagamento</label>
+      <label id="l-crash"><input type="checkbox" id="f-crash"> o processo cai depois do commit</label>
+      <label id="l-coupon"><input type="checkbox" id="f-coupon"> regra nova: cupom de recompra (≥ R$ 300,00)</label>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pedidos do dia <span>(os 8 primeiros de 20)</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>pedido · canal</th><th>total</th><th>status</th><th>efeitos</th><th></th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" id="all">pagar os 20 do dia</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-paid"><span>pagos</span><b id="v-paid">0</b></div>
+          <div class="kpi" id="k-inv"><span>pagos sem nota</span><b id="v-inv">0</b></div>
+          <div class="kpi" id="k-mail"><span>pagos sem e-mail</span><b id="v-mail">0</b></div>
+          <div class="kpi" id="k-ghost"><span>não pagos com efeitos</span><b id="v-ghost">0</b></div>
+          <div class="kpi" id="k-cp"><span>cupons</span><b id="v-cp">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que aconteceu</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <h3>Quem o pagamento conhece</h3>
+        <div class="chips" id="knows"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o pagamento chama todo mundo, e cada canal chama quem lembrou</h2>
+  <p>O <code>PaymentService</code> do app marca o pedido como pago e chama fidelidade, CD, e-mail e nota, um depois do outro, dentro da transação. O painel do atendimento e o webhook do gateway
+    também pagam pedidos, e cada um copiou só uma parte da lista.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">domainevents/before/PaymentService.java</span>
+<pre>s.db.begin();
+<span class="k">try</span> {
+  s.db.update(orderId, "PAGO");
+<span class="bad">  s.loyalty.credit(orderId, o.totalCents() / 100);
+  s.warehouse.pick(orderId);
+  s.mailer.send(orderId, o.customer(), "Pedido " + orderId + " pago!");
+  s.invoices.issue(orderId, o.totalCents());</span>
+  s.db.commit();
+  <span class="k">return</span> "pago";
+} <span class="k">catch</span> (RuntimeException e) {
+  s.db.rollback();   <span class="c">// o banco volta; o CD, o e-mail e a nota, não</span>
+  ...
+}</pre>
+      <span class="file-tag">domainevents/before/AdminPanel.java</span>
+<pre>s.db.update(orderId, "PAGO");
+s.mailer.send(orderId, o.customer(), "Pedido " + orderId + " pago!");
+s.db.commit();
+<span class="bad"><span class="c">// pontos, separação e nota: ninguém lembrou</span></span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 1 e 2</span>
+<pre>P-4001   app     → e-mail, pontos, separação, nota
+P-4004   webhook → separação, nota
+P-4005   admin   → e-mail
+
+pagos   e-mails  pontos  separação  notas
+20      16       12      16         16
+<span class="bad">💥 4 pedidos pagos sem nota fiscal (admin), 4 sem e-mail
+   (webhook), 8 sem pontos.</span>
+
+O SMTP cai no pagamento do P-4002 (R$ 246,52)
+P-4002 → falhou: SMTP fora do ar
+status no banco: PENDENTE · efeitos que ficaram:
+<span class="bad">  pontos, separação</span>
+
+O commit falha no P-4003 (R$ 319,83)
+P-4003 → falhou: commit falhou: conexão com o banco caiu
+status no banco: PENDENTE · efeitos que ficaram:
+<span class="bad">  e-mail, pontos, separação, nota</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>O pagamento conhece todo mundo</h3><p>O <code>PaymentService</code> depende de 5 sistemas. A regra do cupom de recompra, que é do marketing, obriga a editar as 3 classes de pagamento.</p></div>
+    <div class="note bad"><h3>Cada canal, uma lista</h3><p>Os 4 pedidos pagos pelo admin ficaram sem nota fiscal; os 4 do webhook, sem e-mail; 8 pedidos, sem pontos. Ninguém errou de propósito: a lista mora em três lugares.</p></div>
+    <div class="note bad"><h3>Efeito que não volta</h3><p>O rollback desfaz o status, não o e-mail, a nota nem a ordem de separação. Um e-mail fora do ar cancela um pagamento; um commit que falha deixa um "pago!" na caixa da cliente.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O agregado registra o fato; os handlers reagem a ele</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 410" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: app, admin e webhook chamam o caso de uso PayOrder; PayOrder usa o OrderRepository e o agregado Order, que registra o evento OrderPaid; depois do commit, PayOrder entrega os eventos ao EventDispatcher, que chama os handlers de e-mail, pontos, separação, nota e cupom</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="20" y="28" class="t-accent">CANAIS · só chamam o caso de uso</text>
+        <rect x="20" y="42" width="150" height="34" rx="6" class="box"/><text x="95" y="64" text-anchor="middle" class="t-mono">app</text>
+        <rect x="20" y="90" width="150" height="34" rx="6" class="box"/><text x="95" y="112" text-anchor="middle" class="t-mono">admin</text>
+        <rect x="20" y="138" width="150" height="34" rx="6" class="box"/><text x="95" y="160" text-anchor="middle" class="t-mono">webhook</text>
+        <path d="M170 59 H200 V107 H228" class="edge"/><path d="M170 107 H228" class="edge" marker-end="url(#arr)"/><path d="M170 155 H200 V107" class="edge"/>
+
+        <rect x="230" y="62" width="230" height="90" rx="8" class="box-accent"/>
+        <text x="345" y="84" text-anchor="middle" class="t-title">PayOrder</text>
+        <text x="242" y="106" class="t-mono">pay(id, canal)</text>
+        <text x="242" y="124" class="t-small">load · order.pay · save · COMMIT</text>
+        <text x="242" y="140" class="t-small">e só então dispatch(pullEvents())</text>
+
+        <rect x="530" y="20" width="350" height="96" rx="8" class="box"/>
+        <text x="705" y="40" text-anchor="middle" class="t-stereo">agregado</text>
+        <text x="705" y="58" text-anchor="middle" class="t-title">Order</text>
+        <text x="542" y="80" class="t-mono">pay(canal) · cancel()</text>
+        <text x="542" y="98" class="t-mono">List&lt;DomainEvent&gt; pullEvents()</text>
+        <path d="M460 80 H528" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="530" y="132" width="170" height="40" rx="6" class="box-soft"/><text x="615" y="157" text-anchor="middle" class="t-mono">OrderRepository</text>
+        <path d="M460 140 H528" class="edge" marker-end="url(#arr)"/>
+        <rect x="720" y="132" width="160" height="54" rx="6" class="box-ok"/>
+        <text x="800" y="150" text-anchor="middle" class="t-stereo">«evento»</text>
+        <text x="800" y="168" text-anchor="middle" class="t-mono">OrderPaid</text>
+        <path d="M800 116 V130" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="808" y="126" class="t-small">registra</text>
+
+        <rect x="230" y="200" width="230" height="56" rx="8" class="box-accent"/>
+        <text x="345" y="222" text-anchor="middle" class="t-title">EventDispatcher</text>
+        <text x="242" y="244" class="t-mono">on(tipo, handler) · dispatch</text>
+        <path d="M345 152 V198" class="edge" marker-end="url(#arr)"/>
+        <text x="353" y="182" class="t-small">depois do commit</text>
+
+        <rect x="530" y="200" width="160" height="56" rx="8" class="box"/>
+        <text x="610" y="222" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="610" y="240" text-anchor="middle" class="t-mono">EventHandler&lt;E&gt;</text>
+        <path d="M460 228 H528" class="edge" marker-end="url(#arr)"/>
+
+                <rect x="20" y="310" width="160" height="40" rx="6" class="box"/><text x="100" y="335" text-anchor="middle" class="t-mono">SendConfirmationEmail</text>
+        <rect x="195" y="310" width="160" height="40" rx="6" class="box"/><text x="275" y="335" text-anchor="middle" class="t-mono">CreditLoyaltyPoints</text>
+        <rect x="370" y="310" width="160" height="40" rx="6" class="box"/><text x="450" y="335" text-anchor="middle" class="t-mono">StartPicking</text>
+        <rect x="545" y="310" width="160" height="40" rx="6" class="box"/><text x="625" y="335" text-anchor="middle" class="t-mono">IssueInvoice</text>
+        <rect x="720" y="310" width="160" height="40" rx="6" class="box-ok"/><text x="800" y="335" text-anchor="middle" class="t-mono">IssueRepurchaseCoupon</text>
+        <path d="M100 310 V286 H800 V310" class="edge-dash"/>
+        <path d="M275 310 V286" class="edge-dash"/><path d="M450 310 V286" class="edge-dash"/><path d="M625 310 V286" class="edge-dash"/>
+        <path d="M610 286 V258" class="edge-dash" marker-end="url(#tri)"/>
+        <text x="20" y="376" class="t-accent">HANDLERS · cada um cuida de uma coisa</text>
+        <text x="20" y="396" class="t-small">A regra nova (verde) é uma classe nova e uma linha em Wiring. O agregado não sabe que ela existe.</text>
+      </svg>
+    </div>
+    <figcaption>Evans descreve o evento de domínio como algo que aconteceu e que os especialistas do negócio querem registrar; Vernon (<i>Implementing DDD</i>) mostra o agregado guardando os eventos
+      até o serviço de aplicação publicá-los. O mecanismo é o do <a href="../behavioral/02-observer.html">Observer (02)</a>; a diferença é o que circula: um fato do domínio, imutável,
+      com nome no passado, que pode ser guardado, reenviado e lido por quem nem existia quando ele aconteceu.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Pagar o P-4002 com o SMTP fora do ar</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: PayOrder chama pay no Order, que registra OrderPaid; PayOrder salva e faz commit no banco; depois puxa os eventos e entrega ao EventDispatcher, que chama os handlers; o de e-mail falha e volta como a refazer, os de pontos, separação e nota funcionam, e o pedido continua pago</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="140" height="40" rx="6" class="box-accent"/><text x="90" y="41" text-anchor="middle" class="t-title">PayOrder</text>
+        <rect x="210" y="16" width="150" height="40" rx="6" class="box"/><text x="285" y="41" text-anchor="middle" class="t-title">P-4002 : Order</text>
+        <rect x="410" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="475" y="41" text-anchor="middle" class="t-title">Database</text>
+        <rect x="590" y="16" width="140" height="40" rx="6" class="box-accent"/><text x="660" y="41" text-anchor="middle" class="t-title">Dispatcher</text>
+        <rect x="770" y="16" width="110" height="40" rx="6" class="box"/><text x="825" y="41" text-anchor="middle" class="t-title">handlers</text>
+        <line x1="90" y1="56" x2="90" y2="322" class="life"/><line x1="285" y1="56" x2="285" y2="322" class="life"/>
+        <line x1="475" y1="56" x2="475" y2="322" class="life"/><line x1="660" y1="56" x2="660" y2="322" class="life"/><line x1="825" y1="56" x2="825" y2="322" class="life"/>
+        <path d="M90 84 H283" class="edge" marker-end="url(#a2)"/><text x="186" y="78" text-anchor="middle" class="t-mono">pay("app")</text>
+        <text x="295" y="104" class="t-small">status = PAGO; registra OrderPaid</text>
+        <path d="M90 128 H473" class="edge" marker-end="url(#a2)"/><text x="280" y="122" text-anchor="middle" class="t-mono">save · COMMIT</text>
+        <path d="M90 156 H283" class="edge" marker-end="url(#a2)"/><text x="186" y="150" text-anchor="middle" class="t-mono">pullEvents()</text>
+        <path d="M283 172 H92" class="edge-dash" marker-end="url(#a2)"/><text x="186" y="188" text-anchor="middle" class="t-small">[OrderPaid(P-4002)]</text>
+        <path d="M90 212 H658" class="edge" marker-end="url(#a2)"/><text x="375" y="206" text-anchor="middle" class="t-mono">dispatch(eventos)</text>
+        <path d="M660 236 H823" class="edge" marker-end="url(#a2)"/><text x="742" y="230" text-anchor="middle" class="t-mono">e-mail</text>
+        <path d="M823 252 H662" class="edge-dash" marker-end="url(#a2)"/><text x="742" y="268" text-anchor="middle" class="t-bad">SMTP fora do ar</text>
+        <path d="M660 290 H823" class="edge" marker-end="url(#a2)"/><text x="742" y="284" text-anchor="middle" class="t-mono">pontos · CD · nota</text>
+        <text x="20" y="318" class="t-ok">O pedido continua PAGO; a falha do e-mail volta como "a refazer".</text>
+      </svg>
+    </div>
+    <figcaption>A ordem é o que importa: os efeitos só começam depois do <code>COMMIT</code>, e cada handler é independente. Se o commit falha, <code>pullEvents()</code> nem é chamado:
+      nenhum e-mail, nenhuma nota. Se um handler falha, os outros seguem, e o pagamento não é desfeito por causa de um e-mail.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O agregado, o caso de uso e um handler</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">domainevents/after/Order.java</span>
+<pre><span class="k">public void</span> pay(String channel) {
+  <span class="k">if</span> (!status.equals("PENDENTE")) {
+    <span class="k">throw new</span> IllegalStateException(id + " já está " + status);
+  }
+  status = "PAGO";
+<span class="hl">  events.add(<span class="k">new</span> OrderPaid(id, customer, totalCents, channel));</span>
+}
+
+<span class="k">public</span> List&lt;DomainEvent&gt; pullEvents() {
+  List&lt;DomainEvent&gt; out = List.copyOf(events);
+  events.clear();
+  <span class="k">return</span> out;
+}</pre>
+      <span class="file-tag">domainevents/after/PayOrder.java</span>
+<pre>db.begin();
+order = orders.load(orderId);
+change.accept(order);
+orders.save(order);
+db.commit();                 <span class="c">// falhou? rollback e nenhum efeito</span>
+<span class="hl">List&lt;String&gt; failures = dispatcher.dispatch(order.pullEvents());</span></pre>
+      <span class="file-tag">domainevents/after/IssueRepurchaseCoupon.java</span>
+<pre><span class="k">public void</span> handle(OrderPaid e) {
+  <span class="k">if</span> (e.totalCents() &gt;= 30_000) coupons.issue(e.orderId());
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>P-4001   app     → e-mail, pontos, separação, nota
+P-4004   webhook → e-mail, pontos, separação, nota
+P-4005   admin   → e-mail, pontos, separação, nota
+pagos   e-mails  pontos  separação  notas
+<span class="hl">20      20       20      20         20</span>
+
+As mesmas falhas
+P-4001 → pago
+P-4002 → pago, a refazer: [SendConfirmationEmail em
+         P-4002: SMTP fora do ar]
+         status: PAGO · efeitos: pontos, separação, nota
+P-4003 → falhou: commit falhou: conexão com o banco caiu
+         (nenhum efeito)
+         status: PENDENTE · efeitos: nenhum
+<span class="hl">3 tentativas: 2 pagos, 0 pedido(s) não pagos com efeitos</span>
+
+A regra do cupom: um handler novo
+IssueRepurchaseCoupon registrado em Wiring: 13 cupons
+  para os 13 pedidos a partir de R$ 300,00
+classes de pagamento alteradas: 0 · classes novas: 1
+  · linhas em Wiring: 1</pre>
+    </div>
+  </div>
+  <p>Os três canais chamam o mesmo <code>PayOrder</code>, então a lista de efeitos é uma só. O pagamento não sabe quantos handlers existem; o marketing ganha o cupom com uma classe nova
+    e uma linha em <code>Wiring</code>, sem abrir nenhuma classe de pagamento (o <a href="../principles/34-ocp.html">OCP (34)</a> na prática).</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Eventos selados, um agregado que devolve os fatos, e o limite do desenho</h2>
+  <p>Com records, o evento é imutável sem esforço, e com <code>sealed</code> a lista de fatos possíveis é fechada: um <code>switch</code> sobre <code>OrderEvent</code> não compila se
+    alguém acrescentar um evento sem tratá-lo. O agregado imutável não guarda lista nenhuma: cada decisão devolve o estado novo e os eventos juntos.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">domainevents/modern/Orders.java</span>
+<pre><span class="k">public sealed interface</span> OrderEvent <span class="k">permits</span> OrderPaid, OrderCancelled { ... }
+<span class="k">public record</span> OrderPaid(String orderId, String customer,
+                        <span class="k">long</span> totalCents, String channel) <span class="k">implements</span> OrderEvent { }
+
+<span class="k">public record</span> Decision(Order order, List&lt;OrderEvent&gt; events) { }
+
+<span class="k">public record</span> Order(String id, ..., Status status) {
+  <span class="k">public</span> Decision pay(String channel) {
+    ...
+<span class="hl">    <span class="k">return new</span> Decision(<span class="k">new</span> Order(id, ..., Status.PAGO),
+        List.of(<span class="k">new</span> OrderPaid(id, customer, totalCents, channel)));</span>
+  }
+}
+
+<span class="k">return switch</span> (e) {
+  <span class="k">case</span> OrderPaid p -&gt; p.orderId() + " pago pelo " + p.channel() + ...;
+  <span class="k">case</span> OrderCancelled c <span class="k">when</span> c.wasPaid() -&gt; ... "estornar" ...;
+  <span class="k">case</span> OrderCancelled c -&gt; ... "antes do pagamento";
+};</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Linha do tempo (switch exaustivo sobre OrderEvent)
+P-4001 pago pelo app: R$ 173,21
+P-4004 pago pelo webhook: R$ 393,14
+P-4005 pago pelo admin: R$ 466,45
+P-4004 cancelado: estornar R$ 393,14
+P-4006 cancelado antes do pagamento
+pontos: 1032 → 639 depois do estorno do P-4004
+  · P-4004 na separação: não
+
+O processo cai entre o commit e a publicação
+<span class="bad">P-4007 → 💥 processo caiu depois do commit:
+         1 evento(s) perdido(s)
+status no banco: PAGO · efeitos: nenhum</span>
+pagos: 3 · sem nota: 1 · sem e-mail: 1
+<span class="bad">💥 O pedido está pago e ninguém vai saber: o evento
+   só existia na memória do processo.</span></pre>
+    </div>
+  </div>
+  <p>O último cenário é o limite honesto do desenho: o commit grava o pedido, a publicação acontece em memória logo depois, e entre os dois existe uma janela. Se o processo morre nela,
+    o pedido fica pago para sempre sem nota, sem e-mail e sem separação. A saída é gravar o evento na mesma transação do pedido e publicá-lo de lá: o
+    <a href="42-outbox.html">Transactional Outbox (42)</a>.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Quem conhece os efeitos</th><th>Canais</th><th>E-mail fora do ar</th><th>Commit falha</th><th>Processo cai depois do commit</th></tr></thead>
+      <tbody>
+        <tr><td>Chamadas diretas (before)</td><td>cada classe de pagamento</td><td>3 listas diferentes</td><td>desfaz o pagamento; pontos e CD ficam</td><td>e-mail, nota e CD de pedido não pago</td><td>nada se perde: tudo já saiu antes</td></tr>
+        <tr class="us"><td>Domain Events (after)</td><td>os handlers registrados</td><td>uma lista só</td><td>pedido pago; e-mail a refazer</td><td>nenhum efeito</td><td>evento perdido</td></tr>
+        <tr class="us"><td>Selados + imutável (modern)</td><td>idem, e o compilador cobra os casos</td><td>idem</td><td>idem</td><td>idem</td><td>evento perdido → Outbox (42)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Um efeito só</h3><p>Se pagar um pedido tem uma consequência e não há outra à vista, uma chamada direta depois do commit é mais simples de ler e de depurar do que um evento e um handler.</p></div>
+    <div class="note warn"><h3>Fluxo escondido</h3><p>Com dez handlers, "o que acontece quando um pedido é pago?" deixa de ser uma leitura de código e vira uma busca por <code>OrderPaid.class</code>. Mantenha o registro num lugar só e com nome.</p></div>
+    <div class="note warn"><h3>Evento não é comando</h3><p><code>SendEmail</code> é um pedido para alguém fazer algo; <code>OrderPaid</code> é um fato. Eventos com nome de ordem acoplam quem publica a quem recebe, e o ganho some.</p></div>
+    <div class="note warn"><h3>Entrega em memória</h3><p>Despachar no mesmo processo perde o evento se o processo cair depois do commit, e não sobrevive a um deploy no meio. Para efeitos que não podem faltar (nota fiscal), use o Outbox (42).</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma mudança do domínio com várias consequências de times diferentes, consequências que mudam mais do que a regra, e mais de um caminho que leva à mesma mudança.</p></div>
+    <div class="note ok"><h3>Entre serviços</h3><p>O mesmo fato publicado num broker vira integração entre sistemas. Coreografia, consistência eventual e Saga são assunto do caderno de system design; aqui o foco é dentro de um serviço.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Domain Events e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Domain Events</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../behavioral/02-observer.html">Observer (02)</a></td><td>O mecanismo de assinatura e notificação. Domain Events acrescenta o conteúdo: um fato do domínio, imutável, entregue depois do commit.</td></tr>
+        <tr><td><a href="../behavioral/21-mediator.html">Mediator (21)</a></td><td>O dispatcher é um mediador entre quem publica e quem reage; nenhum dos lados conhece o outro.</td></tr>
+        <tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>O comando pede ("pague o pedido") e pode ser recusado; o evento conta o que já aconteceu ("pedido pago") e não pode.</td></tr>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29)</a></td><td>O commit da unidade de trabalho é o momento certo de publicar: o 29 já tinha o <code>afterCommit</code> para o e-mail.</td></tr>
+        <tr><td><a href="30-service-layer.html">Service Layer (30)</a></td><td>O caso de uso é quem carrega, salva, confirma e publica. O agregado só registra.</td></tr>
+        <tr><td><a href="24-repository.html">Repository (24)</a></td><td>Um repositório pode puxar os eventos do agregado ao salvar (é o que o Spring Data faz).</td></tr>
+        <tr><td><a href="42-outbox.html">Transactional Outbox (42, próximo)</a></td><td>Grava os eventos na mesma transação do agregado, para que nenhum se perca entre o commit e a publicação.</td></tr>
+        <tr><td><a href="../principles/33-srp.html">SRP (33)</a> e <a href="../principles/34-ocp.html">OCP (34)</a></td><td>Cada handler responde a um ator; regra nova é handler novo, sem abrir o pagamento.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Eventos de domínio no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Spring</td><td><code>ApplicationEventPublisher.publishEvent(new OrderPaid(...))</code></td><td>Entrega síncrona, no mesmo processo, para os <code>@EventListener</code>.</td></tr>
+        <tr><td>Spring</td><td><code>@TransactionalEventListener(phase = AFTER_COMMIT)</code></td><td>O handler só roda depois do commit, como o <code>PayOrder</code> deste exemplo. Tem a mesma janela de perda se o processo cair.</td></tr>
+        <tr><td>Spring Data</td><td><code>AbstractAggregateRoot.registerEvent(...)</code></td><td>O agregado guarda os eventos e o repositório os publica no <code>save</code>: o <code>pullEvents()</code> pronto.</td></tr>
+        <tr><td>Axon, Eventuate</td><td><code>AggregateLifecycle.apply(event)</code></td><td>Frameworks em que o evento é central; no Axon ele também é o registro do estado (event sourcing).</td></tr>
+        <tr><td>Jakarta EE / CDI</td><td><code>Event&lt;OrderPaid&gt;.fire(...)</code>, <code>@Observes(during = AFTER_SUCCESS)</code></td><td>A mesma ideia, com a fase da transação no observador.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre um evento de domínio e o Observer?</summary><p>O Observer é o mecanismo: alguém assina, alguém notifica. O evento de domínio é o que circula: um fato do negócio, com nome no passado, imutável, que pode ser guardado e reenviado. Dá para implementar eventos de domínio com Observer, com um broker ou com uma tabela.</p></details>
+    <details><summary>Quem cria o evento: o agregado ou o serviço?</summary><p>O agregado, porque é ele que sabe que a mudança aconteceu e é válida. O serviço de aplicação só decide quando publicar, normalmente depois de salvar e confirmar.</p></details>
+    <details><summary>Por que publicar depois do commit, e não antes?</summary><p>Porque um efeito externo (e-mail, nota, outro sistema) não volta num rollback. Publicar antes significa avisar o mundo de algo que pode não ter acontecido, como o "pedido pago!" do P-4003 no "antes".</p></details>
+    <details><summary>E se o processo cair entre o commit e a publicação?</summary><p>O evento se perde, porque só existia em memória. A solução é gravá-lo numa tabela de saída na mesma transação e publicar a partir dela (Transactional Outbox), aceitando que um handler pode receber o mesmo evento duas vezes.</p></details>
+    <details><summary>Um handler que falha deve desfazer o pagamento?</summary><p>Não. O pagamento é o fato; o e-mail é uma consequência. A falha do handler é registrada e refeita, sem tocar no pedido. Se uma consequência precisa ser atômica com a mudança, ela não é handler: faz parte do agregado ou da transação.</p></details>
+    <details><summary>Evento de domínio e evento de integração são a mesma coisa?</summary><p>Não necessariamente. O de domínio é interno, pode carregar detalhes do modelo e mudar com ele. O de integração é um contrato público entre serviços, versionado e estável. É comum um handler traduzir um no outro.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=domain-events</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: três canais, três listas de efeitos; 4 pedidos sem nota, 4 sem e-mail, 8 sem pontos, e a regra do cupom que exige editar 3 classes.</li>
+    <li><b>Cenário 2</b>: o SMTP que desfaz um pagamento e deixa pontos e separação, e o commit que falha depois do e-mail e da nota.</li>
+    <li><b>Cenário 3</b>: <code>OrderPaid</code> e os handlers depois do commit; 20 de 20 com todos os efeitos, as mesmas falhas sem efeito fantasma e o cupom como handler novo.</li>
+    <li><b>Cenário 4</b>: eventos selados e agregado imutável, o estorno do cancelamento e o processo que cai entre o commit e a publicação.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/domainevents</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---------- Sample.java ----------
+  const ORDERS = [];
+  for (let i = 1; i <= 20; i++) ORDERS.push({ id: "P-" + (4000 + i), customer: "cliente-" + (i % 7 + 1), total: 9990 + (i * 7331) % 60000, ch: i % 5 === 0 ? "admin" : i % 5 === 4 ? "webhook" : "app" });
+  const byId = id => ORDERS.find(o => o.id === id);
+
+  let impl = "after", st, log, last;
+  // ---------- Store.java ----------
+  function fresh() {
+    const status = {}; ORDERS.forEach(o => status[o.id] = "PENDENTE");
+    return { status, mail: new Set(), points: {}, pick: new Set(), inv: new Set(), coupons: new Set() };
+  }
+  const L = (t, c) => log.push({ t, c: c || "" });
+  const fx = id => {
+    const o = [];
+    if (st.mail.has(id)) o.push("e-mail");
+    if ((st.points[id] || 0) > 0) o.push("pontos");
+    if (st.pick.has(id)) o.push("separação");
+    if (st.inv.has(id)) o.push("nota");
+    if (st.coupons.has(id)) o.push("cupom");
+    return o;
+  };
+  function takeFlags() {
+    const f = { mail: $("f-mail").checked, commit: $("f-commit").checked, crash: $("f-crash").checked && impl !== "before" };
+    $("f-mail").checked = false; $("f-commit").checked = false; $("f-crash").checked = false;
+    return f;
+  }
+
+  // ---------- before: PaymentService, AdminPanel, GatewayWebhook ----------
+  function payBefore(o, f) {
+    const tx = {};
+    const effect = (name, fn) => { fn(); L("  " + name, "tx"); };
+    if (o.ch === "app") {
+      L("PaymentService.pay(\"" + o.id + "\") · BEGIN");
+      tx[o.id] = "PAGO";
+      effect("loyalty.credit(" + Math.floor(o.total / 100) + ")", () => st.points[o.id] = (st.points[o.id] || 0) + Math.floor(o.total / 100));
+      effect("warehouse.pick", () => st.pick.add(o.id));
+      if (f.mail) { L("  mailer.send → SMTP fora do ar · ROLLBACK", "bad"); L("💥 status volta a PENDENTE; pontos e separação já saíram", "bad"); last = "b-mail"; return; }
+      effect("mailer.send(\"Pedido " + o.id + " pago!\")", () => st.mail.add(o.id));
+      effect("invoices.issue", () => st.inv.add(o.id));
+    } else if (o.ch === "admin") {
+      L("AdminPanel.markPaid(\"" + o.id + "\") · BEGIN");
+      tx[o.id] = "PAGO";
+      if (f.mail) { L("  mailer.send → SMTP fora do ar (exceção até a tela)", "bad"); L("💥 sem try: a transação fica aberta e o pedido não é pago", "bad"); last = "b-mail"; return; }
+      effect("mailer.send(\"Pedido " + o.id + " pago!\")", () => st.mail.add(o.id));
+      L("  pontos, separação e nota: ninguém lembrou", "bad");
+    } else {
+      L("GatewayWebhook.onPaid(\"" + o.id + "\") · BEGIN");
+      tx[o.id] = "PAGO";
+      effect("warehouse.pick", () => st.pick.add(o.id));
+      effect("invoices.issue", () => st.inv.add(o.id));
+      L("  e-mail e pontos: ficaram de fora", "bad");
+    }
+    if (f.commit) { L("COMMIT → falhou: conexão com o banco caiu", "bad"); L("💥 status PENDENTE, mas " + (fx(o.id).join(", ") || "nada") + " já saiu", "bad"); last = "b-commit"; return; }
+    Object.assign(st.status, tx); L("COMMIT · " + o.id + " PAGO", "ok");
+    last = o.ch === "app" ? "b-ok" : "b-partial";
+  }
+
+  // ---------- after/modern: PayOrder + EventDispatcher / PayAndPublish + Bus ----------
+  const HANDLERS = () => {
+    const h = [
+      ["SendConfirmationEmail", (e, f) => { if (f.mail) throw new Error("SMTP fora do ar"); st.mail.add(e.id); }],
+      ["CreditLoyaltyPoints", e => st.points[e.id] = (st.points[e.id] || 0) + Math.floor(e.total / 100)],
+      ["StartPicking", e => st.pick.add(e.id)],
+      ["IssueInvoice", e => st.inv.add(e.id)]
+    ];
+    if ($("f-coupon").checked) h.push(["IssueRepurchaseCoupon", e => { if (e.total >= 30000) st.coupons.add(e.id); }]);
+    return h;
+  };
+  function payEvents(o, f) {
+    const uc = impl === "after" ? "PayOrder" : "PayAndPublish";
+    L(uc + ".pay(\"" + o.id + "\", \"" + o.ch + "\") · BEGIN");
+    if (st.status[o.id] !== "PENDENTE") { L("  order.pay → recusado: " + o.id + " já está " + st.status[o.id] + " · ROLLBACK", "bad"); last = "refused"; return; }
+    L(impl === "after" ? "  order.pay(\"" + o.ch + "\") → registra OrderPaid" : "  order.pay(\"" + o.ch + "\") → Decision(PAGO, [OrderPaid])", "ev");
+    L("  save · COMMIT", "tx");
+    if (f.commit) { L("COMMIT → falhou: conexão com o banco caiu · ROLLBACK", "bad"); L("nenhum evento publicado: nenhum efeito", "ok"); last = "a-commit"; return; }
+    st.status[o.id] = "PAGO";
+    if (f.crash) { L("💥 processo caiu depois do commit: 1 evento perdido", "bad"); L("💥 " + o.id + " PAGO no banco, sem e-mail, nota nem separação", "bad"); last = "crash"; return; }
+    L(impl === "after" ? "dispatch(pullEvents()) → OrderPaid(" + o.id + ")" : "bus.publish([OrderPaid(" + o.id + ")])", "ev");
+    const fails = [];
+    HANDLERS().forEach(([n, fn]) => {
+      try { fn(o, f); L("  " + n + " ✓", "tx"); }
+      catch (err) { fails.push(n); L("  " + n + " ✗ " + err.message + " → a refazer", "bad"); }
+    });
+    if (impl === "modern") L("  timeline: " + o.id + " pago pelo " + o.ch + ": " + brl(o.total), "tx");
+    last = fails.length ? "a-mail" : "a-ok";
+  }
+  function cancelModern(o) {
+    L("PayAndPublish.cancel(\"" + o.id + "\") · BEGIN");
+    const was = st.status[o.id];
+    if (was === "CANCELADO") { L("  recusado: " + o.id + " já está cancelado", "bad"); last = "refused"; return; }
+    st.status[o.id] = "CANCELADO";
+    L("  order.cancel() → Decision(CANCELADO, [OrderCancelled(wasPaid=" + (was === "PAGO") + ")]) · COMMIT", "ev");
+    if (was === "PAGO") {
+      const p = Math.floor(o.total / 100);
+      st.points[o.id] = (st.points[o.id] || 0) - p; st.pick.delete(o.id);
+      L("  loyalty.debit(" + p + ") ✓ · warehouse.cancel ✓", "tx");
+      L("  timeline: " + o.id + " cancelado: estornar " + brl(o.total), "tx");
+    } else L("  timeline: " + o.id + " cancelado antes do pagamento", "tx");
+    last = "cancel";
+  }
+
+  function pay(id) { log = []; const f = takeFlags(); const o = byId(id); if (impl === "before") payBefore(o, f); else payEvents(o, f); }
+  function payAll() {
+    st = fresh(); log = [];
+    ORDERS.forEach(o => { const keep = log.length; if (impl === "before") payBefore(o, {}); else payEvents(o, {}); log.length = keep; });
+    const a = audit();
+    L("20 pedidos: " + a.paid + " pagos · e-mails " + a.mails + " · pontos " + a.points + " · separação " + a.pick + " · notas " + a.inv + (st.coupons.size ? " · cupons " + st.coupons.size : ""), a.noInv ? "bad" : "ok");
+    last = impl === "before" ? "b-day" : "a-day";
+  }
+  function audit() {
+    let paid = 0, mails = 0, points = 0, pick = 0, inv = 0, noInv = 0, noMail = 0, ghost = 0;
+    ORDERS.forEach(({ id }) => {
+      const p = st.status[id] === "PAGO", m = st.mail.has(id), pt = (st.points[id] || 0) > 0, pk = st.pick.has(id), iv = st.inv.has(id);
+      if (p) paid++; if (m) mails++; if (pt) points++; if (pk) pick++; if (iv) inv++;
+      if (p && !iv) noInv++; if (p && !m) noMail++;
+      if (!p && st.status[id] !== "CANCELADO" && (m || pt || pk || iv)) ghost++;
+    });
+    return { paid, mails, points, pick, inv, noInv, noMail, ghost };
+  }
+  function reset() { st = fresh(); log = []; last = null; ["f-mail", "f-commit", "f-crash"].forEach(i => $(i).checked = false); render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    $("f-crash").disabled = impl === "before"; $("l-crash").className = impl === "before" ? "off" : "";
+    $("f-coupon").disabled = impl === "before"; $("l-coupon").className = impl === "before" ? "off" : "";
+    const tb = $("orders"); tb.replaceChildren();
+    ORDERS.slice(0, 8).forEach(o => {
+      const tr = document.createElement("tr");
+      const td = (t, cls) => { const d = document.createElement("td"); if (t !== null) d.textContent = t; if (cls) d.className = cls; tr.append(d); return d; };
+      td(o.id + " · " + o.ch, "mono"); td(brl(o.total), "mono num");
+      const paid = st.status[o.id] === "PAGO";
+      td(st.status[o.id], "mono");
+      const chips = td(null); const box = document.createElement("div"); box.className = "chips";
+      const has = fx(o.id);
+      ["e-mail", "pontos", "separação", "nota", "cupom"].forEach(n => {
+        if (n === "cupom" && !st.coupons.size && !$("f-coupon").checked) return;
+        const s = document.createElement("span"); s.textContent = n;
+        s.className = has.includes(n) ? (paid ? "on" : "ghost") : "";
+        box.append(s);
+      });
+      chips.append(box);
+      const bt = td(null);
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "pagar";
+      b.addEventListener("click", () => { pay(o.id); render(); }); bt.append(b);
+      if (impl === "modern") {
+        const c = document.createElement("button"); c.type = "button"; c.textContent = "cancelar"; c.style.marginLeft = "4px";
+        c.addEventListener("click", () => { log = []; cancelModern(o); render(); }); bt.append(c);
+      }
+      tb.append(tr);
+    });
+    const a = audit();
+    $("v-paid").textContent = String(a.paid); $("v-inv").textContent = String(a.noInv); $("v-mail").textContent = String(a.noMail);
+    $("v-ghost").textContent = String(a.ghost); $("v-cp").textContent = String(st.coupons.size);
+    $("k-inv").className = "kpi" + (a.noInv ? " bad" : a.paid ? " ok" : "");
+    $("k-mail").className = "kpi" + (a.noMail ? " bad" : a.paid ? " ok" : "");
+    $("k-ghost").className = "kpi" + (a.ghost ? " bad" : a.paid ? " ok" : "");
+
+    const lg = $("log"); lg.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; lg.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; lg.append(li); });
+
+    const kn = $("knows"); kn.replaceChildren();
+    const names = impl === "before" ? ["loyalty", "warehouse", "mailer", "invoices", "db"] : ["OrderRepository", "EventDispatcher"];
+    names.forEach(n => { const s = document.createElement("span"); s.textContent = n; s.className = impl === "before" ? "ghost" : "on"; kn.append(s); });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    const msgs = {
+      "b-ok": ["", "O app chama os quatro sistemas. Agora pague o P-4004 (webhook) e o P-4005 (admin)."],
+      "b-partial": ["bad", "💥 Este canal copiou só parte da lista: o pedido está pago e faltam efeitos. A lista de efeitos mora em três classes."],
+      "b-mail": ["bad", "💥 Um e-mail fora do ar impediu o pagamento, e o que já tinha saído (pontos, separação) não volta com o rollback."],
+      "b-commit": ["bad", "💥 Os efeitos saíram antes do commit, e o commit falhou: a cliente foi avisada de um pagamento que o banco não tem."],
+      "b-day": ["bad", "💥 20 pagos, mas 4 sem nota (admin), 4 sem e-mail (webhook) e 8 sem pontos. Para a regra do cupom, seriam 3 classes a editar."],
+      "a-ok": ["ok", "O agregado registrou OrderPaid, o commit passou e os handlers reagiram. O canal não sabe quais efeitos existem."],
+      "a-mail": ["ok", "O e-mail falhou e voltou como \"a refazer\". O pedido continua pago e os outros handlers rodaram."],
+      "a-commit": ["ok", "O commit falhou antes de qualquer publicação: nenhum e-mail, nenhuma nota, nenhum efeito fantasma."],
+      "a-day": ["ok", "20 de 20 com todos os efeitos, pelos três canais. Marque a regra do cupom e pague o dia de novo: só muda a lista de handlers."],
+      "crash": ["bad", "💥 O pedido foi gravado como pago e o evento só existia em memória. Ninguém vai emitir a nota: é o problema que o Outbox (42) resolve."],
+      "refused": ["", "O agregado recusou a mudança: nenhum evento foi registrado."],
+      "cancel": ["ok", "OrderCancelled com wasPaid: os handlers estornaram os pontos e tiraram o pedido da separação."]
+    };
+    if (!last) set("", impl === "before" ? "Três canais de pagamento, cada um com a sua lista de efeitos. Pague um pedido de cada canal." : impl === "after" ? "Todos os canais chamam PayOrder, e os efeitos são handlers de OrderPaid. Tente as mesmas falhas." : "Records selados e um agregado que devolve os eventos. Marque \"o processo cai\" e pague o P-4007.");
+    else set(...msgs[last]);
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  $("all").addEventListener("click", () => { payAll(); render(); });
+  $("f-coupon").addEventListener("change", render);
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
