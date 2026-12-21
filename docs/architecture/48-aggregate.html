@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aggregate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: os comandos do simulador, o pedido, as invariantes e o histórico. */
+.cmds { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmds button { font-size: 0.82rem; padding: 6px 11px; }
+.cmds button.script { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.sum dt { color: var(--muted); }
+.sum dd { margin: 0; font-family: var(--font-mono); text-align: right; }
+.sum dd.bad { color: var(--bad); font-weight: 600; }
+.inv { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; }
+.inv li { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+.inv li b { font-family: var(--font-mono); font-size: 0.78rem; }
+.inv li.ok { border-color: var(--ok); }
+.inv li.ok b { color: var(--ok); }
+.inv li.bad { border-color: var(--bad); background: var(--bad-soft); }
+.inv li.bad b { color: var(--bad); }
+.inv li.was { border-color: var(--warn); }
+.inv li.was b { color: var(--warn); }
+.inv li span { color: var(--muted); overflow-wrap: anywhere; }
+.inv li.bad span { color: var(--bad); }
+.trace { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 24em; overflow: auto; }
+.trace li { overflow-wrap: anywhere; }
+.trace li.app { color: var(--fg); font-weight: 600; margin-top: 4px; }
+.trace li.app:first-child { margin-top: 0; }
+.trace li.bad { color: var(--bad); font-weight: 600; }
+.trace li.ok { color: var(--ok); }
+.trace li.warn { color: var(--warn); font-weight: 600; }
+.trace li.ev { color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.kpi span { display: block; font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+svg .zone { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-bad { fill: none; stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 5 4; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+    <a href="48-aggregate.html" aria-current="page">48 Aggregate</a>
+    <a href="49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+  </nav>
+  <span class="eyebrow">48 · Arquitetura · DDD</span>
+  <h1>Aggregate</h1>
+  <p class="lede">Um agregado é um grupo de objetos que muda junto e tem uma porta só, a raiz. As invariantes que envolvem o grupo inteiro são conferidas ali,
+    numa transação, e quem está fora guarda apenas o id. No exemplo, o pedido P-2001 recebe sete comandos de quatro lugares (cliente, tela de edição, estoque e atendimento).
+    No modelo anêmico, quatro deles deixam o pedido inválido. Com o agregado, nenhum.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Os mesmos comandos, com e sem uma raiz que diga não</h2>
+  <p class="hint">Roteiro: no modo anêmico, clique em "roteiro do P-2001" e olhe os passos 4, 5 e 7. Troque para agregado: são os mesmos comandos, e a raiz recusa dois deles.
+    Depois monte a sua sequência: no anêmico, aplique o cupom duas vezes, ou adicione Fone até passar de 5. O histórico é refeito do zero a cada troca de modo.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Modelo</span>
+        <div class="seg" role="group" aria-label="Modelo">
+          <button type="button" data-mode="anemic" aria-pressed="true">antes: pedido anêmico</button>
+          <button type="button" data-mode="aggregate" aria-pressed="false">depois: agregado</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="group-label">Comandos (quem chama, o quê)</span>
+      <div class="cmds" role="group" aria-label="Comandos">
+        <button type="button" data-cmd="addF">cliente: +1 Fone</button>
+        <button type="button" data-cmd="addC">cliente: +1 Cabo</button>
+        <button type="button" data-cmd="coupon">cliente: cupom VALE50</button>
+        <button type="button" data-cmd="editC">tela de edição: Cabo para 9</button>
+        <button type="button" data-cmd="oos">estoque: Cabo esgotado</button>
+        <button type="button" data-cmd="pay">cliente: pagar</button>
+        <button type="button" data-cmd="addK">atendimento: +1 Capa</button>
+        <button type="button" data-cmd="script" class="script">roteiro do P-2001</button>
+        <button type="button" data-cmd="undo">desfazer</button>
+        <button type="button" data-cmd="reset">limpar</button>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pedido P-2001 <span id="status">ABERTO</span></h3>
+        <div style="overflow-x:auto">
+          <table class="quotes" aria-label="Itens do pedido">
+            <thead><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Valor</th></tr></thead>
+            <tbody id="lines"></tbody>
+          </table>
+        </div>
+        <dl class="sum" id="sum"></dl>
+        <ul class="inv" id="inv" aria-live="polite"></ul>
+        <div class="kpis">
+          <div class="kpi" id="k-cmd"><span>comandos</span><b id="cmd">0</b></div>
+          <div class="kpi" id="k-rej"><span>recusados pela raiz</span><b id="rej">0</b></div>
+          <div class="kpi" id="k-bad"><span>deixaram o pedido inválido</span><b id="bad">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Histórico <span id="mode-tag">anêmico</span></h3>
+        <ul class="trace" id="trace"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: as regras existem, mas cada uma mora num serviço</h2>
+  <p>O <code>Order</code> anêmico só tem dados: lista de itens pública, total gravado num campo e status como texto. Cada serviço faz a sua parte direito.
+    O <code>CouponService</code> confere o pedido mínimo, mas só quando o cupom entra. O <code>StockService</code> tira o item que acabou e não recalcula nada.
+    A tela de edição escreve direto em <code>item.quantity</code>. Nenhum deles cuida do pedido inteiro, e ninguém está "errado" sozinho.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">aggregate/before/Order.java</span>
+<pre><span class="k">public class</span> Order {
+  <span class="k">public</span> Customer customer;              <span class="c">// o cliente inteiro, com o histórico</span>
+<span class="bad">  <span class="k">public</span> List&lt;OrderItem&gt; items = <span class="k">new</span> ArrayList&lt;&gt;();</span>
+  <span class="k">public</span> Coupon coupon;
+  <span class="k">public long</span> discountCents;
+<span class="bad">  <span class="k">public long</span> totalCents;                <span class="c">// alguém precisa lembrar de recalcular</span></span>
+  <span class="k">public</span> String status = "ABERTO";
+}</pre>
+      <span class="file-tag">aggregate/before/CouponService.java · StockService.java · BackofficeScreen.java</span>
+<pre><span class="k">if</span> (subtotal &lt; coupon.minCents()) <span class="k">return false</span>;   <span class="c">// a regra, só aqui</span>
+order.discountCents = coupon.offCents();
+order.totalCents -= coupon.offCents();
+
+<span class="bad">order.items.removeIf(i -&gt; i.product.sku.equals(sku));</span>   <span class="c">// e o cupom?</span>
+
+<span class="bad">i.quantity = qty;</span>                                     <span class="c">// e o limite? e o total?</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>3. cliente: aplicar cupom VALE50          total gravado R$ 379,70
+   ✓ invariantes ok
+4. tela de edição: Cabo para 9 unidades   total gravado R$ 379,70
+   BackofficeScreen: item.quantity = 9, sem recalcular
+<span class="bad">   💥 I1 Cabo com 9 unidades (o limite é de 1 a 5)
+   💥 I2 total gravado R$ 379,70, itens − desconto = R$ 618,90</span>
+5. estoque: Cabo esgotado                 total gravado R$ 379,70
+   StockService: items.removeIf(...), sem recalcular nem olhar o cupom
+<span class="bad">   💥 I2 total gravado R$ 379,70, itens − desconto = R$ 349,80
+   💥 I3 cupom VALE50 valendo com subtotal R$ 399,80 (mínimo R$ 400,00)</span>
+6. cliente: pagar                         total gravado R$ 379,70
+<span class="bad">   cobrado R$ 379,70 · pelas regras: R$ 399,80 (R$ 20,10 a menos)</span>
+7. atendimento: adicionar 1× Capa         total gravado R$ 409,70
+<span class="bad">   💥 I4 pedido PAGO mudou depois do pagamento: +1× Capa</span>
+
+comandos que deixaram o pedido inválido: 4 de 7
+invariantes quebradas em algum momento: I1, I2, I3, I4
+o pedido no fim: 2× Fone, 1× Capa · total gravado R$ 409,70 · cobrado R$ 379,70</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>A regra mora longe do dado</h3><p>O mínimo do cupom é conferido no <code>CouponService</code>. Quando o estoque tira o Cabo, o subtotal cai para R$ 399,80, e ninguém pergunta de novo.</p></div>
+    <div class="note bad"><h3>Um campo derivado gravado</h3><p><code>totalCents</code> só está certo se o último serviço que mexeu nos itens lembrou de recalcular. No passo 7, o <code>CartService</code> recalcula e o I2 "sara" sozinho.</p></div>
+    <div class="note bad"><h3>Qualquer um muda tudo</h3><p>Com <code>items</code> público, a tela de edição, o atendimento e o estoque têm a mesma força. O status <code>PAGO</code> é um texto que ninguém consulta.</p></div>
+    <div class="note warn"><h3>E se eu juntar as regras num serviço?</h3><p>Um <code>OrderValidator</code> ajuda até o dia em que alguém escreve em <code>items</code> sem chamá-lo. Enquanto os dados estiverem abertos, conferir é opcional.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Uma raiz, uma fronteira, e o resto por id</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 450" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: o OrderApplicationService chama só métodos da raiz Order. Dentro da fronteira tracejada do agregado Pedido estão Order, as OrderLine (entidades locais) e os value objects Money e Coupon. O OrderRepository carrega e grava o agregado inteiro. Fora da fronteira, Cliente, Produto e Estoque são outros agregados, referenciados por CustomerId e ProductId. O evento OrderPaid sai do agregado e o OrderPaidHandler reserva o estoque em outra transação.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="dia" viewBox="0 0 12 12" refX="1" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 6 L6 1 L11 6 L6 11 Z" class="mk"/></marker>
+        </defs>
+
+        <rect x="20" y="58" width="190" height="56" rx="6" class="box"/>
+        <text x="115" y="81" text-anchor="middle" class="t-mono">OrderApplicationService</text>
+        <text x="115" y="99" text-anchor="middle" class="t-small">1 caso de uso = 1 transação</text>
+        <text x="214" y="78" class="t-small">métodos</text>
+
+        <text x="20" y="150" class="t-bad">✗ ninguém de fora segura</text>
+        <text x="20" y="166" class="t-bad">uma OrderLine</text>
+        <text x="20" y="184" class="t-small">nem a tela de edição,</text>
+        <text x="20" y="199" class="t-small">nem o estoque</text>
+
+        <rect x="20" y="236" width="190" height="56" rx="6" class="box"/>
+        <text x="115" y="259" text-anchor="middle" class="t-mono">OrderRepository</text>
+        <text x="115" y="277" text-anchor="middle" class="t-small">load / save só da raiz</text>
+        <path d="M210 264 H258" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="260" y="24" width="370" height="314" rx="10" class="box-soft"/>
+        <rect x="260" y="24" width="370" height="314" rx="10" class="zone"/>
+        <text x="274" y="44" class="t-accent">AGREGADO PEDIDO · FRONTEIRA DE CONSISTÊNCIA</text>
+
+        <rect x="285" y="58" width="320" height="104" rx="6" class="box-accent"/>
+        <text x="445" y="79" text-anchor="middle" class="t-title">Order «raiz»</text>
+        <text x="299" y="99" class="t-stereo">id: OrderId · customer: CustomerId · version</text>
+        <text x="299" y="117" class="t-mono">adicionarItem · alterarQuantidade</text>
+        <text x="299" y="133" class="t-mono">removerItem · aplicarCupom · pagar</text>
+        <text x="299" y="151" class="t-stereo">total() = subtotal() − desconto()</text>
+        <path d="M210 86 H283" class="edge" marker-end="url(#arr)"/>
+
+        <path d="M362 162 V208" class="edge" marker-start="url(#dia)"/>
+        <text x="370" y="190" class="t-small">1..*</text>
+        <path d="M528 162 V208" class="edge" marker-start="url(#dia)"/>
+
+        <rect x="285" y="208" width="155" height="70" rx="6" class="box"/>
+        <text x="362" y="230" text-anchor="middle" class="t-mono">OrderLine</text>
+        <text x="362" y="247" text-anchor="middle" class="t-stereo">«entidade local»</text>
+        <text x="362" y="265" text-anchor="middle" class="t-small">ProductId · preço · qtd</text>
+
+        <rect x="452" y="208" width="153" height="70" rx="6" class="box"/>
+        <text x="528" y="230" text-anchor="middle" class="t-mono">Money · Coupon</text>
+        <text x="528" y="247" text-anchor="middle" class="t-stereo">«value objects»</text>
+        <text x="528" y="265" text-anchor="middle" class="t-small">iguais pelo valor</text>
+
+        <text x="445" y="304" text-anchor="middle" class="t-small">I1–I4 conferidas aqui, antes de mudar o estado,</text>
+        <text x="445" y="320" text-anchor="middle" class="t-small">e gravadas juntas num commit</text>
+
+        <rect x="712" y="40" width="170" height="50" rx="6" class="box-soft"/>
+        <text x="797" y="62" text-anchor="middle" class="t-mono">Customer</text>
+        <text x="797" y="79" text-anchor="middle" class="t-stereo">«outro agregado»</text>
+        <path d="M605 70 H710" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="668" y="63" text-anchor="middle" class="t-mono">CustomerId</text>
+
+        <rect x="712" y="140" width="170" height="50" rx="6" class="box-soft"/>
+        <text x="797" y="162" text-anchor="middle" class="t-mono">Product</text>
+        <text x="797" y="179" text-anchor="middle" class="t-stereo">«catálogo»</text>
+        <path d="M605 140 H655 V165 H710" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="686" y="155" text-anchor="middle" class="t-mono">ProductId</text>
+        <text x="684" y="182" text-anchor="middle" class="t-small">nas linhas</text>
+
+        <rect x="712" y="240" width="170" height="50" rx="6" class="box-soft"/>
+        <text x="797" y="262" text-anchor="middle" class="t-mono">Inventory</text>
+        <text x="797" y="279" text-anchor="middle" class="t-stereo">«um por produto»</text>
+
+        <path d="M445 338 V362" class="edge" marker-end="url(#arr)"/>
+        <text x="455" y="355" class="t-mono">OrderPaid</text>
+        <rect x="300" y="364" width="290" height="46" rx="6" class="box-ok"/>
+        <text x="445" y="384" text-anchor="middle" class="t-mono">OrderPaidHandler</text>
+        <text x="445" y="401" text-anchor="middle" class="t-small">outra transação por evento</text>
+        <path d="M590 387 H797 V292" class="edge" marker-end="url(#arr)"/>
+        <text x="690" y="380" text-anchor="middle" class="t-small">reservar(...)</text>
+
+        <text x="20" y="438" class="t-small">Antes, o Order segurava Customer e ProductEntity por referência, e o checkout travava os três de uma vez.</text>
+      </svg>
+    </div>
+    <figcaption>A borda tracejada é a fronteira de consistência. Tudo que está dentro muda junto, numa transação, e só pela raiz. É por isso que itens e cupom ficam no mesmo agregado:
+      a regra do mínimo envolve os dois. O que está fora (cliente, produto, estoque) é outro agregado, com a sua própria transação, e o pedido só guarda o id.
+      O preço e o nome do produto são copiados para a <code>OrderLine</code> no momento da compra. Por isso o pedido não precisa carregar o catálogo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">O Cabo acaba, o cupom sai junto; o pagamento avisa o estoque depois</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 520" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência em duas partes. A: o OrderApplicationService abre a transação, carrega o P-2001, chama removerItem(CABO); a raiz remove a linha, revalida o cupom, que deixa de valer porque o subtotal é R$ 399,80, e registra CouponRemoved; o serviço grava e faz commit. B: pagar() registra OrderPaid; o commit encerra a transação do pedido; depois o OrderPaidHandler recebe o evento e reserva 2 Fones no Inventory, em outra transação. Se faltar estoque, o handler pede o estorno ao pedido numa terceira transação.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <text x="20" y="22" class="t-accent">A · PASSO 5: ESTOQUE AVISA QUE O CABO ACABOU</text>
+        <rect x="15" y="36" width="150" height="40" rx="6" class="box"/><text x="90" y="61" text-anchor="middle" class="t-title">AppService</text>
+        <rect x="195" y="36" width="150" height="40" rx="6" class="box"/><text x="270" y="61" text-anchor="middle" class="t-title">OrderRepository</text>
+        <rect x="375" y="36" width="150" height="40" rx="6" class="box-accent"/><text x="450" y="61" text-anchor="middle" class="t-title">Order «raiz»</text>
+        <rect x="605" y="36" width="150" height="40" rx="6" class="box-ok"/><text x="680" y="61" text-anchor="middle" class="t-title">OrderPaidHandler</text>
+        <rect x="770" y="36" width="120" height="40" rx="6" class="box-soft"/><text x="830" y="61" text-anchor="middle" class="t-title">Inventory</text>
+        <line x1="90" y1="76" x2="90" y2="500" class="life"/><line x1="270" y1="76" x2="270" y2="500" class="life"/>
+        <line x1="450" y1="76" x2="450" y2="500" class="life"/><line x1="680" y1="76" x2="680" y2="500" class="life"/>
+        <line x1="830" y1="76" x2="830" y2="500" class="life"/>
+
+        <path d="M90 104 H268" class="edge" marker-end="url(#a2)"/><text x="180" y="98" text-anchor="middle" class="t-small">BEGIN · load(P-2001)</text>
+        <path d="M270 128 H92" class="edge-dash" marker-end="url(#a2)"/><text x="180" y="144" text-anchor="middle" class="t-small">raiz + 2 linhas</text>
+        <path d="M90 166 H448" class="edge" marker-end="url(#a2)"/><text x="330" y="160" text-anchor="middle" class="t-mono">removerItem(CABO)</text>
+        <rect x="444" y="170" width="12" height="74" class="act"/>
+        <text x="464" y="186" class="t-mono">lines.remove(CABO)</text>
+        <text x="464" y="204" class="t-small">revalida o cupom: 399,80 &lt; 400,00</text>
+        <text x="464" y="222" class="t-ok">→ cupom sai, CouponRemoved</text>
+        <text x="464" y="240" class="t-small">total = R$ 399,80</text>
+        <path d="M90 262 H268" class="edge" marker-end="url(#a2)"/><text x="180" y="256" text-anchor="middle" class="t-small">save · COMMIT</text>
+        <text x="100" y="282" class="t-small">trava uma linha: orders/P-2001</text>
+
+        <line x1="15" y1="298" x2="885" y2="298" class="divider"/>
+        <text x="20" y="320" class="t-accent">B · PASSO 6: PAGAR, E O ESTOQUE EM OUTRA TRANSAÇÃO</text>
+        <path d="M90 344 H448" class="edge" marker-end="url(#a2)"/><text x="330" y="338" text-anchor="middle" class="t-mono">pagar()</text>
+        <path d="M450 366 H92" class="edge-dash" marker-end="url(#a2)"/><text x="330" y="382" text-anchor="middle" class="t-small">OrderPaid (registrado na raiz)</text>
+        <path d="M90 400 H268" class="edge" marker-end="url(#a2)"/><text x="180" y="394" text-anchor="middle" class="t-small">save · COMMIT</text>
+        <path d="M90 428 H678" class="edge" marker-end="url(#a2)"/><text x="560" y="422" text-anchor="middle" class="t-small">depois do commit: OrderPaid</text>
+        <path d="M680 452 H828" class="edge" marker-end="url(#a2)"/><text x="755" y="446" text-anchor="middle" class="t-mono">reservar(2× Fone)</text>
+        <text x="885" y="470" text-anchor="end" class="t-ok">outra transação, outro agregado</text>
+        <path d="M680 490 H452" class="edge-faint" marker-end="url(#a2)"/><text x="566" y="484" text-anchor="middle" class="t-small">sem estoque? estornar()</text>
+      </svg>
+    </div>
+    <figcaption>Em A, o estoque não toca nos itens: ele pede à raiz, e a raiz cuida das consequências. Itens e cupom mudam juntos, e o commit trava uma linha só.
+      Em B, o pedido termina a sua transação sem esperar pelo estoque. O <code>OrderPaid</code> é entregue depois, e a reserva acontece em outra transação, noutro agregado.
+      Se o estoque não der, a correção também é um comando para a raiz (<code>estornar</code>), numa terceira transação.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A raiz confere antes de mudar, e o total deixa de ser campo</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">aggregate/after/Order.java</span>
+<pre><span class="k">public final class</span> Order {
+<span class="hl">  <span class="k">private final</span> Map&lt;ProductId, OrderLine&gt; lines = <span class="k">new</span> LinkedHashMap&lt;&gt;();</span>
+  <span class="k">private</span> Coupon coupon;
+  <span class="k">private</span> Status status = Status.ABERTO;
+
+  <span class="k">public void</span> adicionarItem(ProductId p, String name, Money price, <span class="k">int</span> qty) {
+    requireOpen();                       <span class="c">// I4</span>
+    requirePositive(qty);
+    <span class="k">int</span> total = quantidadeAtual(p) + qty;
+    requireLimit(name, total);           <span class="c">// I1, antes de mudar</span>
+    ...
+  }
+
+  <span class="k">public void</span> removerItem(ProductId p) {
+    requireOpen();
+    lines.remove(p);
+<span class="hl">    revalidateCoupon();                  <span class="c">// I3: mexeu nos itens, confere o cupom</span></span>
+  }
+
+  <span class="k">public void</span> pagar() {
+    requireOpen();
+    charged = total();
+    status = Status.PAGO;
+    events.add(<span class="k">new</span> OrderPaid(id, customer, linhas(), charged));
+  }
+
+<span class="hl">  <span class="k">public</span> Money total() { <span class="k">return</span> subtotal().minus(desconto()); }   <span class="c">// I2</span></span>
+  <span class="k">public</span> List&lt;Line&gt; linhas() { ... .toList(); }   <span class="c">// foto imutável</span>
+}</pre>
+      <span class="file-tag">aggregate/after/OrderApplicationService.java</span>
+<pre>db.begin(label + " " + id);
+Order o = orders.load(id);    <span class="c">// o agregado inteiro, e só ele</span>
+change.accept(o);             <span class="c">// a raiz recusa antes de mudar</span>
+orders.save(o);               <span class="c">// trava orders/P-2001</span>
+db.commit();
+<span class="k">return</span> o.pullEvents();</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>4. tela de edição: Cabo para 9 unidades   total R$ 379,70
+<span class="hl">   order.alterarQuantidade(CABO, 9) ✗ recusado: Cabo: no máximo 5 unidades por produto (pedido: 9)</span>
+   ✓ invariantes ok
+5. estoque: Cabo esgotado                 total R$ 399,80
+   order.removerItem(CABO) ✓
+<span class="hl">   evento CouponRemoved: cupom VALE50 retirado (subtotal R$ 399,80 abaixo do mínimo R$ 400,00)</span>
+   ✓ invariantes ok
+6. cliente: pagar                         total R$ 399,80
+   order.pagar() ✓
+   evento OrderPaid: P-2001, R$ 399,80
+7. atendimento: adicionar 1× Capa         total R$ 399,80
+<span class="hl">   order.adicionarItem(CAPA, 1) ✗ recusado: pedido PAGO não aceita alterações</span>
+
+comandos recusados: 2 (o pedido continuou como estava)
+comandos que deixaram o pedido inválido: 0
+o pedido no fim: 2× Fone · status PAGO · total R$ 399,80 · cobrado R$ 399,80
+
+Money.of(19990).equals(Money.of(19990)) → true: Money é valor
+P-2002 e P-2003 com o mesmo item: equals → false. Order é entidade
+order.linhas().add(...) → UnsupportedOperationException</pre>
+      <span class="file-tag">saída do cenário 3: 200 checkouts do mesmo Fone, 150 em estoque</span>
+<pre><b>antes</b>
+abrir o P-3001 carrega o grafo: 140 linhas (pedido 1, itens 1, produtos 1,
+  avaliações 40, cliente 1, histórico 24 pedidos e 72 itens)
+uma transação de checkout trava 3 linhas de 3 agregados
+pagos 150 · recusados na hora por falta de estoque 50
+<span class="bad">products/FONE é travada por 200 de 200 transações; a última espera 3,98 s</span>
+
+<b>depois</b>
+abrir o P-3001 carrega o agregado: 2 linhas
+uma transação de checkout trava 1 linha: orders/P-3001
+<span class="hl">pagos 200 · a linha mais disputada é travada por 1 transação → espera 0,00 s</span>
+o consumidor processa 200 OrderPaid, uma transação curta por evento:
+  estoque reserva 150 · 50 sem estoque → 50 pedidos estornados
+  fidelidade: 150 contas creditadas</pre>
+    </div>
+  </div>
+  <p>O cenário 3 mostra o outro lado da fronteira. Com o pedido segurando cliente e produto, o checkout carrega 140 linhas e trava a linha do Fone em todas as 200 transações.
+    Com o agregado pequeno, cada checkout trava só o próprio pedido. O estoque passa a ser um consumidor de eventos, e isso tem custo: 50 clientes recebem "pago" e um estorno depois.
+    É a consistência eventual entre agregados. Num checkout real, a reserva vem antes da cobrança, como um passo de Saga.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Invariante</th><th>Antes: quem confere</th><th>Depois: onde mora</th></tr></thead>
+      <tbody>
+        <tr><td>I1 · 1 a 5 por produto</td><td>ninguém; a tela de edição escreve 9</td><td><code>requireLimit</code> em <code>adicionarItem</code> e <code>alterarQuantidade</code></td></tr>
+        <tr><td>I2 · total = itens − desconto</td><td>quem lembrar de chamar <code>recalculate</code></td><td>não existe campo: <code>total()</code> é calculado</td></tr>
+        <tr><td>I3 · cupom com mínimo</td><td><code>CouponService</code>, só na entrada</td><td><code>aplicarCupom</code> e <code>revalidateCoupon</code> a cada mudança</td></tr>
+        <tr><td>I4 · pago é final</td><td>ninguém; o status é texto</td><td><code>requireOpen</code> no começo de todo comando</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Record imutável, decisão selada e estado como dobra de eventos</h2>
+  <p>A versão moderna separa decidir de aplicar. <code>decide(Command)</code> confere as invariantes e devolve <code>Accepted(next, events) | Rejected(reason)</code>, um
+    <a href="../idioms/40-result.html">Result (40)</a> com o próximo estado. <code>apply(Event)</code> só aplica um fato já aceito, sem regra nenhuma. O pedido é um record:
+    nenhum comando muda o v3, cada decisão produz um record novo. E, como o estado é a dobra dos eventos, o replay reconstrói o mesmo pedido.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">aggregate/modern/Order.java</span>
+<pre><span class="k">public record</span> Order(String id, List&lt;Line&gt; lines, Coupon coupon,
+                    Status status, <span class="k">long</span> chargedCents, <span class="k">long</span> version) {
+
+  <span class="k">public sealed interface</span> Command <span class="k">permits</span> AddItem, ChangeQuantity, RemoveItem, ApplyCoupon, Pay { }
+  <span class="k">public sealed interface</span> Event <span class="k">permits</span> ItemAdded, ..., CouponDropped, OrderPaid { }
+  <span class="k">public sealed interface</span> Decision <span class="k">permits</span> Accepted, Rejected { }
+
+  <span class="k">public</span> Decision decide(Command c) {
+    <span class="k">if</span> (status != ABERTO) <span class="k">return new</span> Rejected("pedido " + status + " não aceita alterações");
+    <span class="k">return switch</span> (c) {
+      <span class="k">case</span> ChangeQuantity(<span class="k">var</span> sku, <span class="k">var</span> qty) <span class="k">when</span> qty &gt; MAX_PER_PRODUCT -&gt; <span class="k">new</span> Rejected(...);
+      <span class="k">case</span> ChangeQuantity(<span class="k">var</span> sku, <span class="k">var</span> qty) -&gt; accept(<span class="k">new</span> QuantityChanged(sku, qty));
+      <span class="k">case</span> RemoveItem(<span class="k">var</span> sku) -&gt; accept(<span class="k">new</span> ItemRemoved(sku));
+      ...
+    };
+  }
+
+<span class="hl">  <span class="k">private</span> Decision accept(Event e) {           <span class="c">// o cupom deixou de valer? sai na mesma decisão</span>
+    Order next = apply(e);
+    <span class="k">if</span> (next.coupon != <span class="k">null</span> &amp;&amp; !next.coupon.validFor(next.subtotal())) { ... CouponDropped ... }
+    <span class="k">return new</span> Accepted(next, events);
+  }</span>
+
+  <span class="k">public</span> Order apply(Event e) { <span class="k">return switch</span> (e) { ... }; }   <span class="c">// sem regra, version + 1</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>3. cliente: aplicar cupom VALE50          Accepted v2 → v3 · total R$ 379,70
+4. tela de edição: Cabo para 9 unidades   Rejected: Cabo: no máximo 5 unidades
+                                          por produto (pedido: 9) · continua v3
+5. estoque: Cabo esgotado                 Accepted v3 → v5 · total R$ 399,80
+<span class="hl">   ItemRemoved[sku=CABO]
+   CouponDropped[code=VALE50, reason=subtotal R$ 399,80 abaixo do mínimo R$ 400,00]</span>
+6. cliente: pagar                         Accepted v5 → v6 · total R$ 399,80
+   OrderPaid[order=P-2001, totalCents=39980, lines=[...FONE, qty=2]]
+7. atendimento: adicionar 1× Capa         Rejected: pedido PAGO não aceita
+                                          alterações · continua v6
+
+eventos aceitos: 6 · versão final: v6 · status PAGO · cobrado R$ 399,80
+<span class="hl">replay: dobrar os 6 eventos a partir do pedido vazio dá o mesmo record → true</span>
+o v3 continua de pé, ninguém o alterou: 2 itens, cupom VALE50, total R$ 379,70
+
+estoque de FONE: reservou 2, restam 8</pre>
+    </div>
+  </div>
+  <p>O <code>switch</code> sobre <code>Command</code> e sobre <code>Event</code> é exaustivo: um comando novo não compila sem uma decisão, e um evento novo não compila sem o seu efeito.
+    A versão é a posição no fluxo de eventos. Ela vai de v3 para v5 num comando só, porque a remoção do Cabo produz dois eventos. É essa versão que o
+    <a href="49-optimistic-offline-lock.html">Optimistic Offline Lock (49)</a> confere quando duas pessoas mexem no mesmo agregado ao mesmo tempo. E a mesma separação
+    entre <code>decide</code> e <code>apply</code> é a base do Event Sourcing (capítulo 16 do caderno de system design).</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">O tamanho certo de um agregado, e quando ele é excesso</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Grande demais trava</h3><p>Cada agregado é uma unidade de trava. Com o produto dentro do pedido, 200 checkouts fazem fila na linha do Fone (3,98 s para o último). Comece pequeno e só junte o que tem uma invariante em comum.</p></div>
+    <div class="note warn"><h3>Pequeno demais não protege</h3><p>Se itens e cupom fossem agregados diferentes, a regra do mínimo atravessaria duas transações, e o passo 5 voltaria a quebrar o I3. O tamanho vem da invariante, e não da tabela.</p></div>
+    <div class="note warn"><h3>Entre agregados, é eventual</h3><p>Estoque e fidelidade reagem ao <code>OrderPaid</code> depois. Isso exige tratar a falha com compensação (os 50 estornos) e consumidores idempotentes, como no <a href="42-outbox.html">Outbox (42)</a>.</p></div>
+    <div class="note warn"><h3>Regras que nenhum agregado vê</h3><p>"E-mail único entre clientes" ou "no máximo 3 pedidos abertos por cliente" envolvem muitos agregados. Isso vai para uma constraint no banco, uma consulta antes do comando ou um agregado próprio só para a regra.</p></div>
+    <div class="note bad"><h3>Quando é excesso</h3><p>Num cadastro sem regra entre os campos (CRUD de categorias, um formulário de contato), o agregado é só cerimônia. Um <a href="30-service-layer.html">Service Layer (30)</a> com transaction script resolve.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma regra envolve vários objetos, e mais de um lugar do sistema muda esses objetos. É o pedido com cupom, a reserva com assentos, a conta com limite.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Aggregate e os patterns em volta dele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com o Aggregate</th></tr></thead>
+      <tbody>
+        <tr><td><a href="24-repository.html">Repository (24)</a></td><td>Um repositório por agregado, e só para a raiz. Ele carrega e grava o agregado inteiro, e é o agregado que diz até onde o <code>load</code> vai.</td></tr>
+        <tr><td><a href="../idioms/38-value-object.html">Value Object (38)</a></td><td><code>Money</code>, <code>Coupon</code> e os ids vivem dentro do agregado. A raiz e a <code>OrderLine</code> têm identidade; os valores não.</td></tr>
+        <tr><td><a href="41-domain-events.html">Domain Events (41)</a></td><td>É como um agregado avisa os outros sem entrar na transação deles: <code>CouponRemoved</code>, <code>OrderPaid</code>.</td></tr>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29)</a></td><td>Uma unidade de trabalho por comando, gravando um agregado só. Se ela grava dois, a fronteira provavelmente está errada.</td></tr>
+        <tr><td><a href="49-optimistic-offline-lock.html">Optimistic Offline Lock (49)</a></td><td>A versão fica na raiz. Duas edições concorrentes no mesmo pedido são detectadas no <code>save</code>, porque o agregado inteiro muda junto.</td></tr>
+        <tr><td><a href="30-service-layer.html">Service Layer (30)</a></td><td>Com agregado, o serviço de aplicação fica fino: carrega, chama a raiz, grava. Sem agregado, as regras vão para o serviço, e o modelo fica anêmico.</td></tr>
+        <tr><td><a href="27-data-mapper.html">Data Mapper (27)</a></td><td>O mapper grava o agregado como uma unidade (pedido e linhas) e mantém o domínio livre de anotações de persistência.</td></tr>
+        <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Accepted | Rejected</code> no moderno: a recusa vira valor, em vez de exceção.</td></tr>
+        <tr><td>Saga (system design, 15)</td><td>Quando um processo atravessa vários agregados (pagar, reservar, faturar), a Saga coordena os passos e as compensações.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Aggregate no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Eric Evans</td><td><i>Domain-Driven Design</i> (2003)</td><td>Define Aggregate, Entity, Value Object e Repository no capítulo 6, sobre o ciclo de vida dos objetos de domínio.</td></tr>
+        <tr><td>Vaughn Vernon</td><td><i>Effective Aggregate Design</i></td><td>As quatro regras que o exemplo segue: modele invariantes de verdade, faça agregados pequenos, referencie outros por id e use consistência eventual fora da fronteira.</td></tr>
+        <tr><td>Spring Data</td><td><code>AbstractAggregateRoot</code>, <code>@DomainEvents</code></td><td>Os repositórios são pensados por agregado, e a raiz registra eventos que o <code>save</code> publica.</td></tr>
+        <tr><td>jMolecules</td><td><code>@AggregateRoot</code>, <code>@Entity</code>, <code>@ValueObject</code></td><td>Anotações que documentam o papel de cada classe, e regras de arquitetura (ArchUnit) que conferem, por exemplo, que um agregado não referencia outro por objeto.</td></tr>
+        <tr><td>Axon Framework</td><td><code>@Aggregate</code>, <code>@CommandHandler</code>, <code>@EventSourcingHandler</code></td><td>A mesma separação do moderno: o handler de comando decide e aplica eventos, e o handler de evento só muda o estado.</td></tr>
+        <tr><td>JPA</td><td><code>cascade = ALL</code>, <code>orphanRemoval = true</code></td><td>É o jeito de dizer ao ORM que as linhas pertencem ao pedido: gravam e somem com ele.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que define a fronteira de um agregado?</summary><p>As invariantes que precisam valer sempre, no fim de cada transação. Itens e cupom ficam juntos porque a regra do mínimo envolve os dois. Cliente e estoque ficam fora, porque nenhuma regra do pedido precisa deles na mesma transação.</p></details>
+    <details><summary>Por que referenciar outros agregados só pelo id?</summary><p>Para não carregar o grafo inteiro (140 linhas no cenário 3), não travar o que não é seu e não deixar ninguém mudar o cliente pelo pedido. O id também permite que o outro agregado more noutro banco ou noutro serviço.</p></details>
+    <details><summary>Posso alterar dois agregados numa transação?</summary><p>A regra é um agregado por transação. Quando um caso de uso parece pedir dois, ou a fronteira está errada, ou a segunda mudança pode ser eventual, via evento. As exceções existem (um monolito com um banco só, por exemplo), mas aí o custo é trava e contenção.</p></details>
+    <details><summary>Qual a diferença entre Entity e Value Object?</summary><p>A entidade tem identidade que dura ao longo do tempo: dois pedidos com os mesmos itens são pedidos diferentes. O value object é igual pelo valor e costuma ser imutável: <code>Money(19990)</code> é sempre o mesmo <code>Money(19990)</code>.</p></details>
+    <details><summary>Por que não gravar o total?</summary><p>Porque é derivado. Um campo derivado gravado só está certo se todo caminho que muda os itens lembrar de recalcular. No anêmico, o total ficou errado do passo 4 ao 6. Se a leitura precisar do total gravado (relatórios, busca), ele é gravado pela raiz, na mesma transação, nunca por fora.</p></details>
+    <details><summary>Como o agregado lida com concorrência?</summary><p>Com uma versão na raiz e controle otimista: quem grava confere se a versão ainda é a que leu. Como tudo muda pela raiz, uma versão protege o agregado inteiro. É o tema do <a href="49-optimistic-offline-lock.html">Optimistic Offline Lock (49)</a>.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=aggregate</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o pedido anêmico recebe os sete comandos; 4 deixam o pedido inválido, e o cliente paga R$ 20,10 a menos.</li>
+    <li><b>Cenário 2</b>: <code>Order</code> como raiz; dois comandos são recusados, o cupom sai sozinho quando o Cabo acaba, e as invariantes valem em todos os passos.</li>
+    <li><b>Cenário 3</b>: 200 checkouts do mesmo Fone; o agregado grande carrega 140 linhas e faz fila na linha do produto, o pequeno trava só o pedido e deixa o estoque para os eventos.</li>
+    <li><b>Cenário 4</b>: record imutável, <code>Accepted | Rejected</code>, replay dos 6 eventos e o estoque reagindo ao <code>OrderPaid</code>.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/aggregate</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---------- Product.java, Coupon.java, Step.java ----------
+  const P = { FONE: { name: "Fone", price: 19990 }, CABO: { name: "Cabo", price: 2990 }, CAPA: { name: "Capa", price: 5990 } };
+  const VALE50 = { code: "VALE50", off: 5000, min: 40000 };
+  const MAX = 5;
+  const valid = (c, sub) => sub >= c.min && c.off <= sub;
+  const CMDS = {
+    addF: { k: "add", who: "cliente", sku: "FONE", qty: 1 },
+    addC: { k: "add", who: "cliente", sku: "CABO", qty: 1 },
+    addK: { k: "add", who: "atendimento", sku: "CAPA", qty: 1 },
+    coupon: { k: "coupon" },
+    editC: { k: "edit", sku: "CABO", qty: 9 },
+    oos: { k: "oos", sku: "CABO" },
+    pay: { k: "pay" }
+  };
+  const SCRIPT = [{ k: "add", who: "cliente", sku: "FONE", qty: 2 }, CMDS.addC, CMDS.coupon, CMDS.editC, CMDS.oos, CMDS.pay, CMDS.addK];
+  const label = s => s.k === "add" ? s.who + ": adicionar " + s.qty + "× " + P[s.sku].name
+    : s.k === "coupon" ? "cliente: aplicar cupom VALE50"
+    : s.k === "edit" ? "tela de edição: " + P[s.sku].name + " para " + s.qty + " unidades"
+    : s.k === "oos" ? "estoque: " + P[s.sku].name + " esgotado" : "cliente: pagar";
+  const subOf = items => items.reduce((a, i) => a + i.qty * P[i.sku].price, 0);
+
+  // ---------- before/: os serviços mexem direto no pedido ----------
+  function anemic(o, s) {
+    const recalc = () => { o.total = subOf(o.items) - o.discount; };
+    const item = o.items.find(i => i.sku === s.sku);
+    switch (s.k) {
+      case "add":
+        if (item) item.qty += s.qty; else o.items.push({ sku: s.sku, qty: s.qty });
+        recalc();
+        return { via: "CartService.addItem: soma o item e recalcula o total" };
+      case "coupon":
+        if (subOf(o.items) < VALE50.min) return { via: "CouponService.apply: recusado, subtotal " + brl(subOf(o.items)) + " abaixo do mínimo" };
+        o.coupon = VALE50; o.discount = VALE50.off; o.total -= VALE50.off;
+        return { via: "CouponService.apply: confere o mínimo agora e desconta do total" };
+      case "edit":
+        if (!item) return { via: "BackofficeScreen: o pedido não tem " + P[s.sku].name + ", nada muda" };
+        item.qty = s.qty;
+        return { via: "BackofficeScreen: item.quantity = " + s.qty + ", sem recalcular" };
+      case "oos":
+        o.items = o.items.filter(i => i.sku !== s.sku);
+        return { via: "StockService: items.removeIf(...), sem recalcular nem olhar o cupom" };
+      default:
+        o.charged = o.total; o.status = "PAGO";
+        return { via: "PaymentService.pay: cobra o que está em totalCents (" + brl(o.total) + ")" };
+    }
+  }
+
+  // ---------- after/: a raiz confere antes de mudar ----------
+  function aggregate(o, s) {
+    const rej = why => ({ rejected: why });
+    const item = o.items.find(i => i.sku === s.sku);
+    const call = s.k === "add" ? "order.adicionarItem(" + s.sku + ", " + s.qty + ")" : s.k === "coupon" ? "order.aplicarCupom(VALE50)"
+      : s.k === "edit" ? "order.alterarQuantidade(" + s.sku + ", " + s.qty + ")" : s.k === "oos" ? "order.removerItem(" + s.sku + ")" : "order.pagar()";
+    if (o.status !== "ABERTO") return { call, ...rej("pedido " + o.status + " não aceita alterações") };
+    const events = [];
+    const revalidate = () => {
+      if (o.coupon && !valid(o.coupon, subOf(o.items))) {
+        events.push("CouponRemoved: cupom VALE50 retirado (subtotal " + brl(subOf(o.items)) + " abaixo do mínimo " + brl(VALE50.min) + ")");
+        o.coupon = null;
+      }
+    };
+    switch (s.k) {
+      case "add": {
+        const total = (item ? item.qty : 0) + s.qty;
+        if (total > MAX) return { call, ...rej(P[s.sku].name + ": no máximo 5 unidades por produto (pedido: " + total + ")") };
+        if (item) item.qty = total; else o.items.push({ sku: s.sku, qty: s.qty });
+        break;
+      }
+      case "coupon":
+        if (!valid(VALE50, subOf(o.items))) return { call, ...rej("cupom VALE50 pede subtotal mínimo de " + brl(VALE50.min) + "; o pedido tem " + brl(subOf(o.items))) };
+        o.coupon = VALE50;
+        break;
+      case "edit":
+        if (!item) return { call, ...rej("o pedido não tem " + s.sku) };
+        if (s.qty > MAX) return { call, ...rej(P[s.sku].name + ": no máximo 5 unidades por produto (pedido: " + s.qty + ")") };
+        item.qty = s.qty; revalidate();
+        break;
+      case "oos":
+        if (!item) return { call, ...rej("o pedido não tem " + s.sku) };
+        o.items = o.items.filter(i => i.sku !== s.sku); revalidate();
+        break;
+      default:
+        if (!o.items.length) return { call, ...rej("pedido sem itens não pode ser pago") };
+        o.charged = totalOf(o); o.status = "PAGO";
+        events.push("OrderPaid: P-2001, " + brl(o.charged));
+    }
+    o.version++;
+    return { call, events };
+  }
+  const discountOf = o => o.coupon ? o.coupon.off : 0;
+  const totalOf = o => subOf(o.items) - discountOf(o);
+
+  // ---------- Audit.java ----------
+  function snapshot(o, mode) {
+    const disc = mode === "anemic" ? o.discount : discountOf(o);
+    const stored = mode === "anemic" ? o.total : totalOf(o);
+    return { status: o.status, lines: o.items.map(i => ({ ...i })), coupon: o.coupon, disc, stored, charged: o.charged };
+  }
+  function audit(now, atPay) {
+    const v = { I1: null, I2: null, I3: null, I4: null };
+    const sub = subOf(now.lines);
+    const over = now.lines.filter(l => l.qty < 1 || l.qty > MAX);
+    if (over.length) v.I1 = over.map(l => P[l.sku].name + " com " + l.qty + " unidades (o limite é de 1 a 5)").join("; ");
+    if (now.stored !== sub - now.disc) v.I2 = "total gravado " + brl(now.stored) + ", itens − desconto = " + brl(sub - now.disc);
+    if (now.coupon && sub < now.coupon.min) v.I3 = "cupom VALE50 valendo com subtotal " + brl(sub) + " (mínimo " + brl(now.coupon.min) + ")";
+    else if (now.disc > sub) v.I3 = "desconto de " + brl(now.disc) + " maior que o subtotal " + brl(sub);
+    if (atPay) {
+      const was = new Map(atPay.lines.map(l => [l.sku, l.qty])), d = [];
+      for (const l of now.lines) {
+        const q = was.get(l.sku);
+        was.delete(l.sku);
+        if (q === undefined) d.push("+" + l.qty + "× " + P[l.sku].name);
+        else if (q !== l.qty) d.push(P[l.sku].name + " " + q + " → " + l.qty);
+      }
+      for (const k of was.keys()) d.push("−" + P[k].name);
+      if (d.length || now.disc !== atPay.disc) v.I4 = "pedido PAGO mudou depois do pagamento: " + (d.length ? d.join(", ") : "desconto mudou");
+    }
+    return v;
+  }
+
+  // ---------- refaz o histórico do zero no modo escolhido ----------
+  function run(mode, history) {
+    const o = { items: [], coupon: null, discount: 0, total: 0, charged: 0, status: "ABERTO", version: 0 };
+    let atPay = null, rejected = 0, invalid = 0;
+    const ever = new Set(), steps = [];
+    for (const s of history) {
+      const r = mode === "anemic" ? anemic(o, s) : aggregate(o, s);
+      if (r.rejected) rejected++;
+      const snap = snapshot(o, mode);
+      if (s.k === "pay" && !r.rejected && !atPay) atPay = snap;
+      const v = audit(snap, atPay);
+      const bad = Object.entries(v).filter(([, m]) => m);
+      if (bad.length) invalid++;
+      bad.forEach(([k]) => ever.add(k));
+      steps.push({ s, r, bad, stored: snap.stored, payNote: s.k === "pay" && mode === "anemic" ? { charged: o.charged, rule: ruleTotal(snap) } : null });
+    }
+    const snap = snapshot(o, mode);
+    return { o, steps, rejected, invalid, ever, now: audit(snap, atPay), snap };
+  }
+  const ruleTotal = snap => { const sub = subOf(snap.lines); return snap.coupon && valid(snap.coupon, sub) ? sub - snap.coupon.off : sub; };
+
+  // ---------- tela ----------
+  const NAMES = { I1: "I1 · de 1 a 5 unidades por produto", I2: "I2 · total = itens − desconto", I3: "I3 · cupom só com o subtotal mínimo", I4: "I4 · pedido pago não muda" };
+  const state = { mode: "anemic", history: [] };
+
+  function render() {
+    const { mode, history } = state;
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    $("mode-tag").textContent = mode === "anemic" ? "anêmico" : "agregado";
+    const r = run(mode, history), o = r.o, snap = r.snap;
+    $("status").textContent = o.status + (mode === "aggregate" ? " · v" + o.version : "");
+
+    const tb = $("lines");
+    tb.textContent = "";
+    if (!o.items.length) {
+      const tr = document.createElement("tr"); tr.className = "off";
+      tr.innerHTML = '<td colspan="4">pedido vazio: use os comandos acima</td>'; tb.appendChild(tr);
+    }
+    for (const i of o.items) {
+      const tr = document.createElement("tr");
+      if (i.qty > MAX) tr.className = "boom";
+      tr.innerHTML = "<td>" + P[i.sku].name + '</td><td class="n">' + i.qty + '</td><td class="n">' + brl(P[i.sku].price) + '</td><td class="n">' + brl(i.qty * P[i.sku].price) + "</td>";
+      tb.appendChild(tr);
+    }
+    const sub = subOf(o.items);
+    const rows = [
+      ["subtotal", brl(sub), false],
+      ["desconto" + (o.coupon ? " (VALE50, mínimo R$ 400,00)" : ""), snap.disc ? "− " + brl(snap.disc) : "—", !!r.now.I3],
+      [mode === "anemic" ? "total gravado (campo totalCents)" : "total() calculado", brl(snap.stored), !!r.now.I2],
+      ["cobrado", o.status === "ABERTO" ? "—" : brl(o.charged), o.status !== "ABERTO" && o.charged !== snap.stored]
+    ];
+    $("sum").innerHTML = rows.map(([k, v, bad]) => "<dt>" + k + "</dt><dd" + (bad ? ' class="bad"' : "") + ">" + v + "</dd>").join("");
+
+    const inv = $("inv");
+    inv.textContent = "";
+    for (const k of ["I1", "I2", "I3", "I4"]) {
+      const li = document.createElement("li"), b = document.createElement("b"), sp = document.createElement("span");
+      const now = r.now[k];
+      li.className = now ? "bad" : r.ever.has(k) ? "was" : "ok";
+      b.textContent = (now ? "💥 " : r.ever.has(k) ? "⚠ " : "✓ ") + NAMES[k];
+      sp.textContent = now || (r.ever.has(k) ? "valendo agora, mas quebrou em algum passo do histórico" : "valendo em todos os passos");
+      li.append(b, sp); inv.appendChild(li);
+    }
+
+    $("cmd").textContent = history.length;
+    $("rej").textContent = r.rejected;
+    $("bad").textContent = r.invalid;
+    $("k-rej").className = "kpi" + (mode === "aggregate" && r.rejected ? " ok" : "");
+    $("k-bad").className = "kpi " + (r.invalid ? "bad" : "ok");
+
+    const ul = $("trace");
+    ul.textContent = "";
+    const add = (cls, txt) => { const li = document.createElement("li"); if (cls) li.className = cls; li.textContent = txt; ul.appendChild(li); };
+    if (!history.length) add("", "nenhum comando ainda");
+    r.steps.forEach((st, n) => {
+      add("app", (n + 1) + ". " + label(st.s));
+      if (mode === "anemic") add("", st.r.via);
+      else add(st.r.rejected ? "warn" : "", st.r.call + (st.r.rejected ? " ✗ recusado: " + st.r.rejected : " ✓"));
+      (st.r.events || []).forEach(e => add("ev", "evento " + e));
+      if (st.payNote) add(st.payNote.charged !== st.payNote.rule ? "bad" : "", "cobrado " + brl(st.payNote.charged) + " · pelas regras: " + brl(st.payNote.rule));
+      if (st.bad.length) st.bad.forEach(([k, m]) => add("bad", "💥 " + k + " " + m));
+      else add("ok", "✓ invariantes ok · total " + brl(st.stored));
+    });
+    ul.scrollTop = ul.scrollHeight;
+
+    let cls = "", txt;
+    if (!history.length) txt = "Escolha um modelo e mande comandos, ou rode o roteiro do P-2001.";
+    else if (mode === "anemic" && r.invalid) {
+      cls = "bad";
+      txt = "💥 " + r.invalid + " de " + history.length + " comandos deixaram o pedido inválido (" + [...r.ever].sort().join(", ") + "). Nenhum serviço errou sozinho: cada um cuida da sua parte, e ninguém cuida do pedido inteiro.";
+    } else if (mode === "anemic") {
+      txt = "Por enquanto, o pedido está válido. Tente a tela de edição ou o estoque, os caminhos que não passam pelo CartService, ou aplique o cupom duas vezes.";
+    } else {
+      cls = "ok";
+      txt = "✓ O pedido continuou válido nos " + history.length + " comandos" + (r.rejected ? "; " + r.rejected + (r.rejected === 1 ? " foi recusado" : " foram recusados") + " pela raiz, sem mudar nada." : ".")
+        + " Troque para o anêmico: o histórico é refeito com os mesmos comandos.";
+    }
+    $("verdict").className = "verdict" + (cls ? " " + cls : "");
+    $("verdict").textContent = txt;
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { state.mode = b.dataset.mode; render(); }));
+  document.querySelectorAll("[data-cmd]").forEach(b => b.addEventListener("click", () => {
+    const c = b.dataset.cmd;
+    if (c === "script") state.history = SCRIPT.slice();
+    else if (c === "undo") state.history = state.history.slice(0, -1);
+    else if (c === "reset") state.history = [];
+    else state.history = state.history.concat([CMDS[c]]);
+    render();
+  }));
+  render();
+})();
+</script>

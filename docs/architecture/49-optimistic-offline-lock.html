@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Optimistic Offline Lock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: as duas telas de edição, a linha do banco e o log de SQL. */
+.modehint { font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); overflow-wrap: anywhere; }
+.editors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 560px) { .editors { grid-template-columns: minmax(0, 1fr); } }
+.pane { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; background: var(--bg); }
+.pane.readonly { opacity: 0.85; border-style: dashed; }
+.pane.conflict { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.pane.lost { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+.pane header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.pane header b { font-family: var(--font-display); font-size: 1rem; }
+.pane header span { font: 0.72rem var(--font-mono); color: var(--muted); }
+.fields { display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; }
+.fields div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.fields div span:first-child { color: var(--muted); flex: 0 0 auto; }
+.fields div span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.fields .chg { background: var(--accent-soft); border-radius: 4px; padding: 0 4px; font-weight: 600; }
+.pane .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.pane .btns button { padding: 5px 10px; font-size: 0.8rem; }
+.pane .btns button.strong { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+.pmsg { font-size: 0.8rem; color: var(--muted); min-height: 2.6em; }
+.pmsg.ok { color: var(--ok); } .pmsg.bad { color: var(--bad); } .pmsg.warn { color: var(--warn); }
+.dbt { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.dbt th, .dbt td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.dbt th { font: 600 0.68rem var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.dbt td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.dbt td.flash { background: var(--accent-soft); }
+.clock { font: 600 0.9rem var(--font-mono); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.kpi span { display: block; font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.warn { border-color: var(--warn); background: var(--warn-soft); } .kpi.warn b { color: var(--warn); }
+.verdict.warn { background: var(--warn-soft); color: var(--warn); }
+.trace { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 18em; overflow: auto; }
+.trace li { overflow-wrap: anywhere; }
+.trace li.app { color: var(--accent); font-weight: 600; }
+.trace li.bad { color: var(--bad); font-weight: 600; }
+.trace li.ok { color: var(--ok); font-weight: 600; }
+.trace li.warn { color: var(--warn); font-weight: 600; }
+.trace li.sep { color: var(--muted); font-style: italic; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+    <a href="48-aggregate.html">48 Aggregate</a>
+    <a href="49-optimistic-offline-lock.html" aria-current="page">49 Optimistic Lock</a>
+  </nav>
+  <span class="eyebrow">49 · Arquitetura · PoEAA</span>
+  <h1>Optimistic Offline Lock</h1>
+  <p class="lede">Uma tela de edição é uma transação de negócio que dura minutos e atravessa vários requests, sem nenhuma transação de banco aberta no meio. Se duas pessoas abrem o mesmo
+    registro, quem salva por último apaga, sem saber, o que a outra salvou. O lock otimista guarda a versão que a tela carregou e só deixa gravar se a linha ainda estiver nela.
+    No exemplo, Ana (preços) e Bruno (conteúdo) editam a mesma cafeteira no back-office do catálogo.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Duas telas, um produto e quatro jeitos de salvar</h2>
+  <p class="hint">Roteiro: em "sem versão", clique em "roteiro clássico" e veja o preço da Ana sumir. Repita em "otimista (rejeita)" e em "otimista (merge)". No merge, faça os dois
+    mudarem o preço. No pessimista, abra com Ana, tente abrir com Bruno, use "passar 30 min" e depois deixe a Ana tentar salvar.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Como o salvar funciona</span>
+        <div class="seg" role="group" aria-label="Modo" id="modes">
+          <button type="button" data-mode="none" aria-pressed="true">sem versão</button>
+          <button type="button" data-mode="reject" aria-pressed="false">otimista (rejeita)</button>
+          <button type="button" data-mode="merge" aria-pressed="false">otimista (merge)</button>
+          <button type="button" data-mode="pess" aria-pressed="false">pessimista</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Atalhos</span>
+        <div class="seg">
+          <button type="button" id="script">roteiro clássico</button>
+          <button type="button" id="wait">passar 30 min</button>
+          <button type="button" id="reset">recomeçar</button>
+        </div>
+      </div>
+    </div>
+    <p class="modehint" id="modehint"></p>
+    <div class="board">
+      <div class="card">
+        <h3>As telas de edição <span>CAF-06 · Cafeteira italiana 6 xícaras</span></h3>
+        <div class="editors" id="editors"></div>
+      </div>
+      <div class="card">
+        <h3>O banco <span class="clock" id="clock">09:00</span></h3>
+        <table class="dbt" aria-label="Tabela product">
+          <thead><tr><th>product</th><th>valor</th></tr></thead>
+          <tbody id="dbrows"></tbody>
+        </table>
+        <div class="kpis" id="kpis"></div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <ul class="trace" id="trace" aria-label="Comandos SQL"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o salvar grava a tela inteira, e o último a salvar ganha sem saber</h2>
+  <p>A tela de edição carrega o produto num request e grava em outro, minutos depois. Entre os dois, não há transação de banco aberta, e nem deveria haver: segurar uma transação
+    (e os locks dela) enquanto alguém pensa no texto da descrição prende conexões e bloqueia o resto do sistema. Por isso o lock é <i>offline</i>: ele vale para a transação de negócio,
+    e não para a do banco. O primeiro desenho grava o objeto inteiro com <code>WHERE sku = ?</code>. A "correção" óbvia confere a versão no código antes de gravar.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">optimisticlock/before/NaiveProductService.java</span>
+<pre><span class="k">public</span> Row open(String sku) { <span class="k">return</span> db.select(sku); }    <span class="c">// request 1</span>
+
+<span class="k">public void</span> save(Row edited) {                         <span class="c">// request 2, minutos depois</span>
+<span class="bad">  db.updateBlind(edited);   <span class="c">// UPDATE ... WHERE sku = ?: a tela inteira por cima</span></span>
+}</pre>
+      <span class="file-tag">optimisticlock/before/CheckThenUpdateService.java</span>
+<pre><span class="k">public</span> String save(Row edited) {
+  Row current = db.select(edited.sku());            <span class="c">// 1. confere</span>
+  <span class="k">if</span> (current.version() != edited.version()) {
+    <span class="k">return</span> "recusado: alguém salvou antes";
+  }
+<span class="bad">  <span class="c">// 💥 o salvar de outra pessoa cabe exatamente aqui</span></span>
+  db.updateBlind(edited);                           <span class="c">// 2. grava, sem conferir de novo</span>
+  <span class="k">return</span> "salvo";
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1: sem versão no WHERE</span>
+<pre>09:00 Ana abre a tela:   v7 · R$ 189,90 · "Alumínio, para fogão a gás"
+09:01 Bruno abre a tela: v7 · R$ 189,90 · "Alumínio, para fogão a gás"
+09:04 Ana muda o preço para R$ 169,90 e salva
+   SQL  UPDATE product SET price = 16990, ... WHERE sku = 'CAF-06'  → 1 linha
+09:09 Bruno corrige a descrição e salva (a tela dele ainda tem R$ 189,90)
+   SQL  UPDATE product SET price = 18990, ... WHERE sku = 'CAF-06'  → 1 linha
+banco: v9 · R$ 189,90 · "Alumínio, para fogão a gás e elétrico"
+<span class="bad">💥 lost update: o preço da promoção sumiu. Os dois UPDATEs deram certo e ninguém viu erro;</span>
+<span class="bad">   Ana só vai descobrir quando a promoção sair no site pelo preço cheio.</span></pre>
+      <span class="file-tag">saída do cenário 1: check-then-update com os dois salvando juntos</span>
+<pre>   SQL  SELECT * FROM product WHERE sku = 'CAF-06'  → v7     <span class="c">(Bruno confere)</span>
+   SQL  SELECT * FROM product WHERE sku = 'CAF-06'  → v7     <span class="c">(Ana confere)</span>
+   SQL  UPDATE product SET price = 16990, ... WHERE sku = 'CAF-06'  → 1 linha
+   SQL  UPDATE product SET price = 18990, ... WHERE sku = 'CAF-06'  → 1 linha
+Ana: salvo · Bruno: salvo
+<span class="bad">💥 as duas conferências passaram e o preço sumiu de novo.</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Lost update silencioso</h3><p>Os dois comandos deram certo, o log não tem erro e o banco está consistente. Só está errado: o preço da Ana foi trocado pelo valor velho que estava na tela do Bruno.</p></div>
+    <div class="note bad"><h3>Conferir e gravar em dois passos</h3><p>O <code>SELECT</code> seguido de <code>UPDATE</code> funciona com um usuário por vez e falha justamente quando importa. A janela é de milissegundos, e em produção ela acontece.</p></div>
+    <div class="note warn"><h3>E segurar a transação aberta?</h3><p>Uma transação de banco por tela de edição prende uma conexão e locks de linha por minutos, não sobrevive a um request HTTP sem estado e cai quando a pessoa fecha a aba.</p></div>
+    <div class="note warn"><h3>E <code>updated_at</code> no lugar da versão?</h3><p>Funciona se o relógio tiver resolução suficiente e só um servidor gravar. Dois saves no mesmo milissegundo, ou relógios diferentes entre réplicas, deixam o conflito passar. Um inteiro que só cresce não tem esse problema.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">A versão vai e volta com a tela, e o banco confere</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 450" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: a tela de edição guarda a base e a versão carregada e chama o EditProductService com uma política OnConflict (REJECT, MERGE ou OVERWRITE). O serviço usa o VersionedProductMapper, que faz UPDATE com a versão no WHERE na tabela product; zero linhas vira OptimisticLockException. No MERGE, o serviço chama o ThreeWayMerge com base, minha edição e o que está no banco. Embaixo, para comparar, o PessimisticOfflineLock grava na tabela edit_lock, e a versão moderna, Catalog e ProductEndpoint, devolve SaveResult selado (Saved ou Conflict) e fala HTTP com ETag e If-Match.</title>
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <text x="20" y="24" class="t-accent">OPTIMISTIC OFFLINE LOCK (AFTER)</text>
+        <rect x="20" y="44" width="190" height="66" rx="6" class="box-soft"/>
+        <text x="115" y="68" text-anchor="middle" class="t-title">Tela de edição</text>
+        <text x="115" y="86" text-anchor="middle" class="t-small">base + minha edição</text>
+        <text x="115" y="101" text-anchor="middle" class="t-mono">version = 7 (oculto)</text>
+        <path d="M210 77 H278" class="edge" marker-end="url(#arr)"/>
+        <text x="244" y="70" text-anchor="middle" class="t-small">save</text>
+
+        <rect x="280" y="44" width="250" height="66" rx="6" class="box-accent"/>
+        <text x="405" y="68" text-anchor="middle" class="t-mono">EditProductService</text>
+        <text x="405" y="86" text-anchor="middle" class="t-small">política para o conflito:</text>
+        <text x="405" y="101" text-anchor="middle" class="t-mono">REJECT · MERGE · OVERWRITE</text>
+
+        <rect x="20" y="168" width="190" height="66" rx="6" class="box"/>
+        <text x="115" y="192" text-anchor="middle" class="t-mono">ThreeWayMerge</text>
+        <text x="115" y="210" text-anchor="middle" class="t-small">base × minha × banco,</text>
+        <text x="115" y="225" text-anchor="middle" class="t-small">campo a campo</text>
+        <path d="M330 110 V140 H115 V166" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="222" y="134" text-anchor="middle" class="t-small">só no MERGE</text>
+
+        <rect x="280" y="168" width="250" height="66" rx="6" class="box"/>
+        <text x="405" y="192" text-anchor="middle" class="t-mono">VersionedProductMapper</text>
+        <text x="405" y="210" text-anchor="middle" class="t-small">find(sku) devolve a versão</text>
+        <text x="405" y="225" text-anchor="middle" class="t-small">save(row) confere e grava</text>
+        <path d="M440 110 V166" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="600" y="44" width="280" height="190" rx="6" class="box-soft"/>
+        <text x="740" y="66" text-anchor="middle" class="t-title">Banco</text>
+        <rect x="616" y="80" width="248" height="62" rx="4" class="box"/>
+        <text x="740" y="100" text-anchor="middle" class="t-mono">product</text>
+        <text x="740" y="117" text-anchor="middle" class="t-small">sku · price · description · stock</text>
+        <text x="740" y="133" text-anchor="middle" class="t-mono">version</text>
+        <text x="740" y="166" text-anchor="middle" class="t-mono">UPDATE ... SET ..., version = 8</text>
+        <text x="740" y="183" text-anchor="middle" class="t-mono">WHERE sku = ? AND version = 7</text>
+        <text x="740" y="208" text-anchor="middle" class="t-ok">1 linha: gravou</text>
+        <text x="740" y="225" text-anchor="middle" class="t-bad">0 linhas: alguém gravou antes</text>
+        <path d="M530 201 H598" class="edge" marker-end="url(#arr)"/>
+        <path d="M600 222 H562 V250 H405 V236" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="405" y="268" text-anchor="middle" class="t-bad">OptimisticLockException</text>
+
+        <line x1="20" y1="292" x2="880" y2="292" class="divider"/>
+        <text x="20" y="316" class="t-accent">PARA COMPARAR</text>
+        <rect x="20" y="330" width="250" height="96" rx="6" class="box"/>
+        <text x="145" y="354" text-anchor="middle" class="t-mono">PessimisticOfflineLock</text>
+        <text x="145" y="373" text-anchor="middle" class="t-small">abrir grava edit_lock(sku, owner,</text>
+        <text x="145" y="389" text-anchor="middle" class="t-small">expires_at); os outros só leem</text>
+        <text x="145" y="410" text-anchor="middle" class="t-bad">lock abandonado prende 30 min</text>
+
+        <text x="330" y="316" class="t-accent">JAVA MODERNO</text>
+        <rect x="330" y="330" width="260" height="96" rx="6" class="box-ok"/>
+        <text x="460" y="354" text-anchor="middle" class="t-mono">Catalog.save(Product)</text>
+        <text x="460" y="374" text-anchor="middle" class="t-mono">→ Saved | Conflict(current, yours)</text>
+        <text x="460" y="394" text-anchor="middle" class="t-small">update(sku, delta, n): retry</text>
+        <text x="460" y="410" text-anchor="middle" class="t-small">só para o que dá para recalcular</text>
+
+        <rect x="630" y="330" width="250" height="96" rx="6" class="box"/>
+        <text x="755" y="354" text-anchor="middle" class="t-mono">ProductEndpoint</text>
+        <text x="755" y="374" text-anchor="middle" class="t-small">GET → ETag: "v7"</text>
+        <text x="755" y="392" text-anchor="middle" class="t-small">PUT If-Match: "v7" → 200 | 412</text>
+        <text x="755" y="410" text-anchor="middle" class="t-small">PUT sem If-Match → 428</text>
+        <path d="M630 378 H592" class="edge" marker-end="url(#arr)"/>
+      </svg>
+    </div>
+    <figcaption>O lock otimista não trava nada: ele detecta. A versão sai do banco no <code>find</code>, viaja até a tela (campo oculto, ETag) e volta no salvar. O <code>UPDATE</code>
+      confere e grava na mesma instrução, então não sobra janela entre uma coisa e outra. O que fazer com as 0 linhas é uma decisão de produto, e por isso fica no serviço, como política.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A mesma manhã, sem e com a versão no WHERE</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 560" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência em duas partes, com Ana à esquerda, o banco no meio e Bruno à direita. A, sem versão: os dois leem v7; Ana grava o preço com WHERE sku e o banco vai para v8; Bruno grava a descrição e o preço velho da tela, o banco vai para v9 e o preço da Ana some. B, com versão: Ana grava com WHERE version = 7 e o banco vai para v8; Bruno grava com WHERE version = 7 e recebe 0 linhas; Bruno relê v8, junta a descrição e grava com WHERE version = 8; o banco fica em v9 com as duas edições.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <text x="20" y="22" class="t-accent">A · SEM VERSÃO: QUEM SALVA POR ÚLTIMO APAGA O OUTRO</text>
+        <rect x="45" y="36" width="150" height="40" rx="6" class="box"/><text x="120" y="61" text-anchor="middle" class="t-title">Tela da Ana</text>
+        <rect x="375" y="36" width="150" height="40" rx="6" class="box-accent"/><text x="450" y="61" text-anchor="middle" class="t-title">product</text>
+        <rect x="705" y="36" width="150" height="40" rx="6" class="box"/><text x="780" y="61" text-anchor="middle" class="t-title">Tela do Bruno</text>
+        <line x1="120" y1="76" x2="120" y2="540" class="life"/><line x1="450" y1="76" x2="450" y2="540" class="life"/><line x1="780" y1="76" x2="780" y2="540" class="life"/>
+
+        <path d="M120 102 H448" class="edge" marker-end="url(#a2)"/><text x="285" y="96" text-anchor="middle" class="t-small">09:00 SELECT → v7, R$ 189,90</text>
+        <path d="M780 126 H452" class="edge" marker-end="url(#a2)"/><text x="615" y="120" text-anchor="middle" class="t-small">09:01 SELECT → v7, R$ 189,90</text>
+        <path d="M120 160 H448" class="edge" marker-end="url(#a2)"/><text x="285" y="154" text-anchor="middle" class="t-mono">UPDATE price = 169,90 WHERE sku</text>
+        <text x="460" y="178" class="t-small">v8 · R$ 169,90</text>
+        <path d="M780 206 H452" class="edge" marker-end="url(#a2)"/><text x="615" y="200" text-anchor="middle" class="t-mono">UPDATE desc, price = 189,90 WHERE sku</text>
+        <text x="460" y="224" class="t-small">v9 · R$ 189,90 · descrição nova</text>
+        <text x="20" y="254" class="t-bad">💥 os dois viram "salvo"; o preço da promoção sumiu</text>
+
+        <line x1="15" y1="274" x2="885" y2="274" class="divider"/>
+        <text x="20" y="298" class="t-accent">B · COM VERSÃO: O SEGUNDO SALVAR DESCOBRE</text>
+        <path d="M120 330 H448" class="edge" marker-end="url(#a2)"/><text x="285" y="324" text-anchor="middle" class="t-mono">UPDATE ... WHERE version = 7</text>
+        <path d="M450 350 H122" class="edge-dash" marker-end="url(#a2)"/><text x="285" y="366" text-anchor="middle" class="t-ok">1 linha · agora v8</text>
+        <path d="M780 392 H452" class="edge" marker-end="url(#a2)"/><text x="615" y="386" text-anchor="middle" class="t-mono">UPDATE ... WHERE version = 7</text>
+        <path d="M450 412 H778" class="edge-dash" marker-end="url(#a2)"/><text x="615" y="428" text-anchor="middle" class="t-bad">0 linhas → conflito</text>
+        <path d="M780 456 H452" class="edge" marker-end="url(#a2)"/><text x="615" y="450" text-anchor="middle" class="t-small">relê v8 · merge: preço da Ana + minha descrição</text>
+        <path d="M780 492 H452" class="edge" marker-end="url(#a2)"/><text x="615" y="486" text-anchor="middle" class="t-mono">UPDATE ... WHERE version = 8</text>
+        <text x="460" y="514" class="t-ok">v9 · R$ 169,90 · descrição nova</text>
+        <text x="20" y="548" class="t-small">nenhuma transação de banco ficou aberta entre o SELECT das 09:00 e o UPDATE</text>
+      </svg>
+    </div>
+    <figcaption>Em A, o banco não tem como saber que a tela do Bruno partiu de uma versão velha: o <code>WHERE</code> só fala do <code>sku</code>. Em B, a versão carregada vai no
+      <code>WHERE</code>. O salvar do Bruno não acha a linha, e isso vira um conflito que alguém trata: recarregar e refazer, juntar automaticamente ou sobrescrever de propósito.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">A versão no WHERE e uma política para o conflito</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">optimisticlock/after/VersionedProductMapper.java</span>
+<pre><span class="k">public</span> Row save(Row edited) {
+<span class="hl">  <span class="k">int</span> n = db.updateIfVersion(edited, edited.version());
+  <span class="c">// UPDATE ... SET ..., version = v + 1 WHERE sku = ? AND version = v</span></span>
+  <span class="k">if</span> (n == 0) {
+    <span class="k">throw new</span> OptimisticLockException(edited.sku(), edited.version(), atual);
+  }
+  <span class="k">return</span> edited.withVersion(edited.version() + 1);
+}</pre>
+      <span class="file-tag">optimisticlock/after/EditProductService.java</span>
+<pre><span class="k">try</span> {
+  <span class="k">return</span> mapper.save(mine);
+} <span class="k">catch</span> (OptimisticLockException e) {
+  <span class="k">if</span> (onConflict == REJECT) <span class="k">throw</span> e;          <span class="c">// a tela pede para recarregar</span>
+  Row theirs = mapper.find(mine.sku());
+  <span class="k">if</span> (onConflict == MERGE) {
+<span class="hl">    Outcome o = ThreeWayMerge.merge(base, mine, theirs);</span>
+    <span class="k">if</span> (!o.conflicts().isEmpty()) <span class="k">throw new</span> MergeConflictException(o.conflicts(), theirs);
+    <span class="k">return</span> mapper.save(o.merged());              <span class="c">// também com a versão no WHERE</span>
+  }
+  audit.add(user + " sobrescreveu v" + theirs.version() + " sabendo do conflito");
+  <span class="k">return</span> mapper.save(mine.withVersion(theirs.version()));   <span class="c">// OVERWRITE</span>
+}</pre>
+      <span class="file-tag">optimisticlock/after/ThreeWayMerge.java</span>
+<pre><span class="k">boolean</span> iChanged = !Objects.equals(m, b);
+<span class="k">boolean</span> theyChanged = !Objects.equals(t, b);
+<span class="k">if</span> (iChanged &amp;&amp; theyChanged &amp;&amp; !Objects.equals(m, t)) conflicts.add(f.label());
+<span class="k">else if</span> (iChanged) merged = take(merged, mine, f.label());</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2: rejeitar e recarregar</span>
+<pre>09:04 Ana salva o preço:
+   SQL  UPDATE ... version = 8 WHERE sku = 'CAF-06' AND version = 7  → 1 linha
+09:09 Bruno salva a descrição:
+   SQL  UPDATE ... version = 8 WHERE sku = 'CAF-06' AND version = 7  → 0 linhas
+<span class="hl">✓ 0 linhas: conflito em CAF-06: a tela carregou v7, o banco está em v8</span>
+09:10 Bruno recarrega (v8, já com o preço da Ana), refaz a descrição e salva:
+   SQL  SELECT * FROM product WHERE sku = 'CAF-06'  → v8
+   SQL  UPDATE ... version = 9 WHERE sku = 'CAF-06' AND version = 8  → 1 linha
+banco: v9 · R$ 169,90 · "Alumínio, para fogão a gás e elétrico" · estoque 40
+✓ as duas edições estão lá. O custo: Bruno refez o trabalho dele.
+
+A mesma corrida do cenário 1, agora com a versão no WHERE
+   SQL  UPDATE ... WHERE sku = 'CAF-06' AND version = 7  → 1 linha
+   SQL  UPDATE ... WHERE sku = 'CAF-06' AND version = 7  → 0 linhas
+<span class="hl">✓ o banco confere e grava na mesma instrução.</span></pre>
+      <span class="file-tag">saída do cenário 3: merge, last-writer-wins e pessimista</span>
+<pre>Merge de três vias, campos diferentes
+   SQL  UPDATE ... WHERE sku = 'CAF-06' AND version = 7  → 0 linhas
+   SQL  SELECT * FROM product WHERE sku = 'CAF-06'  → v8
+   SQL  UPDATE price = 16990, description = '...e elétrico' ... AND version = 8  → 1 linha
+<span class="hl">✓ nenhuma pergunta para o Bruno</span>
+Merge de três vias, o mesmo campo
+✓ os dois editaram: preço: Ana gravou R$ 169,90 em v8; o Bruno escolhe
+Last-writer-wins, como escolha explícita
+auditoria: Bruno sobrescreveu v8 sabendo do conflito
+Pessimistic Offline Lock
+09:01 Bruno tenta abrir: tela só leitura, "Ana está editando"
+09:31 o lock da Ana expira e Bruno finalmente abre
+<span class="bad">09:50 Ana volta e salva: recusado: o lock de Ana expirou e agora é de Bruno</span></pre>
+    </div>
+  </div>
+  <p>A mudança no código é pequena: uma coluna, um <code>AND version = ?</code> e um teste de 0 linhas. O trabalho de verdade está no que vem antes e depois. A versão precisa
+    ir até o cliente e voltar intacta, e o conflito precisa de uma resposta que a pessoa entenda. O merge de três vias precisa da <b>base</b>, o que a tela carregou, e não só da
+    edição e do estado atual: sem a base, não dá para saber quem mexeu em cada campo. É o mesmo raciocínio do <code>git merge</code>. O lock pessimista aparece aqui só para comparar.
+    Ele evita o conflito em vez de detectá-lo, mas paga com telas bloqueadas e locks abandonados.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Record com versão, conflito como valor e o mesmo contrato em HTTP</h2>
+  <p>No moderno, o produto é um record imutável que carrega a própria versão, e editar devolve outro record com a mesma versão. Não tem como montar um salvar sem dizer de onde a
+    edição partiu. O conflito deixa de ser exceção: é um dos dois resultados esperados de <code>save</code>, e o tipo selado obriga quem chama a tratá-lo (como no
+    <a href="../idioms/40-result.html">Result (40)</a>). Em HTTP, a versão vira ETag e o salvar exige <code>If-Match</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">optimisticlock/modern/SaveResult.java · Catalog.java</span>
+<pre><span class="k">public sealed interface</span> SaveResult {
+  <span class="k">record</span> Saved(Product product) <span class="k">implements</span> SaveResult { }
+  <span class="k">record</span> Conflict(Product current, Product yours) <span class="k">implements</span> SaveResult { }
+}
+
+<span class="k">public</span> SaveResult save(Product yours) {
+  <span class="k">if</span> (db.updateIfVersion(yours.toRow(), yours.version()) == 1) {
+    <span class="k">return new</span> Saved(yours.withVersion(yours.version() + 1));
+  }
+  <span class="k">return new</span> Conflict(atual, yours);
+}
+
+<span class="c">// retry só para o que dá para recalcular sobre a versão nova</span>
+<span class="k">public</span> Adjusted update(String sku, UnaryOperator&lt;Product&gt; change, <span class="k">int</span> max) {
+  <span class="k">for</span> (<span class="k">int</span> attempt = 1; attempt &lt;= max; attempt++) {
+<span class="hl">    <span class="k">if</span> (save(change.apply(find(sku))) <span class="k">instanceof</span> Saved(Product saved)) {</span>
+      <span class="k">return new</span> Adjusted(saved, attempt);
+    }
+  }
+  <span class="k">throw new</span> IllegalStateException("desisti depois de " + max + " conflitos");
+}</pre>
+      <span class="file-tag">optimisticlock/modern/ProductEndpoint.java</span>
+<pre><span class="k">if</span> (ifMatch == <span class="k">null</span>) <span class="k">return new</span> Response(428, <span class="k">null</span>, "envie If-Match");
+<span class="k">return switch</span> (catalog.save(body.withVersion(versionOf(ifMatch)))) {
+  <span class="k">case</span> Saved(Product saved) -&gt; <span class="k">new</span> Response(200, saved.etag(), "gravado");
+  <span class="k">case</span> Conflict(Product current, Product yours) -&gt;
+      <span class="k">new</span> Response(412, current.etag(), "o atual é " + current.etag());
+};</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Conflito como valor: Saved | Conflict
+Ana   → Saved, agora em v8
+Bruno → Conflict: sua edição partiu de v7, o atual é v8 (R$ 169,90)
+
+O mesmo contrato em HTTP
+GET  /products/CAF-06                    → 200  ETag: "v7"
+PUT  sem If-Match (Ana, preço)           → 428  envie If-Match com o ETag que você leu
+PUT  If-Match: "v7" (Ana, preço)         → 200  ETag: "v8"  gravado
+<span class="hl">PUT  If-Match: "v7" (Bruno, descrição)   → 412  ETag: "v8"  você editou "v7", o atual é "v8"</span>
+
+Retry automático, para o que dá para recalcular
+O job do ERP baixa 3 unidades enquanto Ana grava o preço:
+   SQL  SELECT * FROM product WHERE sku = 'CAF-06'  → v7
+   SQL  UPDATE ... stock = 40, version = 8 ... AND version = 7  → 1 linha   <span class="c">(Ana)</span>
+   SQL  UPDATE ... stock = 37, version = 8 ... AND version = 7  → 0 linhas  <span class="c">(job)</span>
+   SQL  SELECT * FROM product WHERE sku = 'CAF-06'  → v8
+   SQL  UPDATE ... stock = 37, version = 9 ... AND version = 8  → 1 linha
+✓ 2 tentativas; banco: v9 · R$ 169,90 · "Alumínio, para fogão a gás" · estoque 37</pre>
+    </div>
+  </div>
+  <p>O retry automático só é seguro quando a mudança é uma função do estado atual, como "estoque menos 3", que pode ser recalculada sobre a versão nova. Repetir o salvar do
+    Bruno não é seguro: ele decidiu olhando a v7, e repetir gravaria a tela dele por cima de um preço que ele nunca viu. Em JPA, o mesmo mecanismo é um campo com <code>@Version</code>:
+    o Hibernate põe a versão no <code>WHERE</code> sozinho e lança <code>OptimisticLockException</code> quando a contagem de linhas volta 0.</p>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Detectar, juntar, sobrescrever ou travar</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Política</th><th>O que a pessoa vê</th><th>Edição perdida?</th><th>Custo</th></tr></thead>
+      <tbody>
+        <tr><td>Sem versão</td><td>"salvo", sempre</td><td>sim, sem ninguém saber</td><td>nenhum, até o dia do incidente</td></tr>
+        <tr class="us"><td>Otimista, rejeita</td><td>"mudou desde que você abriu; recarregue"</td><td>não</td><td>refazer a edição; ruim em formulários longos</td></tr>
+        <tr class="us"><td>Otimista, merge</td><td>nada, se os campos forem diferentes; os dois valores, se forem o mesmo</td><td>não</td><td>guardar a base; definir o que é "campo"</td></tr>
+        <tr><td>Last-writer-wins explícito</td><td>"sobrescrever mesmo assim?"</td><td>sim, por decisão e com auditoria</td><td>a pessoa precisa entender o que está apagando</td></tr>
+        <tr><td>Pessimista</td><td>"Ana está editando até 09:30"</td><td>só quando o lock expira</td><td>espera, locks abandonados, tabela de locks e expiração</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="notes">
+    <div class="note warn"><h3>Granularidade</h3><p>Uma versão por linha é o mais comum, mas a versão certa é a do <a href="48-aggregate.html">agregado (48)</a>. Mudar um item de um pedido incrementa a versão do pedido, senão duas pessoas mexem em itens diferentes e quebram uma regra que vale para o pedido inteiro.</p></div>
+    <div class="note warn"><h3>Todo caminho de escrita</h3><p>Um job, um <code>UPDATE</code> em massa ou um script de correção que grava sem incrementar a versão desliga o lock para todo mundo. A versão precisa estar em todo caminho de escrita, e não só na tela.</p></div>
+    <div class="note warn"><h3>Contenção alta</h3><p>Se dez pessoas editam o mesmo registro o dia todo, o otimista vira uma fila de conflitos. Aí vale o pessimista, dividir o registro, ou trocar "grave este estado" por comandos de delta ("estoque menos 3"), que podem ser reaplicados.</p></div>
+    <div class="note bad"><h3>Quando é excesso</h3><p>Registros que só uma pessoa edita (o próprio perfil), dados só de inserção (logs, eventos) e escritas que já são deltas atômicos (<code>SET stock = stock - 3</code>) não precisam de versão.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma tela carrega, a pessoa edita por um tempo e grava o registro inteiro, e mais de uma pessoa ou processo pode fazer isso ao mesmo tempo: back-office, CMS, cadastro, configuração.</p></div>
+    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento (capítulo 21 do caderno de system design). Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Optimistic Offline Lock e os patterns em volta dele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com o lock otimista</th></tr></thead>
+      <tbody>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29)</a></td><td>No commit, a unidade de trabalho emite os <code>UPDATE</code>s com a versão no <code>WHERE</code> e desfaz tudo se algum voltar 0 linhas. É assim que o Hibernate faz.</td></tr>
+        <tr><td><a href="28-identity-map.html">Identity Map (28)</a></td><td>Garante um objeto por linha dentro de uma sessão. O lock otimista cuida do que o Identity Map não vê: duas sessões, duas telas, dois servidores.</td></tr>
+        <tr><td><a href="24-repository.html">Repository (24)</a> e <a href="27-data-mapper.html">Data Mapper (27)</a></td><td>A conferência da versão mora no <code>save</code> do mapper ou do repositório. Quem chama só vê a exceção ou o <code>Conflict</code>.</td></tr>
+        <tr><td><a href="48-aggregate.html">Aggregate (48)</a></td><td>A versão fica na raiz do agregado, que é a unidade de consistência. Duas edições em partes diferentes do mesmo agregado também conflitam.</td></tr>
+        <tr><td><a href="../behavioral/19-memento.html">Memento (19)</a></td><td>A base do merge de três vias é um snapshot do que a tela carregou, guardado para comparar depois, como um memento.</td></tr>
+        <tr><td><a href="../concurrency/46-immutability.html">Imutabilidade e locks (46)</a></td><td>Lá os locks protegem a memória dentro de um processo, por microssegundos. Aqui o "lock" é uma coluna, vale entre requests e dura minutos. O compare-and-set é a mesma ideia do <code>AtomicReference</code>.</td></tr>
+        <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Saved | Conflict</code> trata o conflito como resultado esperado, com um <code>switch</code> exaustivo, em vez de uma exceção que alguém esquece de pegar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Lock otimista no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JPA / Hibernate</td><td><code>@Version</code></td><td>Um campo numérico ou de data na entidade. O Hibernate o inclui no <code>WHERE</code> de todo <code>UPDATE</code> e <code>DELETE</code> e lança <code>OptimisticLockException</code>. <code>LockModeType.PESSIMISTIC_WRITE</code> é a versão pessimista, só dentro da transação.</td></tr>
+        <tr><td>Spring Data</td><td><code>@Version</code> no JDBC e no MongoDB</td><td>O mesmo contrato fora do JPA. Um <code>save</code> com a versão velha lança <code>OptimisticLockingFailureException</code>.</td></tr>
+        <tr><td>HTTP</td><td><code>ETag</code> + <code>If-Match</code></td><td>Requisições condicionais da RFC 9110: versão velha dá <code>412 Precondition Failed</code>. A RFC 6585 define <code>428 Precondition Required</code> para quem exige o <code>If-Match</code>.</td></tr>
+        <tr><td>Kubernetes</td><td><code>metadata.resourceVersion</code></td><td>Todo <code>update</code> leva a versão lida, e a API responde <code>409 Conflict</code> se o objeto mudou. Os controllers relêem e tentam de novo, porque o que eles aplicam pode ser recalculado.</td></tr>
+        <tr><td>Bancos e buscas</td><td>DynamoDB, Elasticsearch</td><td>Condition expressions no DynamoDB (<code>version = :v</code>) e <code>if_seq_no</code> com <code>if_primary_term</code> no Elasticsearch. É o mesmo compare-and-set, oferecido pelo próprio armazenamento.</td></tr>
+        <tr><td>Git</td><td><code>push</code> rejeitado (non-fast-forward)</td><td>O remoto recusa se o seu commit não parte da ponta atual. Você faz <code>fetch</code>, um merge de três vias com a base comum e tenta de novo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre lock otimista e pessimista?</summary><p>O pessimista impede o conflito: trava o registro ao abrir, e os outros esperam. O otimista deixa todo mundo editar e detecta o conflito no salvar, pela versão. O otimista é melhor quando conflitos são raros e esperar custa caro. O pessimista é melhor quando conflitos são frequentes e refazer a edição custa mais do que esperar.</p></details>
+    <details><summary>Por que "offline"? O banco já não tem transações?</summary><p>Tem, mas uma tela de edição atravessa vários requests e dura minutos. Segurar uma transação de banco esse tempo todo prende conexões e locks e não sobrevive a um request sem estado. O lock offline vale para a transação de negócio, e a do banco fica curta: um <code>SELECT</code> num request, um <code>UPDATE</code> em outro.</p></details>
+    <details><summary>Por que conferir a versão antes do UPDATE não basta?</summary><p>Porque são dois comandos, e outro salvar cabe entre eles. As duas conferências passam e o lost update volta. A conferência precisa estar no próprio <code>UPDATE</code> (<code>WHERE version = ?</code>), que o banco executa de forma atômica, e o sinal de conflito é a contagem de linhas igual a 0.</p></details>
+    <details><summary>Como resolver um conflito sem fazer a pessoa refazer tudo?</summary><p>Com um merge de três vias: base (o que a tela carregou), minha edição e o estado atual. Um campo que só um lado mudou fica com esse lado, e um campo que os dois mudaram para valores diferentes vai para a pessoa decidir. Sem a base, não dá para saber quem mudou o quê.</p></details>
+    <details><summary>Quando é seguro repetir automaticamente depois de um conflito?</summary><p>Quando a mudança pode ser recalculada sobre o estado novo: incrementos, deltas de estoque, um controller que reaplica a configuração desejada. Nunca para uma edição humana, que foi decidida olhando uma versão que não existe mais. Repetir essa edição é um lost update automático.</p></details>
+    <details><summary>Como expor isso numa API REST?</summary><p>A versão sai como <code>ETag</code> no GET, e o PUT ou PATCH exige <code>If-Match</code> com ela. Versão velha dá 412 Precondition Failed, e falta de <code>If-Match</code> dá 428 Precondition Required. Algumas APIs, como a do Kubernetes, usam 409 Conflict com a versão no corpo. Os dois funcionam, desde que o cliente nunca consiga gravar sem dizer de qual versão partiu.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=optimistic-lock</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: sem versão no <code>WHERE</code>, o salvar do Bruno apaga o preço da Ana; o check-then-update funciona em sequência e falha quando os dois salvam juntos.</li>
+    <li><b>Cenário 2</b>: a versão no <code>WHERE</code>; o salvar do Bruno volta 0 linhas, ele recarrega e refaz; a mesma corrida agora termina em conflito, e não em perda.</li>
+    <li><b>Cenário 3</b>: merge de três vias com campos diferentes (automático) e com o mesmo campo (a pessoa escolhe), last-writer-wins com auditoria e o lock pessimista com um lock abandonado.</li>
+    <li><b>Cenário 4</b>: record com versão, <code>Saved | Conflict</code>, <code>ETag</code>/<code>If-Match</code> com 200, 412 e 428, e o retry do ajuste de estoque em 2 tentativas.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/optimisticlock</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- Sample.java e as edições de cada pessoa ----------
+  const BASE = { price: 18990, desc: "Alumínio, para fogão a gás", version: 7 };
+  const EDITS = {
+    A: { price: 16990, desc: "Alumínio, para fogão a gás e indução" },
+    B: { price: 17990, desc: "Alumínio, para fogão a gás e elétrico" }
+  };
+  const WHO = { A: "Ana", B: "Bruno" };
+  const ROLE = { A: "preços", B: "conteúdo" };
+  const FIELDS = [["price", "preço"], ["desc", "descrição"]];
+  const LABEL = Object.fromEntries(FIELDS);
+  const TTL = 30;
+  const show = (f, v) => f === "price" ? brl(v) : "\u201C" + v + "\u201D";
+  const shortDesc = s => s.length > 26 ? s.slice(0, 25) + "…" : s;
+  const setSql = r => "price = " + r.price + ", description = '" + shortDesc(r.desc) + "'";
+
+  const MODES = {
+    none: "UPDATE product SET ... WHERE sku = ?  → grava a tela inteira por cima do que estiver lá",
+    reject: "UPDATE ... WHERE sku = ? AND version = ?  → 0 linhas vira conflito; a pessoa recarrega",
+    merge: "mesmo UPDATE; no conflito, relê e junta campo a campo com a base (merge de três vias)",
+    pess: "abrir grava edit_lock (dono, expira em 30 min); quem chega depois só lê"
+  };
+
+  let mode = "none";
+  let S;
+
+  function blank() { return { base: null, mine: null, state: "closed", msg: "tela fechada", cls: "", conflict: null, blockedAt: null }; }
+  function reset() {
+    S = { db: { ...BASE }, lock: null, clock: 9 * 60, log: [], saved: [], rework: 0, waited: 0, lostByLock: 0, flash: null, ed: { A: blank(), B: blank() } };
+  }
+
+  const log = (cls, txt) => S.log.push([cls, hhmm(S.clock) + "  " + txt]);
+  const changed = ed => FIELDS.map(f => f[0]).filter(f => ed.mine[f] !== ed.base[f]);
+  const other = w => (w === "A" ? "B" : "A");
+
+  function record(w, fields, values) {
+    for (const f of fields) S.saved.push({ w, field: f, value: values[f], at: S.clock, conscious: null });
+  }
+  // Uma escrita consciente (sobrescrever depois de ver o conflito) marca o que ela apaga.
+  function markConscious(w, row) {
+    for (const s of S.saved) if (S.db[s.field] === s.value && row[s.field] !== s.value && s.w !== w) s.conscious = w;
+  }
+  function write(row, cls) {
+    const before = S.db;
+    S.db = { price: row.price, desc: row.desc, version: before.version + 1 };
+    S.flash = FIELDS.map(f => f[0]).filter(f => before[f] !== S.db[f]).concat(["version"]);
+    return cls;
+  }
+
+  // ---------- ações ----------
+  function open(w) {
+    const ed = S.ed[w];
+    S.clock += 1;
+    if (mode === "pess") {
+      const held = S.lock;
+      if (held && held.owner !== w && held.until > S.clock) {
+        log("warn", "INSERT INTO edit_lock ... → recusado: " + WHO[held.owner] + " segura até " + hhmm(held.until));
+        S.ed[w] = { ...blank(), state: "readonly", base: { ...S.db }, mine: { ...S.db }, blockedAt: ed.blockedAt ?? S.clock,
+          msg: "só leitura: " + WHO[held.owner] + " está editando até " + hhmm(held.until), cls: "warn" };
+        return;
+      }
+      const expired = held && held.owner !== w;
+      S.lock = { owner: w, until: S.clock + TTL };
+      log("app", "INSERT INTO edit_lock VALUES ('CAF-06', '" + WHO[w] + "', '" + hhmm(S.lock.until) + "')" + (expired ? "  (o de " + WHO[held.owner] + " tinha expirado)" : ""));
+      if (ed.blockedAt != null) S.waited += S.clock - ed.blockedAt;
+    }
+    log("", "SELECT * FROM product WHERE sku = 'CAF-06'  → v" + S.db.version);
+    S.ed[w] = { ...blank(), state: "editing", base: { ...S.db }, mine: { ...S.db }, msg: "carregou v" + S.db.version + (mode === "pess" ? "; lock até " + hhmm(S.lock.until) : "") };
+  }
+
+  function edit(w, f) {
+    const ed = S.ed[w];
+    if (ed.state !== "editing") return;
+    ed.mine = { ...ed.mine, [f]: EDITS[w][f] };
+    ed.msg = "mudou " + LABEL[f] + " (ainda não salvou)";
+    ed.cls = "";
+  }
+
+  function save(w) {
+    const ed = S.ed[w];
+    if (ed.state !== "editing") return;
+    S.clock += 2;
+    const mine = changed(ed);
+    if (mode === "none") {
+      write(ed.mine);
+      log("", "UPDATE product SET " + setSql(ed.mine) + ", version = version + 1 WHERE sku = 'CAF-06'  → 1 linha");
+      record(w, mine, ed.mine);
+      return done(w, "salvo às " + hhmm(S.clock) + " (agora v" + S.db.version + ")");
+    }
+    if (mode === "pess") {
+      const l = S.lock;
+      if (!l || l.owner !== w || l.until <= S.clock) {
+        log("bad", "salvar recusado: o lock de " + WHO[w] + " expirou" + (l && l.owner !== w ? " e agora é de " + WHO[l.owner] : ""));
+        S.lostByLock += mine.length ? 1 : 0;
+        S.ed[w] = { ...blank(), state: "lost", msg: "recusado: o seu lock expirou" + (l && l.owner !== w ? " e é de " + WHO[l.owner] : "") + ". A edição se perdeu.", cls: "bad" };
+        return;
+      }
+      write(ed.mine);
+      log("", "UPDATE product SET " + setSql(ed.mine) + ", version = version + 1 WHERE sku = 'CAF-06'  → 1 linha");
+      log("", "DELETE FROM edit_lock WHERE sku = 'CAF-06' AND owner = '" + WHO[w] + "'");
+      S.lock = null;
+      record(w, mine, ed.mine);
+      const o = S.ed[other(w)];
+      if (o.state === "readonly") { o.msg = WHO[w] + " salvou e liberou o produto; abra de novo para editar"; o.cls = ""; }
+      return done(w, "salvo às " + hhmm(S.clock) + " (agora v" + S.db.version + "), lock liberado");
+    }
+    const v = ed.base.version;
+    if (S.db.version === v) {
+      write(ed.mine);
+      log("ok", "UPDATE ... SET " + setSql(ed.mine) + ", version = " + (v + 1) + " WHERE sku = 'CAF-06' AND version = " + v + "  → 1 linha");
+      record(w, mine, ed.mine);
+      return done(w, "salvo às " + hhmm(S.clock) + " (agora v" + S.db.version + ")");
+    }
+    log("warn", "UPDATE ... SET " + setSql(ed.mine) + ", version = " + (v + 1) + " WHERE sku = 'CAF-06' AND version = " + v + "  → 0 linhas");
+    if (mode === "reject") {
+      ed.state = "conflict"; ed.conflict = { kind: "reject" }; ed.cls = "warn";
+      ed.msg = "conflito: o produto mudou desde que você abriu (v" + v + " → v" + S.db.version + "). Recarregue.";
+      return;
+    }
+    // merge de três vias
+    const theirs = S.db;
+    log("", "SELECT * FROM product WHERE sku = 'CAF-06'  → v" + theirs.version + "  (merge com a base v" + v + ")");
+    const both = FIELDS.map(f => f[0]).filter(f => ed.mine[f] !== ed.base[f] && theirs[f] !== ed.base[f] && ed.mine[f] !== theirs[f]);
+    if (both.length) {
+      ed.state = "conflict"; ed.conflict = { kind: "merge", fields: both }; ed.cls = "warn";
+      ed.msg = "os dois mudaram " + both.map(f => LABEL[f]).join(" e ") + ": banco " + both.map(f => show(f, theirs[f])).join(", ") + " × seu " + both.map(f => show(f, ed.mine[f])).join(", ");
+      return;
+    }
+    const merged = { ...theirs };
+    for (const f of mine) merged[f] = ed.mine[f];
+    write(merged);
+    log("ok", "UPDATE ... SET " + setSql(merged) + ", version = " + (theirs.version + 1) + " WHERE sku = 'CAF-06' AND version = " + theirs.version + "  → 1 linha");
+    record(w, mine, merged);
+    done(w, "merge automático: a sua edição de " + mine.map(f => LABEL[f]).join(" e ") + " + o resto de v" + theirs.version + ". Agora v" + S.db.version);
+  }
+
+  function done(w, msg) {
+    S.ed[w] = { ...blank(), state: "saved", msg, cls: "ok" };
+  }
+
+  function reloadRedo(w) {
+    const ed = S.ed[w];
+    const mine = changed(ed);
+    S.clock += 3;
+    log("", "SELECT * FROM product WHERE sku = 'CAF-06'  → v" + S.db.version + "  (" + WHO[w] + " recarrega)");
+    const fresh = { ...S.db };
+    const redo = { ...fresh };
+    for (const f of mine) redo[f] = ed.mine[f];
+    S.rework += 1;
+    S.ed[w] = { ...blank(), state: "editing", base: fresh, mine: redo, msg: "recarregou v" + fresh.version + " e refez a edição (retrabalho). Salve de novo." };
+  }
+
+  function keepTheirs(w) {
+    S.clock += 1;
+    S.ed[w] = { ...blank(), state: "saved", msg: "ficou com o que está no banco; a sua edição foi descartada por você", cls: "" };
+  }
+
+  function overwrite(w) {
+    const ed = S.ed[w];
+    S.clock += 1;
+    const mine = changed(ed);
+    // rejeita: grava a tela inteira (last-writer-wins). merge: só os campos em conflito ficam com o meu valor.
+    let row;
+    if (ed.conflict.kind === "merge") {
+      row = { ...S.db };
+      for (const f of mine) row[f] = ed.mine[f];
+    } else {
+      row = { ...ed.mine };
+    }
+    log("warn", "SELECT * FROM product WHERE sku = 'CAF-06'  → v" + S.db.version + "  (" + WHO[w] + " decide sobrescrever)");
+    markConscious(w, row);
+    const v = S.db.version;
+    write(row);
+    log("warn", "UPDATE ... SET " + setSql(row) + ", version = " + (v + 1) + " WHERE sku = 'CAF-06' AND version = " + v + "  → 1 linha");
+    log("warn", "auditoria: " + WHO[w] + " sobrescreveu v" + v + " sabendo do conflito");
+    record(w, mine, row);
+    done(w, "sobrescreveu v" + v + " de propósito (registrado na auditoria). Agora v" + S.db.version);
+  }
+
+  function wait() {
+    S.clock += 30;
+    S.log.push(["sep", "— 30 minutos depois: " + hhmm(S.clock) + " —"]);
+  }
+
+  // ---------- veredito ----------
+  function verdict() {
+    const lost = [], conscious = [];
+    for (const s of S.saved) {
+      if (S.db[s.field] === s.value) continue;
+      const later = S.saved.some(t => t !== s && t.w === s.w && t.field === s.field && t.at > s.at);
+      if (later) continue;
+      (s.conscious ? conscious : lost).push(s);
+    }
+    return { lost, conscious };
+  }
+
+  // ---------- render ----------
+  function pane(w) {
+    const ed = S.ed[w];
+    const has = ed.base != null && ed.state !== "saved" && ed.state !== "lost";
+    const can = ed.state === "editing";
+    const rows = FIELDS.map(([f, label]) => {
+      const val = has ? ed.mine[f] : null;
+      const chg = has && ed.mine[f] !== ed.base[f];
+      return "<div><span>" + label + "</span><span" + (chg ? " class=\"chg\"" : "") + ">" + (val == null ? "—" : esc(f === "price" ? brl(val) : val)) + "</span></div>";
+    }).join("");
+    const btn = (act, label, enabled, strong) =>
+      "<button type=\"button\" data-w=\"" + w + "\" data-act=\"" + act + "\"" + (enabled ? "" : " disabled") + (strong ? " class=\"strong\"" : "") + ">" + label + "</button>";
+    let buttons;
+    if (ed.state === "conflict") {
+      buttons = ed.conflict.kind === "reject"
+        ? btn("redo", "recarregar e refazer", true, true) + btn("over", "sobrescrever mesmo assim", true)
+        : btn("over", "ficar com o meu", true, true) + btn("theirs", "ficar com o do banco", true);
+    } else {
+      buttons = btn("open", ed.state === "editing" ? "reabrir" : "abrir", true, ed.state !== "editing")
+        + btn("price", "mudar preço → " + brl(EDITS[w].price), can && ed.mine.price !== EDITS[w].price)
+        + btn("desc", "mudar descrição", can && ed.mine.desc !== EDITS[w].desc)
+        + btn("save", "salvar", can, can && changed(ed).length > 0);
+    }
+    const klass = "pane" + (ed.state === "readonly" ? " readonly" : ed.state === "conflict" ? " conflict" : ed.state === "lost" ? " lost" : "");
+    return "<div class=\"" + klass + "\"><header><b>" + WHO[w] + "</b><span>" + ROLE[w] + (has ? " · carregou v" + ed.base.version : "") + "</span></header>"
+      + "<div class=\"fields\">" + rows + "</div>"
+      + "<div class=\"btns\">" + buttons + "</div>"
+      + "<div class=\"pmsg " + ed.cls + "\">" + esc(ed.msg) + "</div></div>";
+  }
+
+  function render() {
+    $("modehint").textContent = MODES[mode];
+    $("editors").innerHTML = pane("A") + pane("B");
+    $("clock").textContent = hhmm(S.clock);
+    const fl = S.flash || [];
+    const lockTxt = S.lock ? WHO[S.lock.owner] + " até " + hhmm(S.lock.until) + (S.lock.until <= S.clock ? " (expirado)" : "") : "—";
+    $("dbrows").innerHTML =
+      "<tr><td>price</td><td class=\"n" + (fl.includes("price") ? " flash" : "") + "\">" + brl(S.db.price) + "</td></tr>"
+      + "<tr><td>description</td><td" + (fl.includes("desc") ? " class=\"flash\"" : "") + ">" + esc(S.db.desc) + "</td></tr>"
+      + "<tr><td>version</td><td class=\"n" + (fl.includes("version") ? " flash" : "") + "\">" + S.db.version + "</td></tr>"
+      + (mode === "pess" ? "<tr><td>edit_lock</td><td>" + esc(lockTxt) + "</td></tr>" : "");
+    const { lost, conscious } = verdict();
+    const k = (label, val, cls) => "<div class=\"kpi " + (cls || "") + "\"><span>" + label + "</span><b>" + val + "</b></div>";
+    $("kpis").innerHTML = k("edições salvas", S.saved.length)
+      + k("perdidas sem aviso", lost.length, lost.length ? "bad" : "")
+      + k("sobrescritas de propósito", conscious.length, conscious.length ? "warn" : "")
+      + (mode === "pess" ? k("minutos esperando lock", S.waited, S.waited ? "warn" : "") + k("perdidas por lock expirado", S.lostByLock, S.lostByLock ? "bad" : "")
+        : k("edições refeitas", S.rework, S.rework ? "warn" : ""));
+    const v = $("verdict");
+    if (lost.length) {
+      const s = lost[0];
+      v.className = "verdict bad";
+      v.textContent = "💥 lost update: " + WHO[s.w] + " salvou " + LABEL[s.field] + " = " + show(s.field, s.value) + " às " + hhmm(s.at)
+        + " e o banco tem " + show(s.field, S.db[s.field]) + ". Ninguém viu erro.";
+    } else if (S.lostByLock) {
+      v.className = "verdict bad";
+      v.textContent = "Nada foi apagado no banco, mas uma edição foi recusada porque o lock expirou: o trabalho se perdeu na tela.";
+    } else if (conscious.length) {
+      const s = conscious[0];
+      v.className = "verdict warn";
+      v.textContent = "O " + LABEL[s.field] + " de " + WHO[s.w] + " (" + show(s.field, s.value) + ") foi sobrescrito por " + WHO[s.conscious] + ", que viu o conflito. Está na auditoria.";
+    } else if (S.saved.length) {
+      v.className = "verdict ok";
+      v.textContent = "✓ toda edição salva está no banco.";
+    } else {
+      v.className = "verdict";
+      v.textContent = "Abra o produto nas duas telas, edite e salve. Ou use o roteiro clássico.";
+    }
+    $("trace").innerHTML = S.log.length
+      ? S.log.map(([c, t]) => "<li class=\"" + c + "\">" + esc(t) + "</li>").join("")
+      : "<li class=\"sep\">nenhum comando ainda</li>";
+    $("trace").scrollTop = $("trace").scrollHeight;
+    S.flash = null;
+  }
+
+  // ---------- eventos ----------
+  $("editors").addEventListener("click", e => {
+    const b = e.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    const w = b.dataset.w, act = b.dataset.act;
+    if (act === "open") open(w);
+    else if (act === "price" || act === "desc") edit(w, act);
+    else if (act === "save") save(w);
+    else if (act === "redo") reloadRedo(w);
+    else if (act === "over") overwrite(w);
+    else if (act === "theirs") keepTheirs(w);
+    render();
+  });
+  $("modes").addEventListener("click", e => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b) return;
+    mode = b.dataset.mode;
+    for (const x of $("modes").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+    reset();
+    render();
+  });
+  $("script").addEventListener("click", () => {
+    reset();
+    open("A"); open("B");
+    S.clock += 2; edit("A", "price"); save("A");
+    S.clock += 3; edit("B", "desc"); save("B");
+    render();
+  });
+  $("wait").addEventListener("click", () => { wait(); render(); });
+  $("reset").addEventListener("click", () => { reset(); render(); });
+
+  reset();
+  render();
+})();
+</script>
