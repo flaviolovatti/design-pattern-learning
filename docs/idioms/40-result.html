@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Result (Either)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento rosa para os modernos (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F2F4; --surface: #FFFFFF; --fg: #23181D; --muted: #6A5560; --line: #E2D5DB;
+  --accent: #A23B6E; --accent-soft: #F6E3EC;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #F0E8EC;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+    --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+  --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: log de respostas, indicadores e o formulário. */
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.74rem var(--font-mono); display: flex; flex-direction: column; gap: 3px; max-height: 17em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.log li.warn { color: var(--warn); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.status { display: inline-block; min-width: 3.2ch; font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="40-result.html" aria-current="page">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">40 · Modernos · funcional</span>
+  <h1>Result (Either)</h1>
+  <p class="lede">Um <code>Result</code> é um valor que diz "deu certo, e aqui está o resultado" ou "não deu, e aqui está o motivo". Ele tira os erros esperados de negócio
+    (CEP inválido, item esgotado, cartão recusado) do caminho das exceções e os põe na assinatura do método, onde quem chama é obrigado a olhar.
+    O exemplo é o fim da compra: validar o endereço, reservar o estoque e cobrar o cartão.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Finalize compras que dão errado de propósito</h2>
+  <p class="hint">Roteiro: no "antes", pague três vezes com o cartão sem saldo e olhe o estoque e o cartão. Compre o monitor esgotado, derrube o estoque e compare o painel de 5xx.
+    Envie o formulário quebrado até passar. Depois repita tudo no Result e no moderno.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: exceções</button>
+          <button type="button" data-impl="after" aria-pressed="true">Result&lt;T, E&gt;</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: sealed</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Ações da cliente <span>teclado + mouse = R$ 479,80</span></h3>
+        <div class="actions">
+          <button type="button" data-act="poor">pagar com o cartão sem saldo (final 0002)</button>
+          <button type="button" data-act="good">pagar com o cartão final 1111</button>
+          <button type="button" data-act="monitor">comprar o monitor esgotado</button>
+          <button type="button" data-act="infra">derrubar o estoque e pagar</button>
+          <button type="button" data-act="form">enviar o formulário quebrado</button>
+          <button type="button" data-act="app">1 clique no app (cartão sem saldo)</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-att"><span>cobranças no gateway</span><b id="att">0</b></div>
+          <div class="kpi" id="k-card"><span>cartão final 0002</span><b id="card">livre</b></div>
+          <div class="kpi" id="k-held"><span>unidades presas no estoque</span><b id="held">0</b></div>
+          <div class="kpi" id="k-5xx"><span>respostas 5xx (falhas reais)</span><b id="s5">0 (0)</b></div>
+          <div class="kpi" id="k-exc"><span>exceções p/ erros esperados</span><b id="exc">0</b></div>
+          <div class="kpi" id="k-form"><span>envios do formulário</span><b id="sends">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Respostas e log</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: exceção para tudo, e um catch (Exception) que decide a resposta</h2>
+  <p>Cada "não deu" vira exceção: a validação lança no primeiro problema, o esgotado lança <code>IllegalStateException</code>, e a recusa checada do SDK do cartão
+    é embrulhada numa <code>RuntimeException</code> genérica para não "sujar" a assinatura. No controller, quem não é <code>IllegalArgumentException</code> cai no mesmo balde.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">result/before/CheckoutService.java</span>
+<pre>validate(r);                 <span class="c">// lança no primeiro problema</span>
+...
+r.lines().forEach(l -> inventory.reserve(l.sku(), l.qty()));
+<span class="k">try</span> {
+  gateway.charge(r.card(), Sample.total(r.lines()));
+} <span class="k">catch</span> (CardDeclinedException e) {
+<span class="bad">  <span class="k">throw new</span> RuntimeException("falha no pagamento", e);  <span class="c">// e a reserva?</span></span>
+}</pre>
+      <span class="file-tag">result/before/CheckoutController.java</span>
+<pre><span class="k">catch</span> (IllegalArgumentException e) { <span class="k">return new</span> Response(400, e.getMessage()); }
+<span class="bad"><span class="k">catch</span> (Exception e) {
+  <span class="k">return new</span> Response(500, "Erro inesperado. Tente novamente mais tarde.");
+}</span></pre>
+      <span class="file-tag">result/before/OneClickCheckout.java (o app)</span>
+<pre><span class="bad">} <span class="k">catch</span> (Exception e) {
+  lastWarning = "WARN pagamento falhou, seguindo: " + e.getMessage();
+  <span class="k">return</span> "pedido " + id + " aguardando pagamento";
+}</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 1 e 2</span>
+<pre>tentativa 1 → 500 Erro inesperado. Tente novamente mais tarde.
+tentativa 2 → 500 Erro inesperado. Tente novamente mais tarde.
+tentativa 3 → 500 Erro inesperado. Tente novamente mais tarde.
+<span class="bad">💥 3 cobranças no gateway, 3 recusas.</span>
+<span class="bad">💥 Depois da 3ª recusa o antifraude bloqueou o cartão.</span>
+<span class="bad">💥 6 unidades presas no estoque.</span>
+
+SKU-MON (0 em estoque) → 500 Erro inesperado. ...
+estoque fora do ar       → 500 Erro inesperado. ...
+<span class="bad">5 respostas 500: 3 cartões recusados, 1 item esgotado
+e 1 falha de verdade.</span>
+
+app → pedido P-5001 aguardando pagamento
+<span class="bad">💥 ... 2 unidades ficam reservadas para sempre.</span>
+
+envio 1 → 400 CEP inválido: 0131-010
+envio 2 → 400 o número do endereço é obrigatório
+envio 3 → 400 a quantidade de SKU-MOU deve ser pelo menos 1
+envio 4 → 201 pedido P-5001 confirmado
+<span class="bad">💥 4 envios para 3 erros que já estavam no primeiro formulário.</span>
+
+exceções criadas para erros esperados nos cenários 1 e 2: 10</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>O tipo do erro se perde</h3><p>"Saldo insuficiente" e "banco fora do ar" chegam ao controller como a mesma <code>Exception</code>. A cliente lê "tente mais tarde", tenta três vezes, e o antifraude bloqueia o cartão dela.</p></div>
+    <div class="note bad"><h3>O caminho de erro esquece a limpeza</h3><p>A exceção pula o resto do método, inclusive a liberação da reserva. Seis unidades presas no site e mais duas no app, que engoliu a recusa e seguiu.</p></div>
+    <div class="note bad"><h3>Um erro por vez, e o alerta errado</h3><p>A validação para no primeiro problema: 4 envios para 3 erros. E o painel conta 5 respostas 500 quando só uma é falha de verdade.</p></div>
+  </div>
+  <p class="hint">Sobre o custo: as 10 exceções copiaram a pilha de chamadas. Na demo são só 3 frames entre o <code>throw</code> do SDK e o controller; numa aplicação com framework web,
+    filtros e proxies a pilha é bem mais funda. Mas o custo de CPU é o menor dos problemas. O maior é o controle: a exceção apaga o tipo do erro, e quem a pega decide às cegas.</p>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Um valor com dois lados, e uma cadeia que só anda pelo lado bom</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: Result de T e E é abstrato, com as subclasses Success, que guarda o valor, e Failure, que guarda o erro. O CheckoutService encadeia validate, reserve e pay, cada um devolvendo Result. CardPayments converte a CardDeclinedException do SDK em Failure. O controller faz fold do Result em uma resposta; InfraException continua exceção e vira 503.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="560" y="20" width="320" height="120" rx="8" class="box-accent"/>
+        <text x="720" y="40" text-anchor="middle" class="t-stereo">«abstract»</text>
+        <text x="720" y="58" text-anchor="middle" class="t-title">Result&lt;T, E&gt;</text>
+        <text x="574" y="80" class="t-mono">map(f) · flatMap(f) · onFailure(a)</text>
+        <text x="574" y="98" class="t-mono">fold(seErro, seOk) · getOrElse(x)</text>
+        <text x="574" y="120" class="t-small">map e flatMap só agem no sucesso</text>
+        <rect x="560" y="190" width="150" height="50" rx="6" class="box-ok"/><text x="635" y="210" text-anchor="middle" class="t-mono">Success</text><text x="635" y="228" text-anchor="middle" class="t-small">guarda o valor T</text>
+        <rect x="730" y="190" width="150" height="50" rx="6" class="box-bad"/><text x="805" y="210" text-anchor="middle" class="t-mono">Failure</text><text x="805" y="228" text-anchor="middle" class="t-small">guarda o erro E</text>
+        <path d="M635 190 V166 H805 V190" class="edge"/><path d="M720 166 V142" class="edge" marker-end="url(#tri)"/>
+
+        <rect x="20" y="20" width="230" height="44" rx="6" class="box"/><text x="135" y="40" text-anchor="middle" class="t-mono">CheckoutController</text><text x="135" y="56" text-anchor="middle" class="t-small">fold → 201 · 402 · 409 · 422</text>
+        <rect x="20" y="100" width="300" height="104" rx="8" class="box"/>
+        <text x="170" y="122" text-anchor="middle" class="t-title">CheckoutService</text>
+        <text x="32" y="144" class="t-mono">validate(r)</text>
+        <text x="32" y="162" class="t-mono">  .flatMap(this::reserve)</text>
+        <text x="32" y="180" class="t-mono">  .flatMap(l -> pay(card, l))</text>
+        <text x="32" y="196" class="t-small">cada passo devolve Result&lt;_, CheckoutError&gt;</text>
+        <path d="M135 64 V98" class="edge" marker-end="url(#arr)"/>
+        <path d="M320 140 H558" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="440" y="132" text-anchor="middle" class="t-small">devolve</text>
+
+        <rect x="20" y="250" width="230" height="56" rx="6" class="box"/><text x="135" y="272" text-anchor="middle" class="t-mono">Validation</text><text x="135" y="290" text-anchor="middle" class="t-small">acumula todos os problemas</text>
+        <rect x="270" y="250" width="230" height="56" rx="6" class="box-accent"/><text x="385" y="272" text-anchor="middle" class="t-mono">CardPayments</text><text x="385" y="290" text-anchor="middle" class="t-small">exceção do SDK → Failure</text>
+        <path d="M120 204 V248" class="edge" marker-end="url(#arr)"/><path d="M290 204 V248" class="edge" marker-end="url(#arr)"/>
+        <rect x="270" y="336" width="230" height="44" rx="6" class="box-soft"/><text x="385" y="356" text-anchor="middle" class="t-mono">CardGateway (SDK)</text><text x="385" y="372" text-anchor="middle" class="t-small">lança CardDeclinedException</text>
+        <path d="M385 306 V334" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="560" y="290" width="320" height="90" rx="8" class="box-soft"/>
+        <text x="574" y="312" class="t-accent">CONTINUA EXCEÇÃO</text>
+        <text x="574" y="334" class="t-mono">InfraException</text>
+        <text x="574" y="352" class="t-small">banco fora, timeout: não é erro de negócio.</text>
+        <text x="574" y="368" class="t-small">O controller a pega à parte e responde 503.</text>
+      </svg>
+    </div>
+    <figcaption>O <code>Result</code> é fechado: só existem <code>Success</code> e <code>Failure</code>, e o construtor é privado. Erro de negócio vira valor do tipo <code>CheckoutError</code>;
+      falha de infraestrutura continua exceção, porque ninguém no meio do caminho tem o que fazer com ela. A conversão da exceção do SDK acontece num lugar só, na borda (<code>CardPayments</code>).</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Cartão recusado: a falha atravessa a cadeia e libera a reserva no caminho</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o controller chama checkout; o serviço valida e recebe Success; reserva o estoque e recebe Success; chama CardPayments.charge, que chama o SDK; o SDK lança CardDeclinedException; CardPayments devolve Failure DECLINED; onFailure libera a reserva; o map de confirmação é pulado; o controller faz fold e responde 402.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="150" height="40" rx="6" class="box"/><text x="95" y="41" text-anchor="middle" class="t-title">Controller</text>
+        <rect x="230" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="310" y="41" text-anchor="middle" class="t-title">CheckoutService</text>
+        <rect x="450" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="515" y="41" text-anchor="middle" class="t-title">Inventory</text>
+        <rect x="620" y="16" width="130" height="40" rx="6" class="box-accent"/><text x="685" y="41" text-anchor="middle" class="t-title">CardPayments</text>
+        <rect x="780" y="16" width="100" height="40" rx="6" class="box-soft"/><text x="830" y="41" text-anchor="middle" class="t-title">SDK</text>
+        <line x1="95" y1="56" x2="95" y2="320" class="life"/><line x1="310" y1="56" x2="310" y2="320" class="life"/>
+        <line x1="515" y1="56" x2="515" y2="320" class="life"/><line x1="685" y1="56" x2="685" y2="320" class="life"/><line x1="830" y1="56" x2="830" y2="320" class="life"/>
+        <path d="M95 82 H308" class="edge" marker-end="url(#a2)"/><text x="200" y="76" text-anchor="middle" class="t-mono">checkout(r)</text>
+        <text x="320" y="104" class="t-small">validate → Success(r)</text>
+        <path d="M310 126 H513" class="edge" marker-end="url(#a2)"/><text x="412" y="120" text-anchor="middle" class="t-mono">reserve ×2</text>
+        <path d="M310 150 H683" class="edge" marker-end="url(#a2)"/><text x="590" y="144" text-anchor="middle" class="t-mono">charge(card, 47990)</text>
+        <path d="M685 170 H828" class="edge" marker-end="url(#a2)"/><text x="757" y="164" text-anchor="middle" class="t-mono">charge</text>
+        <path d="M830 192 H687" class="edge-dash" marker-end="url(#a2)"/><text x="757" y="208" text-anchor="middle" class="t-bad">throws Declined</text>
+        <path d="M685 230 H312" class="edge-dash" marker-end="url(#a2)"/><text x="500" y="224" text-anchor="middle" class="t-mono">Failure(DECLINED, saldo insuficiente)</text>
+        <path d="M310 254 H513" class="edge" marker-end="url(#a2)"/><text x="412" y="248" text-anchor="middle" class="t-mono">onFailure: release ×2</text>
+        <text x="320" y="276" class="t-small">map(confirmar) é pulado: é Failure</text>
+        <path d="M310 298 H97" class="edge-dash" marker-end="url(#a2)"/><text x="200" y="292" text-anchor="middle" class="t-mono">Failure</text>
+        <text x="20" y="318" class="t-ok">fold → 402 "Cartão recusado (saldo insuficiente). Use outro cartão."</text>
+      </svg>
+    </div>
+    <figcaption>Nenhum <code>try</code> no serviço para o caso esperado: a falha anda pela cadeia até o <code>fold</code>. A liberação da reserva fica escrita junto do passo que pode falhar
+      (<code>onFailure</code>), e não depende de alguém lembrar de um <code>finally</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O Either clássico, a borda com o SDK e a validação que acumula</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">result/after/Result.java</span>
+<pre><span class="k">public abstract class</span> Result&lt;T, E&gt; {
+  <span class="k">private</span> Result() { }   <span class="c">// só Success e Failure</span>
+  <span class="k">public static</span> &lt;T, E&gt; Result&lt;T, E&gt; success(T value) ...
+  <span class="k">public static</span> &lt;T, E&gt; Result&lt;T, E&gt; failure(E error) ...
+  <span class="k">abstract</span> &lt;U&gt; Result&lt;U, E&gt; flatMap(
+      Function&lt;? <span class="k">super</span> T, Result&lt;U, E&gt;&gt; f);
+  <span class="k">abstract</span> &lt;R&gt; R fold(Function&lt;? <span class="k">super</span> E, ? <span class="k">extends</span> R&gt; seErro,
+                      Function&lt;? <span class="k">super</span> T, ? <span class="k">extends</span> R&gt; seOk);
+  ...
+}</pre>
+      <span class="file-tag">result/after/CheckoutService.java</span>
+<pre><span class="hl"><span class="k">return</span> validate(r)
+    .flatMap(<span class="k">this</span>::reserve)
+    .flatMap(lines -> pay(r.card(), lines));</span>
+
+<span class="c">// em pay():</span>
+payments.charge(card, total)
+    .onFailure(e -> release(lines))
+    .map(tx -> { confirm(lines); <span class="k">return new</span> Order(...); });</pre>
+      <span class="file-tag">result/after/CardPayments.java</span>
+<pre><span class="k">try</span> { <span class="k">return</span> Result.success(gateway.charge(card, cents)); }
+<span class="k">catch</span> (CardDeclinedException e) {
+  <span class="k">return</span> Result.failure(CheckoutError.declined(e.reason()));
+}   <span class="c">// InfraException não é capturada</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 3</span>
+<pre>tentativa 1
+  → 402 Cartão recusado (saldo insuficiente).
+    Use outro cartão.
+troca para final 1111
+  → 201 pedido P-5001 confirmado: R$ 479,80
+<span class="hl">gateway: 2 cobranças, 1 recusa, cartão livre;
+estoque: 0 unidades presas.</span>
+
+SKU-MON
+  → 409 SKU-MON esgotado: você pediu 1, temos 0
+estoque fora do ar
+  → 503 Estamos com instabilidade. Nada foi
+    cobrado; tente em alguns minutos.
+<span class="hl">respostas 5xx: 1, a da falha real.</span>
+
+envio 1 → 422 Corrija: CEP inválido: 0131-010; o número do
+          endereço é obrigatório; a quantidade de SKU-MOU
+          deve ser pelo menos 1
+envio 2 → 201 pedido P-5002 confirmado: R$ 479,80
+exceções para erros esperados: 1, a do SDK do cartão,
+convertida em Result na borda (CardPayments).</pre>
+      <span class="file-tag">result/after/CheckoutController.java</span>
+<pre><span class="k">switch</span> (e.kind()) {
+  <span class="k">case</span> INVALID_INPUT: <span class="k">return new</span> Response(422, ...);
+  <span class="k">case</span> OUT_OF_STOCK:  <span class="k">return new</span> Response(409, ...);
+  <span class="k">case</span> DECLINED:      <span class="k">return new</span> Response(402, ...);
+<span class="bad">  <span class="k">default</span>: <span class="k">throw new</span> IllegalStateException(...);</span>
+  <span class="c">// um Kind novo cai no default, em produção</span>
+}</pre>
+    </div>
+  </div>
+  <p>A <code>Validation</code> é a variante do Either que acumula: em vez de parar no primeiro problema, guarda todos e devolve a lista. O <code>flatMap</code> continua parando no primeiro
+    erro, e isso é o certo entre passos dependentes: não faz sentido cobrar sem reserva. O que sobra do clássico é o <code>switch</code> sobre o enum, que precisa de <code>default</code>.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Result selado, erros selados e um switch que não compila incompleto</h2>
+  <p>Com <code>sealed</code> e records, o <code>Result</code> cabe em três linhas, e os erros deixam de ser um enum com uma lista de textos: cada um é um record com os seus dados
+    (<code>OutOfStock(sku, wanted, available)</code>). O controller traduz com record patterns aninhados, sem <code>default</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">result/modern/Checkout.java</span>
+<pre><span class="k">public sealed interface</span> Result&lt;T&gt; <span class="k">permits</span> Ok, Err { ... }
+<span class="k">record</span> Ok&lt;T&gt;(T value) <span class="k">implements</span> Result&lt;T&gt; { }
+<span class="k">record</span> Err&lt;T&gt;(CheckoutError error) <span class="k">implements</span> Result&lt;T&gt; { }
+
+<span class="k">sealed interface</span> CheckoutError
+    <span class="k">permits</span> InvalidInput, OutOfStock, Declined { }
+<span class="k">record</span> OutOfStock(String sku, <span class="k">int</span> wanted, <span class="k">int</span> available) ...
+
+<span class="hl"><span class="k">return switch</span> (result) {
+  <span class="k">case</span> Ok&lt;Order&gt;(Order o) -> ... 201
+  <span class="k">case</span> Err&lt;Order&gt;(InvalidInput(<span class="k">var</span> ps)) -> ... 422
+  <span class="k">case</span> Err&lt;Order&gt;(OutOfStock(<span class="k">var</span> sku, <span class="k">var</span> w, <span class="k">var</span> a)) -> ... 409
+  <span class="k">case</span> Err&lt;Order&gt;(Declined(<span class="k">var</span> reason)) -> ... 402
+};</span>   <span class="c">// sem default</span>
+
+<span class="c">// a ponte com o SDK que lança</span>
+Result.attempt(() -> gateway.charge(card, total),
+    CardDeclinedException.<span class="k">class</span>,
+    e -> <span class="k">new</span> Declined(e.reason()));</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>cartão sem saldo    → Err(Declined("saldo insuficiente"))
+                    → 402 Cartão recusado (...)
+cartão final 1111   → Ok(Order)
+                    → 201 pedido P-5001 confirmado: R$ 479,80
+monitor esgotado    → Err(OutOfStock(SKU-MON))
+                    → 409 SKU-MON esgotado: você pediu 1, ...
+formulário quebrado → Err(InvalidInput(3 problemas))
+                    → 422 Corrija: ...
+estoque fora do ar  → InfraException (não é Result)
+                    → 503 Estamos com instabilidade. ...
+estoque: 0 unidades presas; exceções do SDK
+convertidas por Result.attempt: 1.
+
+Um erro novo: CouponExpired, e o switch ainda sem o caso
+<span class="hl">Http.java:9: error: the switch expression does not cover
+all possible input values missing patterns: CouponExpired _</span>
+O build quebra antes do deploy. No clássico, o mesmo
+erro novo cairia no default, em produção.</pre>
+    </div>
+  </div>
+  <p>O erro de compilação da saída é real: a demo compila em memória, com <code>javax.tools</code>, um <code>CouponExpired</code> novo com o <code>switch</code> ainda sem o caso.
+    O caderno já tinha Results com outros nomes: <a href="../architecture/24-repository.html"><code>Saved | Conflict</code> (24)</a>,
+    <a href="../architecture/29-unit-of-work.html"><code>Committed | RolledBack</code> (29)</a>, o <a href="../architecture/30-service-layer.html"><code>Outcome</code> do Service Layer (30)</a>
+    e <a href="../principles/37-dip.html"><code>Quoted | Unavailable</code> (37)</a>.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Erro esperado</th><th>Falha de infra</th><th>Vários erros</th><th>Erro novo</th><th>Limpeza</th></tr></thead>
+      <tbody>
+        <tr><td>Exceções (before)</td><td>500 genérico; a cliente tenta 3 vezes</td><td>mesmo 500, mesma mensagem</td><td>um por envio (4 envios)</td><td>cai no catch genérico</td><td>esquecida: 6 + 2 unidades presas</td></tr>
+        <tr class="us"><td>Result&lt;T, E&gt; (after)</td><td>402, 409, 422 com o motivo</td><td>503 à parte</td><td>todos de uma vez (2 envios)</td><td>cai no <code>default</code>, em produção</td><td><code>onFailure</code> junto do passo</td></tr>
+        <tr class="us"><td>sealed + records (modern)</td><td>idem, com os dados no record</td><td>idem</td><td>idem</td><td>erro de compilação</td><td>idem</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e onde o Result atrapalha</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Falha de infraestrutura</h3><p>Banco fora, timeout e bug não são resultados possíveis do negócio: ninguém no meio da cadeia tem o que fazer com eles. Deixe como exceção, e trate na borda (503, retry, alerta).</p></div>
+    <div class="note warn"><h3>Transações</h3><p>O <code>@Transactional</code> do Spring faz rollback quando uma exceção atravessa o método. Devolver um <code>Err</code> não desfaz nada: quem usa Result num método transacional precisa marcar o rollback ou compensar.</p></div>
+    <div class="note warn"><h3>Cadeias longas</h3><p>Dez <code>flatMap</code> encadeados com lambdas aninhadas ficam piores que o código com <code>if</code>. Dê nome aos passos (métodos que devolvem Result) e mantenha a cadeia curta.</p></div>
+    <div class="note warn"><h3>Misturar os dois mundos</h3><p>Um Result que às vezes lança, ou uma exceção que carrega um Result, é o pior dos dois. Converta na borda, num lugar só (<code>CardPayments</code>, <code>Result.attempt</code>).</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Erros que fazem parte do fluxo normal, com resposta própria para cada um, e quem chama precisa decidir o que fazer: checkout, cadastro, importação.</p></div>
+    <div class="note ok"><h3>Quando a exceção é melhor</h3><p>Invariante violada, estado impossível, argumento que é bug de quem chamou: aí ninguém vai tratar, e a pilha de chamadas é justamente o que você quer no log.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Result e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Result</th></tr></thead>
+      <tbody>
+        <tr><td><a href="39-null-object.html">Null Object (39)</a></td><td>Os dois evitam o caso especial que explode longe de onde nasceu. O Null Object esconde a ausência atrás de um comportamento neutro; o Result a torna explícita, com o motivo.</td></tr>
+        <tr><td><a href="38-value-object.html">Value Object (38)</a></td><td>O construtor do Value Object recusa o valor inválido. Um <code>Cep.parse(texto)</code> que devolve <code>Result&lt;Cep&gt;</code> junta os dois: validação sem exceção e um tipo que só existe válido.</td></tr>
+        <tr><td><a href="../behavioral/18-chain-of-responsibility.html">Chain of Responsibility (18)</a></td><td>A cadeia de <code>flatMap</code> é uma corrente em que cada elo pode interromper. A diferença: o Result carrega o motivo da parada até o fim.</td></tr>
+        <tr><td><a href="../architecture/30-service-layer.html">Service Layer (30)</a></td><td>A fronteira da aplicação é o lugar natural do Result: o serviço devolve <code>Outcome</code>, e cada canal (HTTP, job, CLI) o traduz do seu jeito.</td></tr>
+        <tr><td><a href="../architecture/26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>O adaptador é a borda onde a exceção do SDK vira Result (<code>CardPayments</code>). O núcleo só vê valores.</td></tr>
+        <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>validar → reservar → cobrar é um esqueleto fixo; cada passo é um gancho que pode encerrar o fluxo devolvendo uma falha.</td></tr>
+        <tr><td><a href="../principles/37-dip.html">DIP (37)</a></td><td>A porta do domínio declara o Result (<code>Quoted | Unavailable</code>), e a infraestrutura se adapta a ele, não o contrário.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Results no ecossistema</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Optional&lt;T&gt;</code></td><td>Meio Result: diz que não tem, mas não diz por quê. Serve para ausência, não para erro.</td></tr>
+        <tr><td>JDK</td><td><code>CompletableFuture&lt;T&gt;</code></td><td>Sucesso ou falha assíncronos, com <code>thenCompose</code> (o flatMap) e <code>exceptionally</code>. A falha é sempre uma <code>Throwable</code>.</td></tr>
+        <tr><td>Vavr</td><td><code>Either</code>, <code>Try</code>, <code>Validation</code></td><td>As três ideias desta página prontas: erro tipado, ponte com exceção e acumulação.</td></tr>
+        <tr><td>Kotlin</td><td><code>Result&lt;T&gt;</code>, <code>runCatching</code></td><td>Na biblioteca padrão, com a falha como <code>Throwable</code>. Para erros de domínio, o costume é uma <code>sealed class</code>.</td></tr>
+        <tr><td>Rust</td><td><code>Result&lt;T, E&gt;</code> e o operador <code>?</code></td><td>A linguagem não tem exceções para erros esperados; o <code>?</code> é o <code>flatMap</code> embutido na sintaxe.</td></tr>
+        <tr><td>Spring</td><td><code>ResponseEntity</code></td><td>Não é um Result, mas é o destino dele: o <code>switch</code> do controller vira status e corpo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Quando usar Result e quando usar exceção?</summary><p>Result para erros esperados do negócio, que quem chama precisa tratar caso a caso (cartão recusado, esgotado, entrada inválida). Exceção para o que ninguém no meio do caminho vai tratar: falha de infraestrutura, bug, invariante quebrada. A pergunta útil é "quem chama tem uma decisão a tomar com isso?".</p></details>
+    <details><summary>Exceção checada não resolve o mesmo problema?</summary><p>Em parte: ela também põe o erro na assinatura. Mas não compõe com lambdas e streams, não acumula erros, e no dia a dia acaba embrulhada numa <code>RuntimeException</code>, como no "antes". O Result é um valor comum: dá para guardar, passar adiante, mapear e combinar.</p></details>
+    <details><summary>Por que não usar Optional?</summary><p>Porque <code>Optional</code> só diz que não tem valor, sem o motivo. Para "o cliente não tem endereço cadastrado" ele serve; para "o cartão foi recusado por saldo insuficiente", o controller precisa saber qual erro aconteceu para responder 402 com a mensagem certa.</p></details>
+    <details><summary>Qual a diferença entre parar no primeiro erro e acumular?</summary><p><code>flatMap</code> para no primeiro (fail-fast), e é o certo entre passos dependentes: não se cobra sem reservar. Validação de campos independentes deve acumular (a variante <code>Validation</code>), para o formulário voltar com todos os problemas de uma vez.</p></details>
+    <details><summary>O que é o flatMap, sem jargão?</summary><p>"Se deu certo até aqui, rode o próximo passo, que também pode falhar; se já falhou, passe a falha adiante sem rodar nada." É o que tira os <code>if (erro) return</code> de cada linha. O <code>map</code> é o mesmo para um passo que não pode falhar.</p></details>
+    <details><summary>Result funciona com @Transactional?</summary><p>Não sozinho. O Spring faz rollback quando uma exceção não checada atravessa o método; um <code>Err</code> devolvido normalmente faz commit do que já foi gravado. É preciso marcar o rollback (<code>setRollbackOnly</code>), compensar, ou deixar a gravação para depois da decisão.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=result</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: exceções para tudo; 3 tentativas com o cartão sem saldo, cartão bloqueado, 6 unidades presas, 5 respostas 500 com 1 falha real, e o app que engole a recusa.</li>
+    <li><b>Cenário 2</b>: a validação que para no primeiro erro (4 envios para 3 erros) e as 10 exceções criadas para erros esperados.</li>
+    <li><b>Cenário 3</b>: <code>Result&lt;T, E&gt;</code> clássico; 402, 409, 422 e um único 503, a reserva liberada, e a <code>Validation</code> com os 3 problemas de uma vez.</li>
+    <li><b>Cenário 4</b>: Result e erros selados, o switch com record patterns sem default e o erro real do javac para um <code>CouponExpired</code> novo.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/idioms/result</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>. O cenário 4 compila código em memória e precisa de um JDK (com <code>./mvnw</code> já é o caso).</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const PRICES = { "SKU-TEC": 34990, "SKU-MOU": 12990, "SKU-MON": 129900 };
+  const CART = [["SKU-TEC", 1], ["SKU-MOU", 1]];
+  const total = lines => lines.reduce((a, [s, q]) => a + PRICES[s] * q, 0);
+  const MSG500 = "Erro inesperado. Tente novamente mais tarde.";
+  const MSG503 = "Estamos com instabilidade. Nada foi cobrado; tente em alguns minutos.";
+
+  let impl = "after", st;
+  function fresh() {
+    return { avail: { "SKU-TEC": 10, "SKU-MOU": 5, "SKU-MON": 0 }, held: 0, attempts: 0, declines: 0, down: false,
+      nextOrder: 5001, nextApp: 5001, s5: 0, real: 0, exc: 0, sends: 0, form: ["cep", "number", "qty"], log: [], last: null };
+  }
+  const log = (t, c) => st.log.push({ t, c: c || "" });
+  const respond = (status, body, extra) => {
+    if (status >= 500) st.s5++;
+    log(status + " " + body + (extra ? "   " + extra : ""), status >= 500 ? "bad" : status >= 400 ? "warn" : "ok");
+    return status;
+  };
+
+  // ---------- CardGateway.java ----------
+  function sdkCharge(card) {
+    st.attempts++;
+    if (st.declines >= 3) return { declined: "cartão bloqueado pelo antifraude" };
+    if (card === "poor") { st.declines++; return { declined: "saldo insuficiente" }; }
+    return { tx: "TX-" + (8000 + st.attempts) };
+  }
+
+  // ---------- before/CheckoutService + CheckoutController ----------
+  function beforeSubmit(card, lines, problem) {
+    if (problem) { st.exc++; return respond(400, problem); }
+    if (st.down) { st.real++; return respond(500, MSG500, "(InfraException: banco de estoque fora)"); }
+    for (const [s, q] of lines) if (st.avail[s] < q) { st.exc++; return respond(500, MSG500, "(IllegalStateException: sem estoque: " + s + ")"); }
+    lines.forEach(([s, q]) => { st.avail[s] -= q; st.held += q; });
+    const r = sdkCharge(card);
+    if (r.declined) { st.exc += 2; return respond(500, MSG500, "(RuntimeException ← CardDeclined: " + r.declined + ")"); }
+    lines.forEach(([, q]) => { st.held -= q; });
+    return respond(201, "pedido P-" + st.nextOrder++ + " confirmado");
+  }
+
+  // ---------- after/ e modern/: mesmo comportamento, nomes diferentes ----------
+  function resultSubmit(card, lines, problems) {
+    const M = impl === "modern";
+    if (problems && problems.length) return respond(422, "Corrija: " + problems.join("; "), M ? "← Err(InvalidInput(" + problems.length + " problemas))" : "← Failure(INVALID_INPUT)");
+    if (st.down) { st.real++; return respond(503, MSG503, "← InfraException (não é Result)"); }
+    for (const [s, q] of lines) if (st.avail[s] < q) return respond(409, s + " esgotado: você pediu " + q + ", temos " + st.avail[s], M ? "← Err(OutOfStock(" + s + "))" : "← Failure(OUT_OF_STOCK)");
+    lines.forEach(([s, q]) => { st.avail[s] -= q; st.held += q; });
+    const r = sdkCharge(card);
+    if (r.declined) {
+      st.exc++;
+      lines.forEach(([s, q]) => { st.avail[s] += q; st.held -= q; });
+      log(M ? "Result.attempt: CardDeclinedException → Err; reserva liberada" : "CardPayments: CardDeclinedException → Failure; onFailure libera a reserva", "app");
+      return respond(402, "Cartão recusado (" + r.declined + "). Use outro cartão.", M ? "← Err(Declined(\"" + r.declined + "\"))" : "← Failure(DECLINED)");
+    }
+    lines.forEach(([, q]) => { st.held -= q; });
+    return respond(201, "pedido P-" + st.nextOrder++ + " confirmado: " + brl(total(lines)), M ? "← Ok(Order)" : "← Success(Order)");
+  }
+
+  const FORM_MSG = { cep: "CEP inválido: 0131-010", number: "o número do endereço é obrigatório", qty: "a quantidade de SKU-MOU deve ser pelo menos 1" };
+  const actions = {
+    poor() { st.last = "poor"; log("pagar " + brl(total(CART)) + " com o cartão final 0002", "app"); impl === "before" ? beforeSubmit("poor", CART) : resultSubmit("poor", CART); },
+    good() { st.last = "good"; log("pagar " + brl(total(CART)) + " com o cartão final 1111", "app"); impl === "before" ? beforeSubmit("good", CART) : resultSubmit("good", CART); },
+    monitor() { st.last = "monitor"; log("comprar 1 monitor (SKU-MON)", "app"); impl === "before" ? beforeSubmit("good", [["SKU-MON", 1]]) : resultSubmit("good", [["SKU-MON", 1]]); },
+    infra() { st.last = "infra"; st.down = true; log("o banco de estoque cai; a cliente paga com o cartão final 1111", "app"); impl === "before" ? beforeSubmit("good", CART) : resultSubmit("good", CART); st.down = false; },
+    form() {
+      st.last = "form"; st.sends++;
+      log("envio " + st.sends + " do formulário" + (st.form.length ? " (" + st.form.length + " problema(s) no formulário)" : " (corrigido)"), "app");
+      if (impl === "before") {
+        if (st.form.length) { const p = st.form.shift(); beforeSubmit("good", CART, FORM_MSG[p]); log("a cliente corrige só o que a mensagem disse", ""); }
+        else { beforeSubmit("good", CART); st.form = ["cep", "number", "qty"]; st.formDone = true; }
+      } else {
+        if (st.form.length) { resultSubmit("good", CART, st.form.map(p => FORM_MSG[p])); st.form = []; log("a cliente corrige os três de uma vez", ""); }
+        else { resultSubmit("good", CART); st.form = ["cep", "number", "qty"]; st.formDone = true; }
+      }
+    },
+    app() {
+      st.last = "app"; log("app: compra em 1 clique com o cartão final 0002", "app");
+      if (impl === "before") {
+        const id = "P-" + st.nextApp++;
+        CART.forEach(([s, q]) => { st.avail[s] -= q; st.held += q; });
+        const r = sdkCharge("poor");
+        if (r.declined) { st.exc++; log("WARN pagamento falhou, seguindo: cartão recusado: " + r.declined, "warn"); log("app → pedido " + id + " aguardando pagamento", "bad"); }
+        else { CART.forEach(([, q]) => { st.held -= q; }); log("app → pedido " + id + " confirmado", "ok"); }
+      } else {
+        log("o app chama o mesmo serviço e traduz o Result", "");
+        resultSubmit("poor", CART);
+      }
+    }
+  };
+
+  function reset() { st = fresh(); render(); }
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    $("att").textContent = String(st.attempts);
+    const blocked = st.declines >= 3;
+    $("card").textContent = blocked ? "bloqueado" : st.declines ? st.declines + " recusa(s)" : "livre";
+    $("k-card").className = "kpi" + (blocked ? " bad" : "");
+    $("held").textContent = String(st.held);
+    $("k-held").className = "kpi" + (st.held > 0 ? " bad" : "");
+    $("s5").textContent = st.s5 + " (" + st.real + ")";
+    $("k-5xx").className = "kpi" + (st.s5 > st.real ? " bad" : st.s5 > 0 ? " ok" : "");
+    $("exc").textContent = String(st.exc);
+    $("k-exc").className = "kpi" + (impl === "before" && st.exc > 0 ? " bad" : "");
+    $("sends").textContent = String(st.sends);
+    $("k-form").className = "kpi" + (impl === "before" && st.sends > 2 ? " bad" : "");
+    const ul = $("log"); ul.replaceChildren();
+    if (!st.log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; ul.append(li); }
+    st.log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; ul.append(li); });
+    ul.scrollTop = ul.scrollHeight;
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    const B = impl === "before";
+    if (!st.last) set("", B ? "Todo erro vira exceção, e o controller só distingue IllegalArgumentException. Pague com o cartão sem saldo." : impl === "after" ? "Erros de negócio voltam como Failure; só a falha de infraestrutura é exceção. Pague com o cartão sem saldo." : "Igual ao Result clássico, com records selados e um switch sem default. Tente os erros um a um.");
+    else if (st.last === "poor" && B) set("bad", blocked ? "💥 Três 500 seguidos, três recusas, e o antifraude bloqueou o cartão. A mensagem mandava tentar de novo; o estoque ficou com " + st.held + " unidades presas." : "💥 \"Erro inesperado\" para um cartão sem saldo: a cliente não sabe que precisa trocar de cartão, e a reserva ficou presa (" + st.held + " unidades). Tente de novo, como ela.");
+    else if (st.last === "poor") set("ok", "402 com o motivo e o que fazer: a cliente troca de cartão na primeira. A reserva foi liberada no onFailure, e a exceção do SDK virou valor na borda.");
+    else if (st.last === "monitor") set(B ? "bad" : "ok", B ? "💥 Um item esgotado responde 500 \"Erro inesperado\" e entra no painel de falhas, ao lado de um problema real." : "409 com o SKU, o pedido e o disponível: o app pode oferecer o aviso de reposição.");
+    else if (st.last === "infra") set(B ? "bad" : "ok", B ? "💥 A falha real tem a mesma mensagem e o mesmo status dos cartões recusados: o alerta de 5xx não separa uma coisa da outra." : "503 só para a falha real: o painel de 5xx passa a medir infraestrutura, e não clientes sem saldo.");
+    else if (st.last === "form" && B) set(st.formDone ? "bad" : "bad", st.formDone ? "💥 " + st.sends + " envios para os 3 problemas que estavam no primeiro formulário." : "💥 Um erro por envio: a validação lança no primeiro problema e para.");
+    else if (st.last === "form") set("ok", st.formDone ? "2 envios: a Validation devolveu os 3 problemas de uma vez." : "422 com os três problemas juntos: a Validation acumula em vez de parar no primeiro.");
+    else if (st.last === "app") set(B ? "bad" : "ok", B ? "💥 O catch (Exception) do app engoliu a recusa: pedido parado em \"aguardando pagamento\" e 2 unidades reservadas para sempre." : "O app usa o mesmo serviço: a recusa volta como valor, a reserva é liberada, e o app mostra o motivo.");
+    else if (st.last === "good") set(st.held > 0 ? "bad" : "ok", st.held > 0 ? "O pedido passou, mas o estoque ainda tem " + st.held + " unidades presas das tentativas anteriores." : "Pedido confirmado e cobrado; nada preso no estoque.");
+    st.formDone = false;
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { actions[b.dataset.act](); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

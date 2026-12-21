@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Null Object</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento rosa para os modernos (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F2F4; --surface: #FFFFFF; --fg: #23181D; --muted: #6A5560; --line: #E2D5DB;
+  --accent: #A23B6E; --accent-soft: #F6E3EC;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #F0E8EC;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+    --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+  --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: pedidos da amostra, log do checkout, checagens de null por classe. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.orders td.bad { color: var(--bad); font-weight: 600; }
+.orders td.warn { color: var(--warn); font-weight: 600; }
+.orders td.muted { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 16em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.checks-by { display: flex; flex-wrap: wrap; gap: 6px; }
+.checks-by span { font: 500 0.74rem var(--font-mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.checks-by span.many { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+.checks-by span.zero { border-color: var(--ok); color: var(--ok); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html" aria-current="page">39 Null Object</a>
+    <a href="40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">39 · Modernos · PLoP</span>
+  <h1>Null Object</h1>
+  <p class="lede">Um objeto nulo é um objeto de verdade que representa a ausência com um comportamento neutro: o cupom que desconta zero, o cliente que não acumula pontos,
+    a métrica que não conta nada. Quem usa não precisa perguntar se a coisa existe. O exemplo é o checkout da loja, cheio de ausências legítimas,
+    e uma ausência que parece legítima e não é: a região sem transportadora.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Feche os pedidos do dia pelo site, pelo app e pelo e-mail da fidelidade</h2>
+  <p class="hint">Roteiro: no "antes", feche os 200 pedidos (tudo certo), depois rode a recompra do app e o e-mail da fidelidade. Repita no Null Object e no moderno.
+    Por fim, escolha a armadilha e feche os pedidos de novo: olhe o P-4025, que vai para o AM. No moderno, a recompra usa o mesmo <code>Checkout</code>.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: null e if</button>
+          <button type="button" data-impl="after" aria-pressed="true">Null Object</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: selado + Optional</button>
+          <button type="button" data-impl="lenient" aria-pressed="false">armadilha: frete nulo</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pedidos da amostra <span id="run-label">nenhuma execução ainda</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>pedido</th><th>cliente</th><th>cupom</th><th>UF</th><th>resultado</th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="site">fechar os 200 pedidos (site)</button>
+          <button type="button" data-act="express">recompra em 1 clique (150, app)</button>
+          <button type="button" data-act="email">e-mail da fidelidade (37)</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-closed"><span>fechados</span><b id="closed">—</b></div>
+          <div class="kpi" id="k-refused"><span>recusados</span><b id="refused">—</b></div>
+          <div class="kpi" id="k-npe"><span>NullPointerException</span><b id="npe">—</b></div>
+          <div class="kpi" id="k-loss"><span>frete não cobrado</span><b id="loss">—</b></div>
+          <div class="kpi" id="k-mail"><span>e-mails errados</span><b id="mail">—</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que aconteceu</h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <h3>Checagens de null <span id="checks-total"></span></h3>
+        <div class="checks-by" id="checks"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: null para tudo o que pode faltar, e um if em cada lugar</h2>
+  <p>O cadastro devolve <code>null</code> quando não há cupom, quando o pedido é de visitante e quando o cliente não participa da fidelidade.
+    O checkout do site lembra de todas as perguntas. A recompra do app, escrita meses depois a partir dele, esquece uma.
+    E o job do e-mail lê um <code>null</code> que quer dizer outra coisa.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">nullobject/before/Checkout.java</span>
+<pre>Coupon coupon = store.findCoupon(o.couponCode());
+<span class="k">long</span> discount = 0;
+<span class="k">if</span> (coupon != <span class="k">null</span>) { discount = coupon.discountCents(...); }
+...
+Customer c = store.findCustomer(o.customerId());
+<span class="k">if</span> (c != <span class="k">null</span> &amp;&amp; c.loyalty() != <span class="k">null</span>) {
+  points = c.loyalty().pointsFor(total);
+  c.loyalty().credit(points);
+}
+<span class="k">if</span> (metrics != <span class="k">null</span>) { metrics.increment(); }</pre>
+      <span class="file-tag">nullobject/before/ExpressCheckout.java</span>
+<pre>Customer c = store.findCustomer(o.customerId());   <span class="c">// recompra exige login</span>
+...
+<span class="k">long</span> discount = coupon != <span class="k">null</span> ? coupon.discountCents(...) : 0;
+<span class="bad"><span class="k">long</span> points = c.loyalty().pointsFor(total);   <span class="c">// nem todo cliente participa</span></span></pre>
+      <span class="file-tag">nullobject/before/LoyaltyEmailJob.java</span>
+<pre>Customer c = store.findCustomerLight(id);   <span class="c">// não carrega a fidelidade</span>
+<span class="bad"><span class="k">if</span> (c.loyalty() == <span class="k">null</span>) { <span class="c">// "não carregado" lido como "não participa"</span></span>
+  out.add(id + ": convite ...");
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>12 checagens de null em 4 classes
+
+Checkout do site: 200 pedidos
+  fechados: 192 · recusados: 8 (AM) · NPE: 0
+  faturado: R$ 54.597,08 · pontos: 26144
+    P-4001  Cliente 1 · R$ 145,09 · +145 pontos
+    P-4003  Cliente 3 · R$ 304,47
+    P-4004  visitante · R$ 385,66
+    P-4005  Cliente 5 · R$ 423,26 · cupom DEZ · +423 pontos
+
+Recompra em 1 clique: 150 pedidos de cliente logado
+<span class="bad">  fechados: 93 · recusados: 6 · 💥 NPE: 51 (34%)</span>
+<span class="bad">  💥 primeiro: P-4003 (C-3), fora da fidelidade</span>
+
+E-mail mensal da fidelidade: 37 clientes
+  convites: 37 · saldos: 0
+<span class="bad">  💥 24 dos 37 convites foram para quem já participa</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Um if para cada ausência</h3><p>12 checagens em 4 classes, e cada caminho novo precisa lembrar de todas. A recompra lembrou de 2 de 3 e derruba um terço dos pedidos do app.</p></div>
+    <div class="note bad"><h3>Um null, dois significados</h3><p>No find "leve", <code>loyalty == null</code> quer dizer "não carregado". O job leu "não participa" e convidou 24 clientes que já participam.</p></div>
+    <div class="note bad"><h3>O erro aparece longe</h3><p>O <code>null</code> nasce no cadastro e só explode quando alguém chama um método nele, muitas linhas e às vezes muitos meses depois.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">A ausência vira uma implementação da interface</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: Checkout e ExpressCheckout dependem das interfaces Coupon, Loyalty e Metrics. Coupon tem Percent, Fixed e NoCoupon; Loyalty tem Account, NoLoyalty e NotLoaded, que lança; Metrics tem Counter e NOOP. A Store devolve objetos nulos para cupom e visitante e lança para região sem transportadora; a LenientStore troca a exceção por NoCarrier, o uso errado.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="20" width="170" height="40" rx="6" class="box"/><text x="105" y="45" text-anchor="middle" class="t-mono">Checkout</text>
+        <rect x="20" y="76" width="170" height="40" rx="6" class="box"/><text x="105" y="101" text-anchor="middle" class="t-mono">ExpressCheckout</text>
+        <text x="20" y="136" class="t-small">usam as três interfaces,</text><text x="20" y="152" class="t-small">nenhum if de null</text>
+        <path d="M190 40 H236" class="edge" marker-end="url(#arr)"/>
+        <path d="M190 96 H214 V40" class="edge"/>
+
+        <rect x="240" y="14" width="190" height="56" rx="8" class="box-accent"/>
+        <text x="335" y="34" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="335" y="52" text-anchor="middle" class="t-title">Coupon</text>
+        <text x="335" y="66" text-anchor="middle" class="t-small">discountCents · receiptLine</text>
+        <rect x="455" y="14" width="190" height="56" rx="8" class="box-accent"/>
+        <text x="550" y="34" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="550" y="52" text-anchor="middle" class="t-title">Loyalty</text>
+        <text x="550" y="66" text-anchor="middle" class="t-small">pointsFor · credit · member</text>
+        <rect x="670" y="14" width="210" height="56" rx="8" class="box-accent"/>
+        <text x="775" y="34" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="775" y="52" text-anchor="middle" class="t-title">Metrics</text>
+        <text x="775" y="66" text-anchor="middle" class="t-small">increment</text>
+
+        <rect x="240" y="110" width="90" height="34" rx="6" class="box"/><text x="285" y="131" text-anchor="middle" class="t-mono">Percent</text>
+        <rect x="340" y="110" width="90" height="34" rx="6" class="box"/><text x="385" y="131" text-anchor="middle" class="t-mono">Fixed</text>
+        <rect x="240" y="156" width="190" height="44" rx="6" class="box-ok"/><text x="335" y="174" text-anchor="middle" class="t-mono">NoCoupon · NONE</text><text x="335" y="191" text-anchor="middle" class="t-small">desconto 0, linha vazia</text>
+        <path d="M285 110 V92 H335 V72" class="edge-dash" marker-end="url(#tri)"/><path d="M385 110 V92 H335" class="edge-dash"/>
+        <path d="M232 178 H226 V92 H285" class="edge-dash"/>
+
+        <rect x="455" y="110" width="90" height="34" rx="6" class="box"/><text x="500" y="131" text-anchor="middle" class="t-mono">Account</text>
+        <rect x="555" y="110" width="90" height="34" rx="6" class="box-bad"/><text x="600" y="131" text-anchor="middle" class="t-mono">NotLoaded</text>
+        <rect x="455" y="156" width="190" height="44" rx="6" class="box-ok"/><text x="550" y="174" text-anchor="middle" class="t-mono">NoLoyalty · NONE</text><text x="550" y="191" text-anchor="middle" class="t-small">0 pontos, não aparece</text>
+        <path d="M500 110 V92 H550 V72" class="edge-dash" marker-end="url(#tri)"/><path d="M600 110 V92 H550" class="edge-dash"/>
+        <path d="M447 178 H441 V92 H500" class="edge-dash"/>
+        <text x="600" y="214" text-anchor="middle" class="t-small">NotLoaded lança: é marcador, não neutro</text>
+
+        <rect x="670" y="110" width="100" height="34" rx="6" class="box"/><text x="720" y="131" text-anchor="middle" class="t-mono">Counter</text>
+        <rect x="780" y="110" width="100" height="34" rx="6" class="box-ok"/><text x="830" y="131" text-anchor="middle" class="t-mono">NOOP</text>
+        <path d="M720 110 V92 H775 V72" class="edge-dash" marker-end="url(#tri)"/><path d="M830 110 V92 H775" class="edge-dash"/>
+
+        <line x1="20" y1="240" x2="880" y2="240" class="divider"/>
+        <text x="20" y="264" class="t-accent">CADASTRO · quem decide a forma da ausência</text>
+        <rect x="20" y="280" width="400" height="96" rx="8" class="box"/>
+        <text x="220" y="302" text-anchor="middle" class="t-title">Store</text>
+        <text x="34" y="324" class="t-mono">findCoupon(null)   → Coupon.NONE</text>
+        <text x="34" y="342" class="t-mono">findCustomer(null) → Customer.guest()</text>
+        <text x="34" y="360" class="t-mono">carrierFor("AM")   → lança: falha alto</text>
+        <rect x="480" y="280" width="400" height="96" rx="8" class="box-bad"/>
+        <text x="680" y="302" text-anchor="middle" class="t-title">LenientStore · o uso errado</text>
+        <text x="494" y="324" class="t-mono">carrierFor("AM") → NoCarrier (R$ 0,00)</text>
+        <text x="494" y="344" class="t-small">a exceção vira um objeto nulo, e o erro some:</text>
+        <text x="494" y="362" class="t-small">não existe transportadora que entregue de graça</text>
+        <path d="M478 328 H422" class="edge" marker-end="url(#tri)"/>
+      </svg>
+    </div>
+    <figcaption>Bobby Woolf descreveu o pattern em <i>Pattern Languages of Program Design 3</i> (PLoP, 1996): um objeto que implementa a mesma interface e faz "nada" de forma
+      que o chamador não precise distinguir. Como não guarda estado, uma instância única basta (<code>Coupon.NONE</code>). O ponto crucial está embaixo: quem decide se
+      uma ausência vira objeto nulo é o cadastro, e só quando existe um comportamento neutro de verdade.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Recompra do P-4003: cliente fora da fidelidade, sem cupom, e nenhuma pergunta</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: ExpressCheckout pede à Store o cliente C-3 e recebe um Customer com Loyalty.NONE; pede o cupom e recebe Coupon.NONE; chama discountCents no Coupon.NONE, que devolve 0; chama pointsFor e credit no Loyalty.NONE, que devolvem 0 e não fazem nada; o comprovante sai como Cliente 3, R$ 304,47.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="170" height="40" rx="6" class="box-accent"/><text x="105" y="41" text-anchor="middle" class="t-title">ExpressCheckout</text>
+        <rect x="260" y="16" width="140" height="40" rx="6" class="box-soft"/><text x="330" y="41" text-anchor="middle" class="t-title">Store</text>
+        <rect x="470" y="16" width="170" height="40" rx="6" class="box-ok"/><text x="555" y="41" text-anchor="middle" class="t-title">Coupon.NONE</text>
+        <rect x="710" y="16" width="170" height="40" rx="6" class="box-ok"/><text x="795" y="41" text-anchor="middle" class="t-title">Loyalty.NONE</text>
+        <line x1="105" y1="56" x2="105" y2="292" class="life"/><line x1="330" y1="56" x2="330" y2="292" class="life"/>
+        <line x1="555" y1="56" x2="555" y2="292" class="life"/><line x1="795" y1="56" x2="795" y2="292" class="life"/>
+        <path d="M105 84 H328" class="edge" marker-end="url(#a2)"/><text x="216" y="78" text-anchor="middle" class="t-mono">findCustomer("C-3")</text>
+        <path d="M330 104 H107" class="edge-dash" marker-end="url(#a2)"/><text x="216" y="120" text-anchor="middle" class="t-small">Customer(C-3, Loyalty.NONE)</text>
+        <path d="M105 146 H328" class="edge" marker-end="url(#a2)"/><text x="216" y="140" text-anchor="middle" class="t-mono">findCoupon(null)</text>
+        <path d="M330 162 H107" class="edge-dash" marker-end="url(#a2)"/><text x="216" y="178" text-anchor="middle" class="t-small">Coupon.NONE</text>
+        <path d="M105 202 H553" class="edge" marker-end="url(#a2)"/><text x="440" y="196" text-anchor="middle" class="t-mono">discountCents(28757) → 0</text>
+        <path d="M105 240 H793" class="edge" marker-end="url(#a2)"/><text x="680" y="234" text-anchor="middle" class="t-mono">pointsFor → 0 · credit(0): nada</text>
+        <text x="20" y="282" class="t-small">Comprovante: "Cliente 3 · R$ 304,47". No antes, a mesma chamada a c.loyalty() era um NullPointerException.</text>
+      </svg>
+    </div>
+    <figcaption>O código da recompra é o mesmo para quem participa e para quem não participa da fidelidade. A decisão foi tomada uma vez, no cadastro,
+      e não precisa ser lembrada por cada caminho novo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Objetos nulos onde há neutro; falha alta onde não há</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">nullobject/after/Coupon.java</span>
+<pre><span class="k">public interface</span> Coupon {
+  <span class="k">long</span> discountCents(<span class="k">long</span> subtotal);
+  String receiptLine();
+
+<span class="hl">  Coupon NONE = <span class="k">new</span> NoCoupon();</span>
+
+  <span class="k">final class</span> NoCoupon <span class="k">implements</span> Coupon {
+    <span class="k">public long</span> discountCents(<span class="k">long</span> s) { <span class="k">return</span> 0; }
+    <span class="k">public</span> String receiptLine() { <span class="k">return</span> ""; }
+  }
+}</pre>
+      <span class="file-tag">nullobject/after/Checkout.java</span>
+<pre>Carrier carrier = store.carrierFor(o.region());
+Coupon coupon = store.findCoupon(o.couponCode());
+Customer c = store.findCustomer(o.customerId());
+<span class="k">long</span> discount = coupon.discountCents(o.subtotalCents());
+<span class="k">long</span> total = o.subtotalCents() - discount + carrier.rateCents();
+<span class="k">long</span> points = c.loyalty().pointsFor(total);
+c.loyalty().credit(points);
+metrics.increment();</pre>
+      <span class="file-tag">nullobject/after/Store.java</span>
+<pre><span class="c">// não existe "frete nenhum": falha alto</span>
+<span class="k">public</span> Carrier carrierFor(String region) {
+  Long rate = Sample.RATES.get(region);
+<span class="hl">  <span class="k">if</span> (rate == <span class="k">null</span>) <span class="k">throw new</span> IllegalStateException("ainda não entregamos em " + region);</span>
+  <span class="k">return new</span> Carrier.Table(region, rate);
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>0 checagens de null nos chamadores
+
+Checkout do site: os mesmos 200 pedidos
+  fechados: 192 · recusados: 8 · faturado: R$ 54.597,08
+  igual ao antes, pedido a pedido: true
+
+Recompra em 1 clique: os mesmos 150 pedidos
+<span class="hl">  fechados: 144 · recusados: 6 · NullPointerException: 0</span>
+
+E-mail da fidelidade com o find leve
+  💥 no primeiro cliente: fidelidade não carregada:
+     use findCustomer, não findCustomerLight
+  com findCustomer: saldos 24 · convites 13</pre>
+      <span class="file-tag">saída do cenário 3: o uso errado</span>
+<pre>LenientStore: região sem transportadora vira NoCarrier
+  fechados: 200 · recusados: 0
+    P-4025  frete R$ 0,00  Cliente 25 · R$ 206,78 · cupom DEZ
+<span class="bad">  💥 8 pedidos para o AM aceitos com frete grátis.
+     Courier avulso a R$ 64,90 cada: R$ 519,20 de prejuízo</span>
+
+Store: a mesma ausência falha alto
+  carrierFor("AM") → ainda não entregamos em AM
+  fechados: 192 · recusados: 8</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Ausência</th><th>Tem comportamento neutro?</th><th>Forma</th></tr></thead>
+      <tbody>
+        <tr><td>pedido sem cupom</td><td>sim: desconto zero</td><td><code>Coupon.NONE</code></td></tr>
+        <tr><td>cliente fora da fidelidade</td><td>sim: zero pontos</td><td><code>Loyalty.NONE</code></td></tr>
+        <tr><td>métrica num teste</td><td>sim: não contar</td><td><code>Metrics.NOOP</code></td></tr>
+        <tr><td>fidelidade não carregada</td><td>não: é bug de quem chamou</td><td><code>NOT_LOADED</code>, que lança</td></tr>
+        <tr><td>região sem transportadora</td><td>não: não existe frete zero</td><td>exceção, ou <a href="40-result.html">Result (40)</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A pergunta que decide é "o que deveria acontecer se essa coisa não existe?". Se a resposta é "nada, e está tudo bem", o objeto nulo resolve.
+    Se a resposta é "alguém precisa saber", um objeto nulo só esconde o problema: foi o que a <code>LenientStore</code> fez com o AM.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">O caso vazio como record, Optional no retorno, lambda que não faz nada</h2>
+  <p>Com tipos selados, a ausência deixa de ser uma classe escondida atrás da interface e vira um caso visível do domínio. O <code>switch</code> exaustivo obriga quem calcula
+    a decidir o que fazer com ele. Para buscas que podem não achar, o retorno vira <code>Optional</code>, e o chamador escolhe o padrão ou a falha.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">nullobject/modern/Shop.java</span>
+<pre><span class="k">public sealed interface</span> Discount <span class="k">permits</span> None, Percent, Fixed { }
+<span class="k">public record</span> None() <span class="k">implements</span> Discount { }
+<span class="k">public record</span> Percent(String code, <span class="k">int</span> percent) <span class="k">implements</span> Discount { }
+<span class="k">public record</span> Fixed(String code, <span class="k">long</span> cents) <span class="k">implements</span> Discount { }
+
+<span class="k">static long</span> discountCents(Discount d, <span class="k">long</span> subtotal) {
+  <span class="k">return switch</span> (d) {
+<span class="hl">    <span class="k">case</span> None n -> 0;</span>
+    <span class="k">case</span> Percent p -> subtotal * p.percent() / 100;
+    <span class="k">case</span> Fixed f -> Math.min(f.cents(), subtotal);
+  };
+}
+
+<span class="k">long</span> freight = store.rate(o.region())
+    .orElseThrow(() -> <span class="k">new</span> IllegalStateException(...));
+Membership m = store.customer(o.customerId())
+    .map(Customer::membership).orElse(NON_MEMBER);
+
+<span class="k">public static final</span> Consumer&lt;String&gt; NOOP = event -> { };</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>fechados: 192 · recusados: 8 · faturado: R$ 54.597,08
+igual ao clássico, pedido a pedido: true
+
+O caso vazio no switch
+  None[]                         → R$ 0,00
+  Percent[code=DEZ, percent=10]  → R$ 15,00
+  Fixed[code=VINTE, cents=2000]  → R$ 20,00
+<span class="hl">  Tire o 'case None' e o switch não compila.</span>
+
+Optional onde a resposta pode não existir
+  store.customer(null) → Optional.empty → NonMember[]
+  store.rate("AM")     → Optional.empty → orElseThrow</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Forma</th><th>Quem decide o que fazer</th><th>Esquecer é possível?</th><th>Bom para</th></tr></thead>
+      <tbody>
+        <tr><td><code>null</code> (before)</td><td>cada chamador, com um if</td><td>sim, e explode longe dali</td><td>quase nada no domínio</td></tr>
+        <tr class="us"><td>Null Object (after)</td><td>o objeto, uma vez</td><td>não: não há o que lembrar</td><td>ausência com comportamento neutro</td></tr>
+        <tr class="us"><td><code>Optional</code> (modern)</td><td>o chamador, no retorno</td><td>não: o tipo avisa</td><td>busca que pode não achar</td></tr>
+        <tr class="us"><td>caso selado (modern)</td><td>o <code>switch</code>, de forma exaustiva</td><td>não: não compila</td><td>variantes do domínio, a ausência entre elas</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e os exageros</h2>
+  <div class="notes">
+    <div class="note bad"><h3>Ausência que é erro</h3><p>Transportadora inexistente, preço não encontrado, conta bancária vazia num estorno. Um objeto nulo aqui transforma um erro em silêncio: os 8 pedidos do AM saíram com frete grátis.</p></div>
+    <div class="note warn"><h3>Silêncio difícil de depurar</h3><p>Quando o objeto nulo é usado no lugar errado, nada falha e nada aparece no log. Vale nomear bem (<code>NONE</code>, <code>NOOP</code>) e, se preciso, registrar quando ele é escolhido.</p></div>
+    <div class="note warn"><h3>Objeto nulo com estado</h3><p>A instância única só é segura porque não guarda nada. Um <code>NoLoyalty</code> que acumulasse pontos "em lugar nenhum" passaria a ser compartilhado entre todos os visitantes.</p></div>
+    <div class="note warn"><h3>Optional como campo ou parâmetro</h3><p>Ele foi feito para retorno. Como campo ou parâmetro, cria três estados (null, vazio, presente) e não é serializável. No domínio, prefira o caso selado ou o objeto nulo.</p></div>
+    <div class="note warn"><h3>Exagero</h3><p>Um if num lugar só, que não vai se repetir, não pede uma hierarquia. O pattern paga quando a mesma ausência é perguntada em vários lugares.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>O mesmo <code>if (x != null)</code> espalhado em vários chamadores, sempre com o mesmo "senão": zero, vazio, não fazer nada.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Null Object e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Null Object</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../behavioral/01-strategy.html">Strategy (01)</a></td><td>O objeto nulo costuma ser uma estratégia que não faz nada: o desconto zero, o frete grátis legítimo.</td></tr>
+        <tr><td><a href="../behavioral/05-state.html">State (05)</a></td><td>Um estado "inativo" que ignora os eventos é um objeto nulo dentro da máquina de estados.</td></tr>
+        <tr><td><a href="../structural/03-decorator.html">Decorator (03)</a> e <a href="../structural/12-proxy.html">Proxy (12)</a></td><td>O objeto nulo é o fim neutro de uma cadeia de decoradores, e um proxy pode devolver um objeto nulo quando o alvo não está disponível. O <code>NOT_LOADED</code> lembra um proxy virtual que se recusa a carregar.</td></tr>
+        <tr><td><a href="../creational/10-singleton.html">Singleton (10)</a></td><td>A instância única do objeto nulo é um singleton inofensivo: sem estado, nada a compartilhar.</td></tr>
+        <tr><td><a href="../principles/35-lsp.html">LSP (35)</a></td><td>O objeto nulo precisa cumprir o contrato da interface. Se ele lança onde a base não lança, não é objeto nulo: é uma violação de Liskov.</td></tr>
+        <tr><td><a href="../principles/36-isp.html">ISP (36)</a></td><td>O <code>processReturn</code> vazio que marcava devoluções como estornadas era um objeto nulo usado errado: não havia comportamento neutro, havia um erro.</td></tr>
+        <tr><td><a href="38-value-object.html">Value Object (38)</a></td><td>Valores neutros como <code>Money.ZERO</code> fazem o mesmo papel para números: somar com zero não precisa de if.</td></tr>
+        <tr><td><a href="40-result.html">Result (40)</a></td><td>Para a ausência que é erro, o caminho é um resultado que carrega o motivo, e não um objeto que finge que deu certo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Objetos nulos no JDK e nas bibliotecas</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JDK</td><td><code>Collections.emptyList()</code>, <code>List.of()</code>, <code>Map.of()</code></td><td>A coleção vazia é o objeto nulo mais usado do Java: devolva vazia, nunca <code>null</code>.</td></tr>
+        <tr><td>JDK 11+</td><td><code>OutputStream.nullOutputStream()</code>, <code>InputStream.nullInputStream()</code>, <code>Writer.nullWriter()</code></td><td>Destinos e fontes que não fazem nada, prontos para testes e para desligar saídas.</td></tr>
+        <tr><td>JDK</td><td><code>Optional</code>, <code>Function.identity()</code>, <code>Comparator.naturalOrder()</code></td><td>O retorno que pode faltar, e os elementos neutros de composição.</td></tr>
+        <tr><td>SLF4J</td><td><code>NOPLogger</code></td><td>O logger que descarta tudo, usado quando não há implementação no classpath.</td></tr>
+        <tr><td>Spring</td><td><code>NoOpCacheManager</code></td><td>Desliga o cache sem tirar as anotações do código.</td></tr>
+        <tr><td>Spring Security</td><td><code>NoOpPasswordEncoder</code></td><td>O alerta: um objeto nulo onde não existe neutro aceitável. Está marcado como obsoleto, justamente por isso.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que é Null Object e que problema ele resolve?</summary><p>É uma implementação da interface que representa a ausência com um comportamento neutro (zero, vazio, não fazer nada). Resolve os <code>if (x != null)</code> repetidos em vários chamadores e o <code>NullPointerException</code> do caminho que esqueceu um deles.</p></details>
+    <details><summary>Qual a diferença entre Null Object e Optional?</summary><p>O objeto nulo decide o comportamento uma vez, dentro do objeto; o chamador não sabe que ele é nulo. O <code>Optional</code> devolve a decisão para o chamador, que precisa escolher um padrão ou uma falha. Use objeto nulo quando o neutro é sempre o mesmo, e <code>Optional</code> quando cada chamador pode querer algo diferente.</p></details>
+    <details><summary>Quando não usar?</summary><p>Quando a ausência é um erro. Transportadora inexistente, preço não encontrado, credencial faltando: um objeto nulo transforma o erro em silêncio. Nesses casos, falhe alto ou devolva um resultado com o motivo.</p></details>
+    <details><summary>O objeto nulo pode lançar exceção?</summary><p>Não, se ele quer ser um objeto nulo: precisa cumprir o contrato da interface (LSP). Um objeto que lança em todo método é outra coisa, um marcador de estado inválido, como o <code>NOT_LOADED</code> do exemplo, e deve ser chamado assim.</p></details>
+    <details><summary>Por que o objeto nulo costuma ser uma instância única?</summary><p>Porque não tem estado: todas as ausências se comportam igual, então uma instância basta e pode ser comparada por identidade. Se ele precisar de estado, já não é um objeto nulo.</p></details>
+    <details><summary>Como sealed e records mudam o pattern?</summary><p>A ausência pode virar um caso explícito (<code>record None()</code>) de uma hierarquia selada. O <code>switch</code> exaustivo obriga cada operação a decidir o que fazer com ele, em vez de o comportamento ficar escondido numa classe. É o mesmo pattern, com a decisão visível no código de quem usa.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=null-object</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: null e if; 12 checagens em 4 classes, 51 recompras com <code>NullPointerException</code> e 24 convites para quem já participa.</li>
+    <li><b>Cenário 2</b>: objetos nulos; os mesmos 192 pedidos, 0 NPE na recompra, o <code>NOT_LOADED</code> que falha alto e o teste com <code>Metrics.NOOP</code>.</li>
+    <li><b>Cenário 3</b>: o uso errado; o <code>NoCarrier</code> que aceita 8 pedidos para o AM com frete grátis (R$ 519,20) e a regra de quando usar.</li>
+    <li><b>Cenário 4</b>: <code>sealed</code> com o caso <code>None</code>, <code>Optional</code> no retorno, lambda no-op e a comparação das quatro formas.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/idioms/nullobject</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---------- Sample.java ----------
+  const CUSTOMERS = 37, MANUAL = 6490;
+  const COUPONS = { DEZ: { percent: 10, fixed: 0 }, VINTE: { percent: 0, fixed: 2000 } };
+  const RATES = { SP: 1290, RJ: 1590, MG: 1490, PR: 1690, RS: 1890, BA: 2190 };
+  const REGIONS = ["SP", "RJ", "MG", "PR", "RS", "BA"];
+  const ORDERS = [];
+  for (let i = 1; i <= 200; i++) {
+    ORDERS.push({
+      id: "P-" + (4000 + i),
+      customer: i % 4 === 0 ? null : "C-" + (i % CUSTOMERS),
+      coupon: i % 5 === 0 ? "DEZ" : i % 7 === 0 ? "VINTE" : null,
+      region: i % 25 === 0 ? "AM" : REGIONS[i % REGIONS.length],
+      subtotal: 5000 + (i * 7919) % 45000
+    });
+  }
+  const isMember = id => Number(id.slice(2)) % 3 !== 0;
+  const SHOWN = ["P-4001", "P-4003", "P-4004", "P-4005", "P-4025"];
+  const CHECKS = { before: [["Checkout", 5], ["Receipt", 4], ["ExpressCheckout", 2], ["LoyaltyEmailJob", 1]],
+    after: [["Checkout", 0], ["Receipt", 0], ["ExpressCheckout", 0], ["LoyaltyEmailJob", 0]] };
+  CHECKS.lenient = CHECKS.after;
+  CHECKS.modern = [["Shop.Checkout", 0]];
+
+  class Refused extends Error { }
+  class Npe extends Error { }
+
+  // ---------- os três checkouts (e a armadilha) ----------
+  function close(o, impl, express) {
+    let freight = RATES[o.region];
+    if (freight === undefined) {
+      if (impl === "lenient") freight = 0;            // NoCarrier
+      else throw new Refused("ainda não entregamos em " + o.region);
+    }
+    const c = COUPONS[o.coupon];
+    const discount = !c ? 0 : c.percent > 0 ? Math.floor(o.subtotal * c.percent / 100) : Math.min(c.fixed, o.subtotal);
+    const total = o.subtotal - discount + freight;
+    const member = o.customer !== null && isMember(o.customer);
+    if (impl === "before" && express && !member) throw new Npe("c.loyalty().pointsFor(total)");
+    const points = member ? Math.floor(total / 100) : 0;
+    const who = o.customer === null ? "visitante" : "Cliente " + o.customer.slice(2);
+    return { id: o.id, freight, total, points, receipt: who + " · " + brl(total) + (c ? " · cupom " + o.coupon : "") + (member ? " · +" + points + " pontos" : "") };
+  }
+
+  let impl = "after", log, rows, kp, last;
+  const add = (t, c) => log.push({ t, c: c || "" });
+
+  function runOrders(express) {
+    const list = express ? ORDERS.filter(o => o.customer !== null) : ORDERS;
+    let closed = 0, refused = 0, npe = 0, total = 0, zero = 0, firstNpe = null;
+    rows = {};
+    for (const o of list) {
+      try {
+        const r = close(o, impl, express);
+        closed++; total += r.total; if (r.freight === 0) zero++;
+        rows[o.id] = { ok: r };
+      } catch (e) {
+        if (e instanceof Npe) { npe++; if (!firstNpe) firstNpe = o.id + " (" + o.customer + ")"; rows[o.id] = { npe: e.message }; }
+        else { refused++; rows[o.id] = { refused: e.message }; }
+      }
+    }
+    return { closed, refused, npe, total, zero, firstNpe, n: list.length };
+  }
+
+  function site() {
+    log = []; last = { act: "site" };
+    add((impl === "modern" ? "Shop.Checkout" : "Checkout") + ".close × 200 pedidos", "app");
+    const r = runOrders(false);
+    add("fechados: " + r.closed + " · recusados: " + r.refused + " · NPE: " + r.npe);
+    add("faturado: " + brl(r.total));
+    if (impl === "lenient") {
+      add("💥 " + r.zero + " pedidos para o AM com frete R$ 0,00 (NoCarrier)", "bad");
+      add("💥 courier avulso a " + brl(MANUAL) + " cada: " + brl(r.zero * MANUAL) + " de prejuízo, sem nenhum alerta", "bad");
+      last.bad = "lenient";
+    } else {
+      add("os 8 pedidos do AM foram recusados com o motivo: \"ainda não entregamos em AM\"", "ok");
+    }
+    kp = { closed: r.closed, refused: r.refused, npe: r.npe, loss: r.zero * MANUAL, mail: kp.mail };
+  }
+  function express() {
+    log = []; last = { act: "express" };
+    add((impl === "modern" ? "Shop.Checkout" : "ExpressCheckout") + " × 150 recompras de cliente logado", "app");
+    const r = runOrders(true);
+    add("fechados: " + r.closed + " · recusados: " + r.refused + " · NPE: " + r.npe);
+    if (r.npe) {
+      add("💥 " + r.npe + " NullPointerException (" + Math.round(100 * r.npe / r.n) + "% das recompras)", "bad");
+      add("💥 primeiro: " + r.firstNpe + " — c.loyalty() é null para quem não participa", "bad");
+      last.bad = "npe";
+    } else if (impl === "lenient" && r.zero) {
+      add("💥 " + r.zero + " recompras para o AM com frete R$ 0,00: " + brl(r.zero * MANUAL) + " de courier pago pela loja", "bad");
+      last.bad = "lenient";
+    } else {
+      add("quem não participa recebe " + (impl === "modern" ? "NonMember: o switch devolve 0" : "Loyalty.NONE: 0 pontos, nenhuma linha"), "ok");
+    }
+    kp = { closed: r.closed, refused: r.refused, npe: r.npe, loss: r.zero * MANUAL, mail: kp.mail };
+  }
+  function email() {
+    log = []; last = { act: "email" };
+    const ids = Array.from({ length: CUSTOMERS }, (_, n) => "C-" + n);
+    const members = ids.filter(isMember).length;
+    if (impl === "before") {
+      add("LoyaltyEmailJob com findCustomerLight × 37", "app");
+      add("convites: 37 · saldos: 0");
+      add("💥 " + members + " convites para quem já participa: loyalty == null era \"não carregado\"", "bad");
+      kp.mail = members; last.bad = "mail";
+      return;
+    }
+    if (impl !== "modern") {
+      add("LoyaltyEmailJob(store::findCustomerLight)", "app");
+      add("💥 no primeiro cliente (C-0): fidelidade não carregada: use findCustomer", "bad");
+      add("o NOT_LOADED falhou alto antes de qualquer e-mail sair; o job é montado com findCustomer", "ok");
+    }
+    add("LoyaltyEmailJob(store::findCustomer) × 37", "app");
+    add("saldos: " + members + " · convites: " + (CUSTOMERS - members) + " (os de fora do programa)", "ok");
+    kp.mail = 0; last.ok = "mail";
+  }
+  function reset() { log = []; rows = null; last = null; kp = { closed: null, refused: null, npe: null, loss: null, mail: null }; render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const tb = $("orders"); tb.replaceChildren();
+    for (const id of SHOWN) {
+      const o = ORDERS.find(x => x.id === id);
+      const tr = document.createElement("tr");
+      const td = (t, cls) => { const d = document.createElement("td"); d.textContent = t; if (cls) d.className = cls; tr.append(d); };
+      td(o.id, "mono"); td(o.customer === null ? "visitante" : o.customer + (isMember(o.customer) ? "" : " (fora)"), "mono");
+      td(o.coupon || "—", "mono"); td(o.region, "mono");
+      const r = rows && rows[id];
+      if (!r) td(rows && last && last.act === "express" && o.customer === null ? "visitante não usa o app" : "—", "muted");
+      else if (r.ok) td(r.ok.receipt + (r.ok.freight === 0 ? " · frete R$ 0,00" : ""), r.ok.freight === 0 ? "warn" : "");
+      else if (r.npe) td("💥 NullPointerException", "bad");
+      else td("recusado: " + r.refused, "muted");
+      tb.append(tr);
+    }
+    $("run-label").textContent = !last ? "nenhuma execução ainda" : last.act === "site" ? "site, 200 pedidos" : last.act === "express" ? "app, 150 recompras" : "e-mail (a tabela é da última execução)";
+    const set = (id, v, bad) => { $(id).textContent = v === null || v === undefined ? "—" : v; $("k-" + id).className = "kpi" + (bad ? " bad" : v === 0 ? " ok" : ""); };
+    set("closed", kp.closed); set("refused", kp.refused);
+    set("npe", kp.npe, kp.npe > 0);
+    $("loss").textContent = kp.loss === null || kp.loss === undefined ? "—" : brl(kp.loss);
+    $("k-loss").className = "kpi" + (kp.loss > 0 ? " bad" : kp.loss === 0 ? " ok" : "");
+    set("mail", kp.mail, kp.mail > 0);
+
+    const lg = $("log"); lg.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; lg.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = l.t; lg.append(li); });
+
+    const ch = $("checks"); ch.replaceChildren();
+    let sum = 0;
+    CHECKS[impl].forEach(([n, k]) => { sum += k; const s = document.createElement("span"); s.textContent = n + " " + k; s.className = k > 0 ? "many" : "zero"; ch.append(s); });
+    $("checks-total").textContent = sum + " nos chamadores";
+
+    const v = $("verdict");
+    const say = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) say("", impl === "before" ? "Cada ausência é um null, e cada chamador precisa lembrar do if. Feche os pedidos e depois rode a recompra do app."
+      : impl === "lenient" ? "Igual ao Null Object, mas a região sem transportadora virou um objeto nulo. Feche os pedidos e olhe o P-4025."
+      : impl === "modern" ? "Desconto e fidelidade são tipos selados com o caso vazio explícito; cliente e frete são Optional no retorno."
+      : "Cupom, visitante, fidelidade e métrica têm objetos nulos. A região sem transportadora continua falhando alto.");
+    else if (last.bad === "npe") say("bad", "💥 A recompra copiou o checkout e esqueceu um dos ifs: um terço dos pedidos do app explode. O null passou pelo cadastro sem aviso e só estourou aqui.");
+    else if (last.bad === "mail") say("bad", "💥 O mesmo null quer dizer \"não carregado\" no find leve e \"não participa\" no resto. O job escolheu o errado e convidou quem já participa.");
+    else if (last.bad === "lenient") say("bad", "💥 O objeto nulo escondeu um erro: não existe transportadora que entregue de graça. Os pedidos saem, o frete não entra, e nada no checkout avisa.");
+    else if (last.ok === "mail") say("ok", impl === "modern" ? "Sem find leve: o Member só carrega o id, e o saldo vem do Store. 24 saldos, 13 convites." : "\"Não carregado\" agora é o NOT_LOADED, que falha alto. Com findCustomer, 24 saldos e 13 convites, todos certos.");
+    else if (last.act === "express") say("ok", "0 NullPointerException: quem não participa da fidelidade tem um objeto (ou um caso) que acumula zero. Não há if para esquecer.");
+    else say(impl === "before" ? "" : "ok", impl === "before" ? "Tudo certo no site, à custa de 12 checagens de null em 4 classes. Agora rode a recompra do app." : "Os mesmos 192 pedidos, o mesmo faturamento, e os 8 do AM recusados com o motivo.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { ({ site, express, email })[b.dataset.act](); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
