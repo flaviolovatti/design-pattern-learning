@@ -1,10 +1,12 @@
 package designpatterns;
 
 import designpatterns.architecture.acl.AclDemo;
+import designpatterns.architecture.aggregate.AggregateDemo;
 import designpatterns.architecture.datamapper.DataMapperDemo;
 import designpatterns.architecture.domainevents.DomainEventsDemo;
 import designpatterns.architecture.dto.DtoDemo;
 import designpatterns.architecture.identitymap.IdentityMapDemo;
+import designpatterns.architecture.optimisticlock.OptimisticLockDemo;
 import designpatterns.architecture.outbox.OutboxDemo;
 import designpatterns.architecture.pipes.PipesAndFiltersDemo;
 import designpatterns.architecture.ports.PortsAndAdaptersDemo;
@@ -123,7 +125,9 @@ public final class Launcher {
             new Example("44", "producer-consumer", "Producer-Consumer", "concurrency/44-producer-consumer.html", ProducerConsumerDemo::main),
             new Example("45", "completable-future", "Future e CompletableFuture", "concurrency/45-completable-future.html", FuturesDemo::main),
             new Example("46", "immutability", "Imutabilidade, confinamento e locks", "concurrency/46-immutability.html", ImmutabilityDemo::main),
-            new Example("47", "execute-around", "Execute Around e Fluent Interface", "idioms/47-execute-around.html", ExecuteAroundDemo::main)
+            new Example("47", "execute-around", "Execute Around e Fluent Interface", "idioms/47-execute-around.html", ExecuteAroundDemo::main),
+            new Example("48", "aggregate", "Aggregate", "architecture/48-aggregate.html", AggregateDemo::main),
+            new Example("49", "optimistic-lock", "Optimistic Offline Lock", "architecture/49-optimistic-offline-lock.html", OptimisticLockDemo::main)
     );
 
     private Launcher() {

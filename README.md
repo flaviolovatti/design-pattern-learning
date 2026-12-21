@@ -81,6 +81,8 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 45 | CompletableFuture | Concorrência   | Página de produto com quatro serviços em paralelo | `concurrency/futures` | [docs](docs/concurrency/45-completable-future.html) |
 | 46 | Imutabilidade e locks | Concorrência   | Estoque, tabela de preços e depósitos na Black Friday | `concurrency/immutability` | [docs](docs/concurrency/46-immutability.html) |
 | 47 | Execute Around   | Moderno        | Pool de conexões, transação e relatório fluente | `idioms/executearound` | [docs](docs/idioms/47-execute-around.html) |
+| 48 | Aggregate        | Arquitetura    | Pedido com invariantes protegidas pela raiz | `architecture/aggregate` | [docs](docs/architecture/48-aggregate.html) |
+| 49 | Optimistic Offline Lock | Arquitetura    | Dois editores no mesmo produto do back-office | `architecture/optimisticlock` | [docs](docs/architecture/49-optimistic-offline-lock.html) |
 
 ## Estrutura
 

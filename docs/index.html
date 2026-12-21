@@ -84,18 +84,18 @@ li[hidden] { display: none; }
   </section>
 
   <nav class="filters" aria-label="Filtrar por grupo">
-    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">47</span></button>
+    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">49</span></button>
     <button type="button" class="g-bh" data-g="bh" aria-pressed="false">Comportamentais <span class="n">11</span></button>
     <button type="button" class="g-st" data-g="st" aria-pressed="false">Estruturais <span class="n">7</span></button>
     <button type="button" class="g-cr" data-g="cr" aria-pressed="false">Criacionais <span class="n">5</span></button>
-    <button type="button" class="g-ar" data-g="ar" aria-pressed="false">Arquitetura <span class="n">12</span></button>
+    <button type="button" class="g-ar" data-g="ar" aria-pressed="false">Arquitetura <span class="n">14</span></button>
     <button type="button" class="g-pr" data-g="pr" aria-pressed="false">Princípios <span class="n">5</span></button>
     <button type="button" class="g-md" data-g="md" aria-pressed="false">Modernos <span class="n">4</span></button>
     <button type="button" class="g-cc" data-g="cc" aria-pressed="false">Concorrência <span class="n">3</span></button>
   </nav>
 
   <section aria-label="Exemplos em ordem crescente" style="display:flex;flex-direction:column;gap:10px">
-    <p class="count" id="count" aria-live="polite">47 exemplos</p>
+    <p class="count" id="count" aria-live="polite">49 exemplos</p>
     <ol id="list">
       <li data-g="bh"><a class="item g-bh" href="behavioral/01-strategy.html"><span class="num">01</span><span class="name">Strategy</span><span class="tag">Comportamental</span><span class="desc">Cálculo de frete: o switch duplicado que esquece um caso em runtime, uma classe por modalidade com elegibilidade própria, a política de escolha como Comparator e a estratégia como record de lambdas.</span><span class="pkg">src/main/java/designpatterns/behavioral/strategy</span></a></li>
       <li data-g="bh"><a class="item g-bh" href="behavioral/02-observer.html"><span class="num">02</span><span class="name">Observer</span><span class="tag">Comportamental</span><span class="desc">Pedido pago: chamadas diretas em que o analytics derruba o pagamento, observadores isolados, síncrono × assíncrono, o lapsed listener que vaza memória, eventos selados e Flow com backpressure.</span><span class="pkg">src/main/java/designpatterns/behavioral/observer</span></a></li>
@@ -144,6 +144,8 @@ li[hidden] { display: none; }
       <li data-g="cc"><a class="item g-cc" href="concurrency/45-completable-future.html"><span class="num">45</span><span class="name">Future e CompletableFuture</span><span class="tag">Concorrência</span><span class="desc">Página de produto com preço, estoque, avaliações e frete: 550 ms em sequência, <code>Future.get()</code> sem prazo que nunca responde, avaliações fora que viram erro 500 com chamadas órfãs e 20 falhas engolidas, <code>CompletableFuture</code> com timeout e degradação em que <code>cancel(true)</code> não interrompe, e um escopo com virtual threads que não deixa órfãs.</span><span class="pkg">src/main/java/designpatterns/concurrency/futures</span></a></li>
       <li data-g="cc"><a class="item g-cc" href="concurrency/46-immutability.html"><span class="num">46</span><span class="name">Imutabilidade, confinamento e locks</span><span class="tag">Concorrência</span><span class="desc">Estoque, tabela de preços e depósitos na Black Friday: o <code>estoque--</code> que perde atualização, o <code>volatile</code> que vende a última unidade duas vezes e o carrinho que paga R$ 319,79, um preço que a tabela nunca teve, <code>synchronized</code>, <code>ReadWriteLock</code> e o deadlock resolvido pela ordem fixa, e valores imutáveis publicados com <code>AtomicReference</code> e confinamento em virtual threads.</span><span class="pkg">src/main/java/designpatterns/concurrency/immutability</span></a></li>
       <li data-g="md"><a class="item g-md" href="idioms/47-execute-around.html"><span class="num">47</span><span class="name">Execute Around e Fluent Interface</span><span class="tag">Moderno</span><span class="desc">Pool de 10 conexões: cancelamentos recusados que vazam conexões e travam o checkout, o <code>return</code> no meio da transação que perde estoque num COMMIT implícito, o <code>close()</code> que esconde a causa do erro e o relatório montado com setters, <code>inTransaction</code> e <code>withExportFile</code> com ROLLBACK e suprimidas, e try-with-resources com um relatório fluente e imutável.</span><span class="pkg">src/main/java/designpatterns/idioms/executearound</span></a></li>
+      <li data-g="ar"><a class="item g-ar" href="architecture/48-aggregate.html"><span class="num">48</span><span class="name">Aggregate</span><span class="tag">Arquitetura</span><span class="desc">Pedido montado por carrinho, cupom, estoque e back-office: o modelo anêmico que aceita 4 de 7 comandos inválidos e cobra R$ 379,70 em vez de R$ 399,80, a raiz que guarda as invariantes, referencia outros agregados por id e recusa item depois do pagamento, 200 checkouts que travam 2 linhas em vez de 140, e um record imutável com <code>Accepted | Rejected</code> reconstruído pelos eventos.</span><span class="pkg">src/main/java/designpatterns/architecture/aggregate</span></a></li>
+      <li data-g="ar"><a class="item g-ar" href="architecture/49-optimistic-offline-lock.html"><span class="num">49</span><span class="name">Optimistic Offline Lock</span><span class="tag">Arquitetura</span><span class="desc">Dois editores no mesmo produto do back-office: o salvar que apaga o preço da colega sem erro e o check-then-update que perde na corrida, a versão no WHERE que vira conflito, merge de três vias, last-writer-wins auditado e o lock pessimista abandonado por 30 minutos, e <code>Saved | Conflict</code> com ETag, If-Match e 412.</span><span class="pkg">src/main/java/designpatterns/architecture/optimisticlock</span></a></li>
     </ol>
   </section>
 
