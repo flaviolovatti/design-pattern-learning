@@ -165,7 +165,7 @@ code, pre { font-variant-ligatures: none; }
 .lanes { display: flex; flex-direction: column; gap: 5px; position: relative; }
 .lane { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 4.6em; gap: 8px; align-items: center; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
 .track { position: relative; height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; }
-.seg { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+.track .seg { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
 .seg.check { background: var(--muted); opacity: 0.55; }
 .seg.wait { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, transparent 4px 8px); opacity: 0.8; }
 .seg.build { background: var(--accent); }
