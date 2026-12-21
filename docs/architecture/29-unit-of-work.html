@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: estado das tabelas, log de SQL, o que a unidade sabe e os indicadores. */
@@ -637,10 +513,11 @@ Moderno: a regra recusa antes do BEGIN
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Unidades de trabalho no dia a dia</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em Java, a unidade de trabalho é o par <code>@Transactional</code> e <code>EntityManager</code>. Os incidentes conhecidos não vêm do conceito, e sim das bordas: exceções que não fazem rollback, chamadas internas que ignoram a transação, e e-mails ou mensagens que saem antes do commit.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -653,18 +530,121 @@ Moderno: a regra recusa antes do BEGIN
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring · @Transactional</span><h3>Uma operação de negócio, um commit</h3>
+      <p><b>Problema:</b> fechar o pedido muda quatro tabelas, e uma falha no meio deixa pontos creditados sem pedido.</p>
+      <p><b>Escolha:</b> o serviço de aplicação abre a transação; os repositórios só registram; o commit acontece na saída do método.</p>
+      <p><b>Por quê:</b> é o <code>CheckoutService</code> do exemplo: os objetos mudam em memória e o banco recebe tudo de uma vez.</p>
+      <p><b>Trade-off:</b> por padrão, só exceções não checadas fazem rollback; uma exceção checada confirma a transação pela metade.</p></div>
+    <div class="case"><span class="who">Hibernate · flush e ordem das escritas</span><h3>A unidade decide a ordem</h3>
+      <p><b>Problema:</b> inserir o item antes do pedido viola a chave estrangeira; atualizações em ordem diferente em duas transações geram deadlock.</p>
+      <p><b>Escolha:</b> o flush ordena inserts, updates e deletes; com <code>order_inserts</code> e <code>order_updates</code>, também agrupa por tabela e por id.</p>
+      <p><b>Por quê:</b> ordem estável facilita lotes JDBC e reduz deadlocks.</p>
+      <p><b>Trade-off:</b> o SQL que roda não está na ordem em que o código chamou, o que confunde quem lê o log.</p></div>
+    <div class="case"><span class="who">Debezium · Transactional Outbox</span><h3>A mensagem entra na mesma transação</h3>
+      <p><b>Problema:</b> publicar "pedido fechado" no Kafka depois do commit pode falhar e perder o evento; antes, pode publicar um pedido que não existe.</p>
+      <p><b>Escolha:</b> gravar o evento numa tabela de saída na mesma unidade; o Debezium lê o log do banco e publica.</p>
+      <p><b>Por quê:</b> a mensagem vira mais uma escrita da unidade, com o mesmo tudo ou nada.</p>
+      <p><b>Trade-off:</b> entrega pelo menos uma vez, com consumidores idempotentes, e mais uma peça para operar.</p></div>
+    <div class="case"><span class="who">Entity Framework · DbContext.SaveChanges</span><h3>A mesma ideia em outro ecossistema</h3>
+      <p><b>Problema:</b> rastrear mudanças em vários objetos e gravá-las juntas.</p>
+      <p><b>Escolha:</b> o <code>ChangeTracker</code> acumula as mudanças e o <code>SaveChanges</code> escreve tudo numa transação.</p>
+      <p><b>Por quê:</b> unidade explícita: nada vai ao banco até a chamada.</p>
+      <p><b>Trade-off:</b> um contexto longo demais acumula objetos e fica lento, o mesmo problema da unidade grande demais.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem se a unidade faz rollback, em que ordem escreve e quando os efeitos externos rodam. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring</td><td class="param"><code>@Transactional(rollbackFor = Exception.class)</code></td><td>quais exceções desfazem a transação</td><td>só <code>RuntimeException</code> e <code>Error</code></td><td>uma exceção checada confirma o que foi feito até ali</td></tr>
+      <tr><td>Spring</td><td class="param">proxy de <code>@Transactional</code></td><td>a transação é aplicada por um proxy em volta do bean</td><td>—</td><td>chamar um método transacional do mesmo bean (<code>this.close()</code>): sem transação</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@TransactionalEventListener(phase = AFTER_COMMIT)</code></td><td>o efeito roda só se o commit deu certo</td><td><code>AFTER_COMMIT</code></td><td>evento publicado fora de transação é descartado, a menos que <code>fallbackExecution = true</code></td></tr>
+      <tr><td>Spring</td><td class="param"><code>propagation = REQUIRES_NEW</code></td><td>abre outra transação, suspendendo a atual</td><td><code>REQUIRED</code></td><td>usar para "gravar o log mesmo se falhar" e esgotar o pool, com duas conexões por requisição</td></tr>
+      <tr><td>Spring</td><td class="param"><code>timeout</code> · <code>spring.transaction.default-timeout</code></td><td>tempo máximo da transação</td><td>sem limite</td><td>uma chamada HTTP dentro da transação segura locks por minutos</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.order_inserts</code> · <code>hibernate.order_updates</code></td><td>ordena escritas por entidade e por id</td><td><code>false</code></td><td>lotes JDBC que não agrupam e deadlocks entre transações concorrentes</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.jdbc.batch_size</code></td><td>agrupa escritas em lotes no flush</td><td>sem lote</td><td>esperar lote de inserts com ids <code>IDENTITY</code></td></tr>
+      <tr><td>HikariCP</td><td class="param"><code>autoCommit</code></td><td>estado inicial das conexões do pool</td><td><code>true</code></td><td>JDBC direto fora do Spring: cada comando confirma sozinho</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="tx-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="tx-h">O fechamento do pedido no Spring, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">CheckoutService.java · a unidade na borda do caso de uso</span>
+<pre><span class="hl"><span class="k">@Transactional</span>(rollbackFor = Exception.<span class="k">class</span>, timeout = 5)</span>
+<span class="k">public</span> OrderId close(CartId cartId) {
+  Cart cart = carts.get(cartId);
+  Order order = Order.from(cart);
+  cart.items().forEach(i -&gt; stock.get(i.sku()).take(i.qty()));
+  loyalty.get(cart.customer()).credit(order.points());
+  orders.add(order);
+  carts.remove(cart);
+<span class="hl">  events.publishEvent(<span class="k">new</span> OrderClosed(order.id()));  <span class="c">// ainda não sai</span></span>
+  <span class="k">return</span> order.id();
+}   <span class="c">// flush ordenado + COMMIT aqui</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ConfirmationMail.java · efeito depois do commit</span>
+<pre><span class="hl"><span class="k">@TransactionalEventListener</span>(phase = TransactionPhase.AFTER_COMMIT)</span>
+<span class="k">void</span> on(OrderClosed e) {
+  mailer.sendConfirmation(e.orderId());
+}</pre>
+      <p class="hint">Se o crédito de pontos falhar, nada foi gravado e o e-mail não sai, como o cenário 2 do exemplo. O e-mail ainda pode se perder se o processo cair depois do commit; quando isso não é aceitável, use a tabela de saída (Outbox, 42).</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Nada externo dentro da transação</h3><p>Chamadas HTTP, e-mails e filas não voltam com rollback e seguram locks enquanto esperam. Mova para depois do commit ou para uma tabela de saída.</p></div>
+    <div class="note"><h3>Meça a duração das transações</h3><p>Transações longas aparecem como conexões esgotadas e locks em espera. Alerte sobre transações acima de alguns segundos e sobre o tempo de espera por conexão no pool.</p></div>
+    <div class="note"><h3>Rollback testado</h3><p>Um teste que força falha no último passo e confere que nenhuma tabela mudou. É o que pega a exceção checada que confirmava a transação.</p></div>
+    <div class="note"><h3>Lotes têm unidade própria</h3><p>Importações grandes fazem commit por bloco, com o progresso registrado, e retomam do último bloco confirmado. Uma unidade de 100 mil linhas é um rollback de 100 mil linhas.</p></div>
+    <div class="note"><h3>Deadlock é retentável</h3><p>Com escritas concorrentes nas mesmas linhas, deadlocks acontecem. Retente a unidade inteira (não o comando) algumas vezes, e ordene as escritas para reduzir a frequência.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que é Unit of Work e que problema resolve?</summary><p>É o objeto que acompanha o que uma operação de negócio criou, alterou e removeu, e escreve tudo no fim, numa transação. Resolve três coisas: a operação pela metade quando um passo falha, as escritas repetidas no mesmo registro e a ordem das escritas, que passa a respeitar as chaves estrangeiras.</p></details>
     <details><summary>Unit of Work é a mesma coisa que uma transação de banco?</summary><p>Não. A transação garante atomicidade no banco; a unidade decide o que entra nela. A unidade acumula mudanças em memória enquanto a regra roda e só abre a transação no commit, o que deixa a transação curta e as escritas sem repetição.</p></details>
+    <details><summary>Quem faz o commit: o repositório ou o serviço?</summary><p>O serviço de aplicação, que conhece a operação inteira. Repositórios carregam e registram objetos na unidade; se cada <code>save()</code> fizesse commit, voltaríamos ao "antes", com uma operação de negócio espalhada em vários commits.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Registro explícito ou dirty checking por snapshot?</summary><p>No registro explícito, quem muda o objeto chama <code>registerDirty</code>: é barato, mas esquecer uma chamada perde a mudança. No snapshot, a unidade guarda as colunas lidas e compara no commit: não esquece nada que carregou, mas custa memória e uma comparação por objeto. ORMs usam o snapshot; objetos criados fora da unidade continuam invisíveis nos dois casos.</p></details>
     <details><summary>Por que a ordem das escritas importa?</summary><p>Por causa das chaves estrangeiras: o pedido tem que existir antes do item, e o item tem que sumir antes do pedido. A unidade ordena os INSERTs do pai para o filho e os DELETEs do filho para o pai, não importa a ordem em que o código registrou.</p></details>
     <details><summary>Como mandar um e-mail numa operação transacional?</summary><p>Nunca antes do commit: o ROLLBACK não desfaz o envio. Ou dispare depois do commit (<code>afterCommit</code>, <code>AFTER_COMMIT</code>), aceitando que uma queda entre o commit e o envio perde o e-mail, ou grave o evento numa tabela de saída na mesma transação (Outbox) e publique dela, com reenvio.</p></details>
-    <details><summary>Quem faz o commit: o repositório ou o serviço?</summary><p>O serviço de aplicação, que conhece a operação inteira. Repositórios carregam e registram objetos na unidade; se cada <code>save()</code> fizesse commit, voltaríamos ao "antes", com uma operação de negócio espalhada em vários commits.</p></details>
+    <details><summary>Por que um método <code>@Transactional</code> chamado de dentro do mesmo bean não abre transação?</summary>
+      <p>Porque a transação é aplicada por um proxy em volta do bean. Uma chamada <code>this.metodo()</code> não passa pelo proxy, e a anotação é ignorada.</p>
+      <p>As saídas são mover o método para outro bean, injetar o próprio proxy, ou usar <code>TransactionTemplate</code> quando a fronteira precisa ficar no meio de um método.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>O cliente recebeu o e-mail de confirmação de um pedido que não existe no banco. Como?</summary>
+      <p>O e-mail foi enviado dentro da transação, antes do commit, e a transação fez rollback depois. O e-mail não volta.</p>
+      <p class="fu"><b>Follow-up:</b> "Mover para depois do commit resolve?" Resolve o pedido inexistente, mas uma queda depois do commit perde o e-mail. Para não perder, a tabela de saída na mesma transação.</p>
+      <p class="pit"><b>Erro comum:</b> enviar o e-mail de forma assíncrona e achar que isso o tira da transação.</p></details>
+    <details><summary>Uma falha no cálculo de frete deixou estoque baixado sem pedido, mesmo com <code>@Transactional</code>. Por quê?</summary>
+      <p>Provavelmente uma exceção checada (que, por padrão, não faz rollback), uma exceção capturada e engolida dentro do método, ou a baixa de estoque feita em <code>REQUIRES_NEW</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "Como garantir no projeto?" <code>rollbackFor = Exception.class</code> como padrão do time, um teste de rollback por caso de uso e revisão de cada <code>REQUIRES_NEW</code>.</p>
+      <p class="pit"><b>Erro comum:</b> procurar o defeito no banco.</p></details>
+    <details><summary>Sob carga, o fechamento de pedidos passou a falhar com deadlock. O que você faria?</summary>
+      <p>Confira a ordem das escritas: dois pedidos com os mesmos SKUs em ordem diferente travam um ao outro. Ordene as escritas (por SKU, por id), mantenha a transação curta e retente a unidade inteira.</p>
+      <p class="fu"><b>Follow-up:</b> "E se o produto mais vendido concentrar tudo?" Considere decrementar o estoque com um <code>UPDATE ... WHERE qty &gt;= ?</code> atômico, sem carregar a linha.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o tempo de espera por lock.</p></details>
   </div>
 </section>
 
@@ -679,6 +659,7 @@ Moderno: a regra recusa antes do BEGIN
     <li><b>Cenário 4</b>: o e-mail que sai antes do commit, e o moderno com <code>Change</code> selado, <code>afterCommit</code> e <code>Committed | RolledBack</code>.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/unitofwork</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/unitofwork/UnitOfWorkDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=29</code>.</p>
 </section>
 </main>
 

@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: o carrinho, o log do checkout e a tabela do contrato. */
@@ -599,10 +475,11 @@ O JDK também negocia o contrato
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">LSP no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>O LSP vira prática quando o contrato é verificado: testes de contrato rodados contra cada implementação, bibliotecas que checam <code>equals</code> e <code>hashCode</code> com herança, avisos do compilador sobre métodos que não deveriam ser chamados, e contratos entre versões de serviços. Em todos, a pergunta é a do exemplo: o substituto cumpre o que a base promete?</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -614,18 +491,123 @@ O JDK também negocia o contrato
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">JUnit 5 · testes de contrato por interface</span><h3>O mesmo teste para cada subtipo</h3>
+      <p><b>Problema:</b> cada implementação de <code>Sellable</code> tem os seus testes, e nenhum verifica o que o carrinho espera de todas.</p>
+      <p><b>Escolha:</b> uma interface de teste com métodos <code>default</code> descreve o contrato; cada classe de teste de implementação a implementa.</p>
+      <p><b>Por quê:</b> é o <code>CapabilityContract</code> do exemplo, executado para todo subtipo novo automaticamente.</p>
+      <p><b>Trade-off:</b> o contrato precisa ser escrito com cuidado; um contrato fraco aprova implementações erradas.</p></div>
+    <div class="case"><span class="who">EqualsVerifier</span><h3>O contrato de <code>equals</code> com herança</h3>
+      <p><b>Problema:</b> <code>equals</code> não simétrico entre classe e subclasse (o caso do <code>Timestamp</code>) quebra coleções em silêncio.</p>
+      <p><b>Escolha:</b> uma linha de teste verifica reflexividade, simetria, transitividade, consistência com <code>hashCode</code> e o comportamento com subclasses.</p>
+      <p><b>Por quê:</b> o LSP mais violado do Java, verificado mecanicamente.</p>
+      <p><b>Trade-off:</b> a ferramenta é estrita; suprimir avisos para passar o teste esconde o problema que ela achou.</p></div>
+    <div class="case"><span class="who">Guava · Error Prone · @DoNotCall</span><h3>A operação que a interface promete e o tipo não cumpre</h3>
+      <p><b>Problema:</b> listas imutáveis lançam no <code>add</code>, como <code>List.of</code>.</p>
+      <p><b>Escolha:</b> a Guava marca esses métodos como obsoletos e com <code>@DoNotCall</code>; o Error Prone transforma a chamada num erro de compilação quando o tipo estático é o imutável.</p>
+      <p><b>Por quê:</b> move a violação do tempo de execução para o build, onde dá.</p>
+      <p><b>Trade-off:</b> só funciona com o tipo estático específico; recebida como <code>List</code>, a chamada compila e lança.</p></div>
+    <div class="case"><span class="who">Pact · contratos dirigidos pelo consumidor</span><h3>LSP entre versões de um serviço</h3>
+      <p><b>Problema:</b> a versão nova do serviço de catálogo devolve <code>null</code> num campo que o checkout nunca esperou nulo.</p>
+      <p><b>Escolha:</b> cada consumidor publica o que espera; a versão nova do provedor precisa cumprir todos os contratos antes do deploy.</p>
+      <p><b>Por quê:</b> a versão nova é um subtipo da antiga: não pode exigir mais nem entregar menos.</p>
+      <p><b>Trade-off:</b> exige um broker de contratos e disciplina dos consumidores para manter os contratos atualizados.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo transformam o contrato da base em checagem automática. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JUnit 5</td><td class="param">interface de teste com métodos <code>default</code> e um método abstrato que cria o objeto</td><td>o contrato roda para cada implementação</td><td>—</td><td>uma implementação nova sem classe de teste que implemente o contrato</td></tr>
+      <tr><td>EqualsVerifier</td><td class="param"><code>EqualsVerifier.forClass(X.class).verify()</code></td><td>verifica o contrato de <code>equals</code>/<code>hashCode</code></td><td>estrito</td><td><code>suppress(Warning.STRICT_INHERITANCE)</code> sem tornar a classe <code>final</code></td></tr>
+      <tr><td>EqualsVerifier</td><td class="param"><code>usingGetClass()</code></td><td>aceita <code>equals</code> que compara <code>getClass()</code></td><td>espera <code>instanceof</code></td><td>trocar para <code>getClass()</code> e quebrar a substituição por proxies do Hibernate</td></tr>
+      <tr><td>Error Prone</td><td class="param"><code>DoNotCall</code></td><td>chamada a método anotado vira erro</td><td>erro</td><td>receber como <code>List</code> e perder a checagem</td></tr>
+      <tr><td>JDK</td><td class="param"><code>List.of</code> × <code>Collections.unmodifiableList</code> × <code>List.copyOf</code></td><td>imutável, visão somente leitura, cópia imutável</td><td>—</td><td><code>List.of(...).contains(null)</code> lança <code>NullPointerException</code>, ao contrário do <code>ArrayList</code></td></tr>
+      <tr><td>Pact</td><td class="param"><code>can-i-deploy</code></td><td>bloqueia o deploy se a versão nova quebra algum consumidor</td><td>—</td><td>publicar contratos e não consultar antes do deploy</td></tr>
+      <tr><td>Java</td><td class="param"><code>sealed</code> e <code>final</code></td><td>limita quem pode ser subtipo</td><td>classes abertas</td><td>deixar aberta uma classe com <code>equals</code> que não suporta subclasses</td></tr>
+      <tr><td>ArchUnit</td><td class="param">regra contra <code>instanceof</code> de classes concretas em pacotes de domínio</td><td>sinaliza clientes que perguntam o tipo</td><td>—</td><td>aplicar a regra a todo o código e brigar com casos legítimos (<code>equals</code>)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="contract-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="contract-h">O contrato da capacidade como teste, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ShippableContract.java · escrito uma vez</span>
+<pre><span class="k">interface</span> ShippableContract {
+  Shippable create();
+
+<span class="hl">  <span class="k">@Test default void</span> pesoNuncaNegativo() {</span>
+    assertThat(create().weightGrams()).isGreaterThanOrEqualTo(0);
+  }
+<span class="hl">  <span class="k">@Test default void</span> reservarNaoLanca() {</span>
+    assertDoesNotThrow(() -&gt; create().reserve(<span class="k">new</span> Stock()));
+  }
+}
+
+<span class="k">class</span> PhysicalProductTest <span class="k">implements</span> ShippableContract {
+  <span class="k">public</span> Shippable create() { <span class="k">return</span> Sample.console(); }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">MoneyTest.java · equals verificado</span>
+<pre><span class="k">@Test void</span> equalsRespeitaOContrato() {
+<span class="hl">  EqualsVerifier.forClass(Money.<span class="k">class</span>).verify();</span>
+}</pre>
+      <p class="hint">Um tipo novo de produto que promete ser enviável ganha os testes de contrato só por implementar a interface de teste. Se ele lançar ou devolver peso negativo, o build falha antes do carrinho.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Contrato no pull request do subtipo novo</h3><p>Em revisão, todo subtipo novo vem acompanhado da classe de teste que implementa o contrato da base. Sem ela, o pull request não entra.</p></div>
+    <div class="note"><h3>Procure os <code>instanceof</code></h3><p>Cada <code>instanceof</code> de classe concreta perto de chamada polimórfica é um registro de violação. Liste-os e trate como dívida.</p></div>
+    <div class="note"><h3>Exceções inesperadas por tipo</h3><p>Monitore <code>UnsupportedOperationException</code> e <code>ClassCastException</code> em produção: são, quase sempre, um subtipo que não cumpria o contrato.</p></div>
+    <div class="note"><h3>Contratos entre serviços</h3><p>Uma versão nova de serviço não pode exigir mais nem entregar menos que a anterior. Verifique contra os consumidores antes de cada deploy.</p></div>
+    <div class="note"><h3>Prefira composição para reaproveitar</h3><p>Herança para "usar o código de" é a origem da maioria das violações. Em revisão, pergunte se o subtipo cumpre todos os métodos da base.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que diz o LSP em uma frase?</summary><p>Todo código que funciona com o tipo base precisa continuar funcionando com qualquer subtipo, sem saber qual é. O subtipo é substituível quando cumpre o contrato da base, não quando "é um" no mundo real.</p></details>
     <details><summary>Quais regras o subtipo precisa respeitar?</summary><p>Pré-condições iguais ou mais fracas, pós-condições iguais ou mais fortes, invariantes da base preservadas, nenhuma exceção nova fora do contrato, e a regra do histórico: não permitir mudanças de estado que a base não permite.</p></details>
     <details><summary>Por que o quadrado e o retângulo são o exemplo clássico?</summary><p>Um quadrado "é um" retângulo na geometria, mas um <code>Square extends Rectangle</code> mutável quebra quem faz <code>setWidth(5); setHeight(4)</code> e espera área 20. A relação do mundo não garante a relação de comportamento; com objetos imutáveis o problema some.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como reconhecer uma violação no código?</summary><p><code>instanceof</code> de classe concreta antes de chamar um método polimórfico, sobrescritas que lançam <code>UnsupportedOperationException</code> ou não fazem nada, e testes da base que só passam para alguns subtipos.</p></details>
     <details><summary><code>List.add</code> lançando em <code>List.of</code> viola o LSP?</summary><p>Formalmente não, porque a interface declara <code>add</code> como operação opcional: a exceção está no contrato. Na prática é um contrato fraco, que obriga quem recebe uma <code>List</code> a saber de onde ela veio. Kotlin resolveu separando <code>List</code> e <code>MutableList</code>.</p></details>
     <details><summary>Como testar se uma hierarquia respeita o LSP?</summary><p>Com um teste de contrato escrito contra a base e rodado para cada subtipo, como o <code>ProductContract</code> deste exemplo. Em JUnit 5, uma interface de teste com métodos <code>default</code> que cada classe de teste implementa.</p></details>
+    <details><summary>Como o LSP se aplica a versões de um serviço, e não só a classes?</summary>
+      <p>Para quem consome, a versão nova substitui a antiga. Ela pode aceitar mais (campos opcionais novos na entrada) e devolver mais (campos novos na saída), mas não pode exigir campos novos, remover campos nem lançar erros que a antiga não lançava.</p>
+      <p>Contratos dirigidos pelo consumidor e verificação de compatibilidade de esquemas são o teste de contrato dessa substituição.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de lançar o vale-presente, o fechamento do carrinho passou a lançar exceção para alguns clientes. O que você procuraria?</summary>
+      <p>Um subtipo que não cumpre o que a base promete: o vale-presente herdou de <code>Product</code> e lança em <code>weight()</code> ou <code>reserve()</code>, que o carrinho chama para todos os itens.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a correção certa?" Tirar a promessa da base: o vale-presente não é <code>Shippable</code>, e o carrinho pergunta pela capacidade.</p>
+      <p class="pit"><b>Erro comum:</b> um <code>if (item instanceof GiftCard)</code> no carrinho.</p></details>
+    <details><summary>Um <code>HashSet</code> passou a ter dois itens "iguais" depois de uma subclasse sobrescrever <code>equals</code>. Por quê?</summary>
+      <p><code>equals</code> deixou de ser simétrico (a base acha igual, a subclasse não) ou <code>hashCode</code> não acompanhou. O conjunto confia no contrato e quebra em silêncio.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar?" Classe <code>final</code> ou selada, ou composição em vez de herança, e EqualsVerifier no teste.</p>
+      <p class="pit"><b>Erro comum:</b> trocar o <code>HashSet</code> por uma lista.</p></details>
+    <details><summary>Uma biblioteca devolve <code>List</code> e o seu código chama <code>add</code>, que às vezes lança. Viola o LSP?</summary>
+      <p>Formalmente não: a interface declara a operação como opcional. Na prática, o tipo não avisa, e a checagem foi para o tempo de execução.</p>
+      <p class="fu"><b>Follow-up:</b> "O que fazer no seu código?" Copiar para uma lista mutável antes de alterar, e nas suas APIs, devolver tipos que dizem o que permitem (ou documentar a imutabilidade).</p>
+      <p class="pit"><b>Erro comum:</b> capturar <code>UnsupportedOperationException</code> e ignorar.</p></details>
   </div>
 </section>
 
@@ -640,6 +622,7 @@ O JDK também negocia o contrato
     <li><b>Cenário 4</b>: sealed + records com <code>switch</code> exaustivo, <code>Paid | SoldOut</code> e o <code>List.of(...).add</code> do JDK.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/principles/lsp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/principles/lsp/LspDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=35</code>.</p>
 </section>
 </main>
 

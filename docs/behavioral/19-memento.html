@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: o editor da cotação, a lista de versões salvas e a cotação da filial. */
@@ -576,10 +452,11 @@ v1.lines().get(0) == v2.lines().get(0)   <span class="c">// false: notebooks mud
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Fotos de estado em toda parte</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Fora da memória, o memento vira um de três mecanismos: savepoint no banco (voltar dentro de uma transação), histórico de revisões (voltar uma entidade a uma versão anterior) e snapshot de agregado (não reler todos os eventos). Nos três, a parte difícil é a mesma do exemplo: o que a foto inclui, quanto ela custa e se ainda dá para lê-la daqui a um ano.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -593,18 +470,122 @@ v1.lines().get(0) == v2.lines().get(0)   <span class="c">// false: notebooks mud
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Hibernate Envers · revisões auditadas</span><h3>As versões da cotação, gravadas pelo ORM</h3>
+      <p><b>Problema:</b> o cliente pede a proposta original e o comercial precisa provar o que foi enviado em cada versão.</p>
+      <p><b>Escolha:</b> <code>@Audited</code> na entidade; cada commit grava uma revisão completa numa tabela de auditoria, consultável por número de revisão ou por data.</p>
+      <p><b>Por quê:</b> o zelador vira o banco, e a foto é tirada sem código de cópia em cada serviço.</p>
+      <p><b>Trade-off:</b> a revisão é por transação, não por "versão enviada ao cliente"; as versões de negócio continuam precisando de um marcador próprio.</p></div>
+    <div class="case"><span class="who">PostgreSQL · SAVEPOINT</span><h3>Tentar e voltar sem perder a transação</h3>
+      <p><b>Problema:</b> importar 1.000 itens numa transação e pular os que violam uma restrição, sem desfazer os outros.</p>
+      <p><b>Escolha:</b> um savepoint antes de cada item; em erro, <code>ROLLBACK TO SAVEPOINT</code>. No Spring, <code>Propagation.NESTED</code> faz isso.</p>
+      <p><b>Por quê:</b> o savepoint é o memento opaco: você o guarda e devolve, só o banco sabe o que ele contém.</p>
+      <p><b>Trade-off:</b> o savepoint volta o banco, não os objetos já carregados em memória pelo ORM; eles continuam com os valores alterados.</p></div>
+    <div class="case"><span class="who">Axon · EventStoreDB · snapshots</span><h3>Memento para não reler 50 mil eventos</h3>
+      <p><b>Problema:</b> carregar um agregado com histórico longo fica lento.</p>
+      <p><b>Escolha:</b> a cada N eventos, grava-se um snapshot do estado; a carga lê o snapshot e só os eventos depois dele.</p>
+      <p><b>Por quê:</b> o mesmo par do caderno: memento (snapshot) mais comandos (eventos) entre as fotos.</p>
+      <p><b>Trade-off:</b> mudou a classe do agregado, o snapshot antigo pode ficar ilegível; a saída usual é descartá-lo e reconstruir a partir dos eventos.</p></div>
+    <div class="case"><span class="who">Redux · Immer · editores</span><h3>Undo com estado imutável</h3>
+      <p><b>Problema:</b> desfazer e refazer num editor com estado grande.</p>
+      <p><b>Escolha:</b> cada versão é um valor imutável; partes não alteradas são compartilhadas entre versões, e o histórico guarda referências.</p>
+      <p><b>Por quê:</b> é o pacote <code>modern</code>: sem cópia profunda, porque nada é alterado no lugar.</p>
+      <p><b>Trade-off:</b> o histórico ainda cresce; bibliotecas como <code>redux-undo</code> limitam o número de passos guardados.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo controlam quando a foto é tirada, o que entra nela e se ela continua legível. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Hibernate Envers</td><td class="param"><code>@Audited</code> · <code>@NotAudited</code></td><td>quais entidades e campos entram na revisão</td><td>—</td><td>auditar a entidade e esquecer a coleção de itens, e restaurar uma cotação sem linhas</td></tr>
+      <tr><td>Hibernate Envers</td><td class="param"><code>org.hibernate.envers.store_data_at_delete</code></td><td>grava os campos na revisão de exclusão</td><td><code>false</code></td><td>não conseguir ver o que havia na cotação excluída</td></tr>
+      <tr><td>Hibernate Envers</td><td class="param"><code>org.hibernate.envers.audit_table_suffix</code></td><td>nome das tabelas de histórico</td><td><code>_AUD</code></td><td>criar as tabelas à mão e divergir do nome esperado</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Transactional(propagation = NESTED)</code></td><td>savepoint antes do método, rollback só até ele</td><td>—</td><td>esperar que as entidades em memória também voltem; só o banco volta</td></tr>
+      <tr><td>Axon</td><td class="param"><code>EventCountSnapshotTriggerDefinition(snapshotter, n)</code></td><td>a cada quantos eventos grava um snapshot</td><td>sem snapshot</td><td>limite baixo demais: grava mais snapshots que eventos</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES</code></td><td>falha ao ler JSON com campos desconhecidos</td><td><code>true</code> no Jackson; o Spring Boot desliga</td><td>um memento persistido na versão nova não abre na versão anterior durante o rollback do deploy</td></tr>
+      <tr><td>Java</td><td class="param"><code>serialVersionUID</code></td><td>identidade da versão serializada</td><td>calculado pela classe</td><td>persistir mementos com <code>Serializable</code>: qualquer campo novo quebra a leitura dos antigos</td></tr>
+      <tr><td>redux-undo</td><td class="param"><code>limit</code></td><td>número máximo de estados no histórico</td><td>sem limite</td><td>autosave sem limite: a aba do navegador cresce até travar</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="envers-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="envers-h">Versões da cotação com Envers e savepoint, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">QuoteVersions.java · voltar à v1 enviada</span>
+<pre><span class="hl"><span class="k">@Entity</span> <span class="k">@Audited</span></span>
+<span class="k">class</span> Quote { <span class="c">/* linhas também auditadas */</span> }
+
+Quote restoreVersion(<span class="k">long</span> id, <span class="k">int</span> sentVersion) {
+  AuditReader audit = AuditReaderFactory.get(em);
+  Number rev = sentRevisions.revisionOf(id, sentVersion);  <span class="c">// marcador de negócio</span>
+<span class="hl">  Quote old = audit.find(Quote.<span class="k">class</span>, id, rev);</span>
+  Quote current = em.find(Quote.<span class="k">class</span>, id);
+  current.restoreFrom(old);   <span class="c">// a própria cotação copia o estado</span>
+  <span class="k">return</span> current;            <span class="c">// vira uma revisão nova, não apaga as outras</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ItemImporter.java · um savepoint por item</span>
+<pre><span class="hl"><span class="k">@Transactional</span>(propagation = Propagation.NESTED)</span>
+<span class="k">public void</span> importOne(Row row) {
+  repo.save(Item.from(row));
+  repo.flush();   <span class="c">// força a violação aqui, dentro do savepoint</span>
+}</pre>
+      <p class="hint">Restaurar grava uma revisão nova em vez de apagar o histórico: a v2 continua provável. O <code>NESTED</code> precisa ser chamado por outro bean (por proxy) e de um gerenciador de transação com suporte a savepoint.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Versão de esquema em cada foto</h3><p>Um memento persistido é um formato de arquivo. Grave a versão do esquema junto e mantenha migrações de leitura para as versões antigas.</p></div>
+    <div class="note"><h3>Limite e retenção</h3><p>Defina quantas versões ficam e por quanto tempo: autosave a cada minuto em milhares de cotações cresce mais que os dados atuais.</p></div>
+    <div class="note"><h3>Restaurar cria versão nova</h3><p>Voltar à v1 não apaga a v2. O histórico continua sendo prova do que foi enviado, e "quem restaurou e quando" entra na auditoria.</p></div>
+    <div class="note"><h3>Efeitos não voltam</h3><p>Restaurar a cotação não cancela o e-mail nem a reserva de estoque. Liste os efeitos de cada versão e trate-os por compensação explícita.</p></div>
+    <div class="note"><h3>Dados sensíveis no histórico</h3><p>Um pedido de exclusão de dados pessoais alcança também as tabelas de revisão e os snapshots. Planeje a anonimização do histórico, não só da linha atual.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual problema o Memento resolve que getters e setters não resolvem?</summary><p>Encapsulamento. Com getters e setters, quem guarda a versão precisa conhecer cada campo, e a classe precisa de setters que aceitam qualquer coisa. Com memento, só o originador sabe o que entra na foto e como voltar a ela; o zelador guarda uma caixa fechada.</p></details>
     <details><summary>Como você implementa o memento opaco em Java?</summary><p>Classe aninhada estática no originador, com construtor e campos privados. O originador acessa os privados da classe aninhada; os outros só veem os métodos públicos (aqui, <code>label()</code> e <code>lineCount()</code>). Alternativa: uma interface pública vazia para o zelador e a implementação privada.</p></details>
+    <details><summary>E se o objeto for imutável?</summary><p>O memento perde a razão de existir: a versão é o próprio valor. Guardar é guardar a referência, e o compartilhamento estrutural mantém o custo baixo. É o que fazem Redux, Git e os snapshots copy-on-write.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Por que cópia profunda, e por que duas vezes?</summary><p>Na ida, para que editar a cotação não altere a versão salva (o bug do "antes"). Na volta, para que editar a cotação restaurada também não altere, e o mesmo memento possa ser restaurado de novo.</p></details>
     <details><summary>Memento ou Command para undo?</summary><p>Memento quando o estado é pequeno ou as operações são difíceis de inverter: guarde o antes. Command quando o estado é grande e as edições são pequenas e inversíveis: guarde a operação. Muitos editores combinam: comandos para o dia a dia e um snapshot de tempos em tempos.</p></details>
-    <details><summary>E se o objeto for imutável?</summary><p>O memento perde a razão de existir: a versão é o próprio valor. Guardar é guardar a referência, e o compartilhamento estrutural mantém o custo baixo. É o que fazem Redux, Git e os snapshots copy-on-write.</p></details>
     <details><summary>Como persistir mementos com segurança?</summary><p>Trate-os como formato de dados: serialize com um número de versão de esquema, escreva migrações das versões antigas, e nunca serialize a classe interna diretamente (renomear um campo quebraria todas as versões salvas).</p></details>
+    <details><summary>Qual a diferença entre um savepoint do banco e um memento em memória?</summary>
+      <p>O savepoint volta as linhas do banco dentro da transação; o memento volta o objeto. Com ORM, os dois podem divergir: depois de um <code>ROLLBACK TO SAVEPOINT</code>, as entidades carregadas continuam com os valores alterados, e um flush posterior grava de novo o que foi desfeito.</p>
+      <p>A regra prática é tratar o contexto de persistência como inválido depois do rollback parcial: limpe-o ou recarregue as entidades.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de restaurar a v1, a cotação voltou com o desconto da v2. Onde está o defeito?</summary>
+      <p>Num campo que não entrou na foto ou entrou por referência: o desconto vive num objeto mutável compartilhado, ou numa entidade associada que não foi auditada.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar que isso volte?" Um teste que salva, altera cada campo e restaura, gerado a partir dos campos da classe, falha quando alguém acrescenta um campo e esquece a foto.</p>
+      <p class="pit"><b>Erro comum:</b> corrigir só o campo de desconto.</p></details>
+    <details><summary>O deploy novo acrescentou um campo à cotação e voltou-se a versão anterior. As versões salvas nesse meio-tempo não abrem mais. Por quê?</summary>
+      <p>A versão antiga não conhece o campo novo e falha ao ler (leitor estrito) ou o perde silenciosamente (leitor tolerante). As duas são problema: uma quebra, a outra apaga dado na próxima gravação.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a regra?" Leitores tolerantes a campos desconhecidos, campos novos opcionais e versão de esquema em cada foto, para mudanças compatíveis nos dois sentidos.</p>
+      <p class="pit"><b>Erro comum:</b> usar serialização Java nativa para persistir as versões.</p></details>
+    <details><summary>Há 30 mil cotações com autosave a cada minuto. A tabela de versões ficou maior que a de cotações em uma semana. O que muda?</summary>
+      <p>Separe autosave (poucas versões recentes, descartáveis) de versão de negócio (enviada ao cliente, guardada para sempre). Só a segunda é permanente; a primeira tem limite por cotação.</p>
+      <p class="fu"><b>Follow-up:</b> "E se cada versão for grande?" Guarde deltas (Command) entre versões de negócio, ou estado imutável com partes compartilhadas.</p>
+      <p class="pit"><b>Erro comum:</b> comprimir as fotos em vez de decidir quais precisam existir.</p></details>
   </div>
 </section>
 
@@ -619,6 +600,7 @@ v1.lines().get(0) == v2.lines().get(0)   <span class="c">// false: notebooks mud
     <li><b>Cenário 4</b>: a cotação imutável como memento, itens compartilhados entre versões e a alçada de desconto como tipo selado.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/memento</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/behavioral/memento/MementoDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=19</code>.</p>
 </section>
 </main>
 

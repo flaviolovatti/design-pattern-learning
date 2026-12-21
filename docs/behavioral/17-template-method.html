@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: o arquivo editável, a esteira de passos do template e o resultado linha a linha. */
@@ -621,10 +497,11 @@ Imports.run(feedA, catalog, FeedFormat.CSV.rejecting(expensive, reason));</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">O pattern mais usado sem que se perceba</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Quase todo framework é um método-template: ele controla a ordem e chama o seu código nos ganchos. Para importação de dados, o mercado padronizou esse esqueleto em ferramentas de lote, com o que o exemplo ainda não tem: reinício depois de queda, commit por lote, política de linhas ruins e histórico de execução.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Classe</th><th>Observação</th></tr></thead>
       <tbody>
@@ -638,18 +515,120 @@ Imports.run(feedA, catalog, FeedFormat.CSV.rejecting(expensive, reason));</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring Batch · chunk-oriented step</span><h3>O importador de catálogo, industrializado</h3>
+      <p><b>Problema:</b> importar arquivos de fornecedores com milhões de linhas, retomando de onde parou se o processo cair.</p>
+      <p><b>Escolha:</b> o step é fixo (ler, processar, gravar em lotes); você fornece <code>ItemReader</code>, <code>ItemProcessor</code> e <code>ItemWriter</code>, e configura skip, retry e tamanho do lote.</p>
+      <p><b>Por quê:</b> é o <code>importFeed</code> final da base, com os passos variáveis injetados como no pacote <code>modern</code>.</p>
+      <p><b>Trade-off:</b> o estado de execução fica em tabelas próprias; um job com os mesmos parâmetros já concluído não roda de novo, o que surpreende quem reprocessa o mesmo arquivo.</p></div>
+    <div class="case"><span class="who">Spring · JdbcTemplate e TransactionTemplate</span><h3>Template com callbacks em vez de herança</h3>
+      <p><b>Problema:</b> conexão, loop, tradução de exceções e transação repetidos em cada DAO.</p>
+      <p><b>Escolha:</b> o template guarda o esqueleto; o passo que varia é uma lambda (<code>RowMapper</code>, <code>TransactionCallback</code>).</p>
+      <p><b>Por quê:</b> o benefício do Template Method sem prender ninguém numa hierarquia.</p>
+      <p><b>Trade-off:</b> exceções checadas dentro da lambda precisam ser embrulhadas, e o stack trace passa pelo template, o que confunde no começo.</p></div>
+    <div class="case"><span class="who">JDK · AbstractQueuedSynchronizer</span><h3>O template mais difícil do JDK, escrito uma vez</h3>
+      <p><b>Problema:</b> locks, semáforos e latches precisam de fila de espera, bloqueio e desbloqueio de threads, tudo correto sob concorrência.</p>
+      <p><b>Escolha:</b> a base implementa a fila e o park/unpark; cada sincronizador implementa só <code>tryAcquire</code> e <code>tryRelease</code>.</p>
+      <p><b>Por quê:</b> a parte difícil e igual para todos fica num lugar só, testada exaustivamente.</p>
+      <p><b>Trade-off:</b> a subclasse precisa entender o contrato preciso do estado compartilhado; um <code>tryRelease</code> errado não dá erro de compilação, dá deadlock.</p></div>
+    <div class="case"><span class="who">Maven · ciclo de vida</span><h3>Fases fixas, plugins nos ganchos</h3>
+      <p><b>Problema:</b> builds diferentes em cada projeto, com nomes e ordens próprias.</p>
+      <p><b>Escolha:</b> <code>validate → compile → test → package → verify → install → deploy</code> é fixo; plugins se prendem a uma fase.</p>
+      <p><b>Por quê:</b> qualquer desenvolvedor sabe o que <code>mvn verify</code> faz em qualquer projeto.</p>
+      <p><b>Trade-off:</b> dois plugins na mesma fase rodam na ordem de declaração no POM, uma dependência de ordem que ninguém vê.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem o que o esqueleto faz com linhas ruins, quando grava e se pode ser retomado. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Batch</td><td class="param"><code>.chunk(n, transactionManager)</code></td><td>quantos itens por transação de escrita</td><td>—</td><td>lote de 1 (um commit por linha) ou de 100 mil (um rollback desfaz tudo e a memória explode)</td></tr>
+      <tr><td>Spring Batch</td><td class="param"><code>.faultTolerant().skip(Ex.class).skipLimit(n)</code></td><td>quantas linhas ruins são puladas antes de falhar o step</td><td>sem skip: a primeira falha para o job</td><td>skip sem limite: um arquivo inteiro inválido "termina com sucesso" e importa zero produtos</td></tr>
+      <tr><td>Spring Batch</td><td class="param"><code>.retry(Ex.class).retryLimit(n)</code></td><td>retenta itens com falha transitória</td><td>sem retry</td><td>retentar erro de validação, que vai falhar igual</td></tr>
+      <tr><td>Spring Batch</td><td class="param"><code>SkipListener</code></td><td>gancho chamado para cada item pulado</td><td>—</td><td>pular sem registrar: ninguém sabe quais produtos ficaram de fora (o <code>ImportReport</code> do exemplo)</td></tr>
+      <tr><td>Spring Batch</td><td class="param"><code>JobParameters</code> identificadores</td><td>definem a instância do job; mesmos parâmetros, mesma instância</td><td>—</td><td>reprocessar o mesmo arquivo e receber <code>JobInstanceAlreadyCompleteException</code>; inclua data ou um id de execução</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.batch.job.enabled</code></td><td>roda os jobs na subida da aplicação</td><td><code>true</code></td><td>cada restart do serviço dispara a importação</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.batch.jdbc.initialize-schema</code></td><td>cria as tabelas de metadados</td><td><code>embedded</code></td><td>em banco real, as tabelas não existem e o job falha na primeira execução em produção</td></tr>
+      <tr><td>Maven</td><td class="param"><code>&lt;execution&gt;&lt;phase&gt;</code> de cada plugin</td><td>em qual gancho do ciclo o plugin roda</td><td>a fase padrão do plugin</td><td>geração de código numa fase depois de <code>compile</code>, e o build só funciona na segunda vez</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="batch-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="batch-h">O importador como step do Spring Batch, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">CatalogImportJob.java · o esqueleto é do framework</span>
+<pre><span class="k">@Bean</span>
+Step importCsv(JobRepository repo, PlatformTransactionManager tx,
+               FlatFileItemReader&lt;Row&gt; reader) {
+  <span class="k">return new</span> StepBuilder(<span class="c">"import-csv"</span>, repo)
+<span class="hl">      .&lt;Row, Product&gt;chunk(500, tx)</span>
+      .reader(reader)                  <span class="c">// o passo que varia por fornecedor</span>
+      .processor(normalizeAndValidate) <span class="c">// comum a todos</span>
+      .writer(catalogWriter)           <span class="c">// comum a todos, com upsert</span>
+      .faultTolerant()
+<span class="hl">      .skip(InvalidRowException.<span class="k">class</span>).skipLimit(100)</span>
+      .listener(rejectsReport)
+      .build();
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">rodar com parâmetros que identificam o arquivo</span>
+<pre>jobLauncher.run(importJob, <span class="k">new</span> JobParametersBuilder()
+<span class="hl">    .addString(<span class="c">"supplier"</span>, <span class="c">"acme"</span>)</span>
+<span class="hl">    .addString(<span class="c">"file"</span>, <span class="c">"acme-2026-12-21.csv"</span>)</span>
+    .toJobParameters());</pre>
+      <p class="hint">O <code>skipLimit</code> faz o papel da regra "mais de N rejeitadas, aborta": um arquivo corrompido falha o job em vez de apagar metade do catálogo. Se o processo cair, a execução seguinte começa do último lote gravado.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Relatório de cada execução</h3><p>Lidas, gravadas, puladas e por quê, por fornecedor e por arquivo. O relatório é o que o time comercial vai olhar quando um produto sumir do site.</p></div>
+    <div class="note"><h3>Limite de rejeição por arquivo</h3><p>Acima de uma porcentagem de linhas inválidas, o arquivo inteiro é suspeito (mudança de formato, codificação errada). Falhe e avise, em vez de importar o que sobrou.</p></div>
+    <div class="note"><h3>Escrita idempotente</h3><p>Reprocessar o mesmo arquivo depois de uma queda precisa dar o mesmo catálogo: upsert por chave do fornecedor, nunca insert cego.</p></div>
+    <div class="note"><h3>Formato novo começa em sombra</h3><p>Um importador novo roda primeiro gravando num catálogo de comparação. Só depois de bater com o esperado ele passa a gravar no catálogo real.</p></div>
+    <div class="note"><h3>A ordem da base é contrato</h3><p>Mudar a ordem dos passos no método-template muda todos os importadores. Trate como mudança de comportamento de todos: teste cada subclasse pelo template, com um arquivo real de cada fornecedor.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Template Method e Strategy?</summary><p>Template Method fixa o algoritmo numa classe base e deixa a subclasse preencher passos: varia por herança, e a escolha é feita ao escolher a classe. Strategy recebe o algoritmo (ou parte dele) como objeto: varia por composição e pode trocar em tempo de execução. Uma frase: Template Method usa herança para variar parte de um algoritmo; Strategy usa delegação para variar o algoritmo inteiro.</p></details>
     <details><summary>Qual a diferença entre um método abstrato e um gancho?</summary><p>O abstrato é obrigatório: a subclasse não compila sem ele (<code>parse</code>). O gancho tem implementação padrão, geralmente vazia, e a subclasse sobrescreve só se precisar (<code>skip</code>, <code>extraCheck</code>, <code>afterImport</code>). Poucos abstratos e ganchos com bons padrões deixam a subclasse pequena.</p></details>
     <details><summary>Por que o método-template deve ser final?</summary><p>Porque o valor do pattern é a garantia de que todos os passos rodam, na ordem certa. Sem <code>final</code>, uma subclasse pode sobrescrever o algoritmo inteiro e pular a validação, e a base volta a ser só uma sugestão.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>O que é o princípio de Hollywood?</summary><p>"Não nos chame, nós chamamos você." A subclasse não decide quando os seus métodos rodam; a base chama nos pontos que definiu. É a forma mais simples de inversão de controle, e é como frameworks funcionam: o JUnit chama o seu <code>@BeforeEach</code>, o servlet container chama o seu <code>doGet</code>.</p></details>
     <details><summary>Por que muita gente prefere composição a Template Method hoje?</summary><p>Herança acopla a subclasse à base (classe base frágil), só permite uma superclasse e não combina variações: formato × regra extra vira uma subclasse por combinação. Com lambdas, o mesmo template recebe o passo como argumento, como o <code>JdbcTemplate</code>. O clássico continua bom quando a variante é uma família coesa com nome, como um formato de arquivo ou um driver.</p></details>
     <details><summary>Como você testaria esses importadores?</summary><p>A base, uma vez, com uma subclasse de teste mínima (um <code>parse</code> trivial): validação, normalização, deduplicação e a ordem dos ganchos. Cada subclasse, só pelo que ela escreve: <code>parse</code> e <code>skip</code> com linhas reais do fornecedor, de preferência passando pelo <code>importFeed</code> para pegar interações com a base.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Um fornecedor mudou o separador do CSV e, depois da importação, metade do catálogo dele sumiu do site. Como o desenho deveria impedir?</summary>
+      <p>O importador interpretou cada linha errado, a validação rejeitou quase todas e a etapa de gravação tratou "não veio no arquivo" como "remover". Faltaram duas regras na base: limite de rejeição por arquivo e nunca remover produtos quando a importação não foi saudável.</p>
+      <p class="fu"><b>Follow-up:</b> "Onde ficam essas regras?" No método-template, que é comum a todos: corrigir uma vez protege todos os fornecedores.</p>
+      <p class="pit"><b>Erro comum:</b> corrigir só o importador desse fornecedor.</p></details>
+    <details><summary>O servidor caiu na linha 800 mil de 1 milhão. A importação começa do zero?</summary>
+      <p>Com o loop simples do exemplo, sim. Com commits por lote e a posição guardada (o que o Spring Batch faz com o <code>ExecutionContext</code>), a próxima execução retoma do último lote confirmado.</p>
+      <p class="fu"><b>Follow-up:</b> "E o lote que estava no meio?" Foi desfeito pelo rollback e é relido; por isso a gravação precisa ser idempotente.</p>
+      <p class="pit"><b>Erro comum:</b> commit a cada linha "para não perder nada", deixando a importação dez vezes mais lenta.</p></details>
+    <details><summary>Cada fornecedor novo tem uma pequena exceção ao fluxo. Em um ano, a base tem 12 ganchos. O que fazer?</summary>
+      <p>É o sinal de "ganchos demais": o algoritmo deixou de ser comum. Separe as dimensões que variam (formato, política de preço, política de remoção) em estratégias injetadas, e deixe na base só o que é igual para todos.</p>
+      <p class="fu"><b>Follow-up:</b> "Isso não é só trocar herança por composição?" É, e o pacote <code>modern</code> mostra o resultado: o formato vira um objeto, e as políticas se combinam sem uma subclasse por combinação.</p>
+      <p class="pit"><b>Erro comum:</b> uma subclasse que sobrescreve o método-template "só desta vez".</p></details>
   </div>
 </section>
 
@@ -664,6 +643,7 @@ Imports.run(feedA, catalog, FeedFormat.CSV.rejecting(expensive, reason));</pre>
     <li><b>Cenário 4</b>: o template recebe funções; a mesma regra de revisão em CSV e JSON sem classe nova, e um formato TSV declarado no lugar.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/templatemethod</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/behavioral/templatemethod/TemplateMethodDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=17</code>.</p>
 </section>
 </main>
 

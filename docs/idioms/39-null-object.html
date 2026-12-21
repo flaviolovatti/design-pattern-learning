@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento rosa para os modernos (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: pedidos da amostra, log do checkout, checagens de null por classe. */
@@ -619,10 +495,11 @@ Optional onde a resposta pode não existir
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Objetos nulos no JDK e nas bibliotecas</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Bibliotecas de infraestrutura usam objetos nulos o tempo todo, para que a aplicação funcione sem configuração. O preço é o da nota "silêncio difícil de depurar": quando falta a configuração em produção, métricas, traces e logs desaparecem sem erro. Os casos abaixo são o mesmo dilema do exemplo, entre ausência legítima e ausência que é erro.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -635,18 +512,121 @@ Optional onde a resposta pode não existir
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">OpenTelemetry · API no-op</span><h3>Os traces que nunca saíram</h3>
+      <p><b>Problema:</b> bibliotecas instrumentadas não podem exigir que toda aplicação configure tracing.</p>
+      <p><b>Escolha:</b> sem SDK configurado, a API devolve implementações no-op: spans são criados e descartados.</p>
+      <p><b>Por quê:</b> a instrumentação não custa nada para quem não usa.</p>
+      <p><b>Trade-off:</b> um serviço que deveria exportar traces, mas perdeu a configuração, roda normalmente e não aparece em lugar nenhum.</p></div>
+    <div class="case"><span class="who">Micrometer · registro global vazio</span><h3>Métricas que contam para ninguém</h3>
+      <p><b>Problema:</b> código que registra métricas em lugares sem acesso ao contexto da aplicação.</p>
+      <p><b>Escolha:</b> o registro global é um composto; sem registros reais acrescentados, contadores e timers aceitam valores e os descartam.</p>
+      <p><b>Por quê:</b> o <code>Metrics.NOOP</code> do exemplo, embutido.</p>
+      <p><b>Trade-off:</b> usar o registro global em vez do injetado pode deixar métricas de fora do painel, sem aviso.</p></div>
+    <div class="case"><span class="who">Spring · cache desligável</span><h3>Desligar sem tirar as anotações</h3>
+      <p><b>Problema:</b> testar e depurar sem cache, ou desligá-lo num ambiente, sem mudar o código.</p>
+      <p><b>Escolha:</b> <code>spring.cache.type=none</code> usa um gerenciador que não guarda nada; <code>@Cacheable</code> continua no código.</p>
+      <p><b>Por quê:</b> ausência de cache tem um neutro aceitável: sempre ir à fonte.</p>
+      <p><b>Trade-off:</b> se ficar ligado por engano em produção, a carga no banco multiplica sem nenhum erro.</p></div>
+    <div class="case"><span class="who">Spring Security · NoOpPasswordEncoder</span><h3>O objeto nulo sem neutro aceitável</h3>
+      <p><b>Problema:</b> exemplos e testes que precisavam de um codificador de senha "que não atrapalha".</p>
+      <p><b>Escolha:</b> o codificador que guarda a senha como veio, hoje marcado como obsoleto.</p>
+      <p><b>Por quê:</b> existe para mostrar o limite: para senha, não codificar não é neutro, é falha de segurança.</p>
+      <p><b>Trade-off:</b> é a transportadora "sem frete" do exemplo: parece funcionar até alguém olhar o banco.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quando a infraestrutura cai em silêncio para um objeto nulo. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>OpenTelemetry</td><td class="param"><code>GlobalOpenTelemetry.get()</code> sem SDK</td><td>devolve a API no-op</td><td>no-op</td><td>o agente não carregou e ninguém percebe a ausência de traces</td></tr>
+      <tr><td>OpenTelemetry</td><td class="param"><code>otel.sdk.disabled</code> · <code>otel.traces.exporter</code></td><td>desliga o SDK ou escolhe o exportador</td><td><code>false</code> · <code>otlp</code></td><td><code>none</code> esquecido de um teste de carga num ambiente real</td></tr>
+      <tr><td>Micrometer</td><td class="param"><code>Metrics.globalRegistry</code></td><td>registro composto estático</td><td>sem registros: descarta</td><td>usar o global em vez do <code>MeterRegistry</code> injetado</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.cache.type=none</code></td><td>gerenciador de cache que não guarda nada</td><td>detectado pelo classpath</td><td>ficar em <code>none</code> em produção por herança de perfil</td></tr>
+      <tr><td>SLF4J 2</td><td class="param">nenhum provedor no classpath</td><td>usa o logger que descarta tudo</td><td>no-op, com um aviso na subida</td><td>excluir o Logback de uma dependência e perder todos os logs</td></tr>
+      <tr><td>Spring</td><td class="param"><code>ObjectProvider.getIfAvailable(() -&gt; Loyalty.NONE)</code></td><td>usa o objeto nulo se o bean não existir</td><td>—</td><td>aplicar o mesmo fallback a uma dependência obrigatória</td></tr>
+      <tr><td>Spring Data</td><td class="param">repositórios com retorno de coleção · <code>Optional</code></td><td>coleções vazias e <code>Optional.empty()</code>, nunca <code>null</code></td><td>—</td><td>declarar retorno <code>T</code> e receber <code>null</code> quando não há linha</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>@JsonInclude(NON_EMPTY)</code></td><td>omite listas vazias e nulos</td><td>inclui tudo</td><td>o app trata ausência do campo diferente de lista vazia</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="noop-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="noop-h">Neutro onde existe, falha onde não existe, no Spring</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">CheckoutConfig.java · fidelidade é opcional</span>
+<pre><span class="k">@Bean</span>
+Loyalty loyalty(ObjectProvider&lt;LoyaltyClient&gt; client) {
+<span class="hl">  <span class="k">return</span> client.getIfAvailable(() -&gt; Loyalty.NONE);  <span class="c">// sem programa: não acumula</span></span>
+}</pre>
+      <span class="file-tag">Carriers.java · transportadora não é</span>
+<pre>Carrier forRegion(Region r) {
+  Carrier c = byRegion.get(r);
+<span class="hl">  <span class="k">if</span> (c == <span class="k">null</span>) <span class="k">throw new</span> NoCarrierForRegion(r);  <span class="c">// sem frete grátis por engano</span></span>
+  <span class="k">return</span> c;
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ObservabilityCheck.java · o no-op que não pode passar despercebido</span>
+<pre><span class="k">@EventListener</span>(ApplicationReadyEvent.<span class="k">class</span>)
+<span class="k">void</span> verify() {
+<span class="hl">  <span class="k">if</span> (registry <span class="k">instanceof</span> CompositeMeterRegistry c &amp;&amp; c.getRegistries().isEmpty())</span>
+    log.error(<span class="c">"Nenhum registro de métricas configurado"</span>);
+}</pre>
+      <p class="hint">A fidelidade cai no objeto nulo porque "não acumular pontos" é o comportamento certo para quem não participa. A transportadora falha alto porque não existe frete neutro. Na infraestrutura, uma checagem na subida torna visível o no-op que não deveria estar ali.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Alerte sobre a ausência</h3><p>Painéis com "sem dados" precisam de alerta: um serviço sem métricas ou traces por cinco minutos está, quase sempre, num objeto nulo de configuração.</p></div>
+    <div class="note"><h3>Conte quando o nulo é escolhido</h3><p>Para objetos nulos de negócio, uma métrica de "pedidos sem cupom" ou "clientes sem fidelidade" mostra mudanças de comportamento, como uma integração que parou de responder.</p></div>
+    <div class="note"><h3>Checagem na subida</h3><p>Valide, ao subir, as dependências que não podem ser no-op em produção (exportador de traces, provedor de log, cache). Falhe a subida em vez de rodar cego.</p></div>
+    <div class="note"><h3>Revise cada fallback</h3><p>Em revisão, todo <code>getIfAvailable</code> ou valor padrão responde "isto é neutro de verdade?". Frete, preço e imposto não têm neutro.</p></div>
+    <div class="note"><h3>Coleções vazias, nunca nulas</h3><p>Padronize retornos vazios em todas as APIs internas. Um <code>null</code> ocasional numa lista é a origem de metade dos <code>NullPointerException</code> em produção.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que é Null Object e que problema ele resolve?</summary><p>É uma implementação da interface que representa a ausência com um comportamento neutro (zero, vazio, não fazer nada). Resolve os <code>if (x != null)</code> repetidos em vários chamadores e o <code>NullPointerException</code> do caminho que esqueceu um deles.</p></details>
     <details><summary>Qual a diferença entre Null Object e Optional?</summary><p>O objeto nulo decide o comportamento uma vez, dentro do objeto; o chamador não sabe que ele é nulo. O <code>Optional</code> devolve a decisão para o chamador, que precisa escolher um padrão ou uma falha. Use objeto nulo quando o neutro é sempre o mesmo, e <code>Optional</code> quando cada chamador pode querer algo diferente.</p></details>
     <details><summary>Quando não usar?</summary><p>Quando a ausência é um erro. Transportadora inexistente, preço não encontrado, credencial faltando: um objeto nulo transforma o erro em silêncio. Nesses casos, falhe alto ou devolva um resultado com o motivo.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>O objeto nulo pode lançar exceção?</summary><p>Não, se ele quer ser um objeto nulo: precisa cumprir o contrato da interface (LSP). Um objeto que lança em todo método é outra coisa, um marcador de estado inválido, como o <code>NOT_LOADED</code> do exemplo, e deve ser chamado assim.</p></details>
     <details><summary>Por que o objeto nulo costuma ser uma instância única?</summary><p>Porque não tem estado: todas as ausências se comportam igual, então uma instância basta e pode ser comparada por identidade. Se ele precisar de estado, já não é um objeto nulo.</p></details>
     <details><summary>Como sealed e records mudam o pattern?</summary><p>A ausência pode virar um caso explícito (<code>record None()</code>) de uma hierarquia selada. O <code>switch</code> exaustivo obriga cada operação a decidir o que fazer com ele, em vez de o comportamento ficar escondido numa classe. É o mesmo pattern, com a decisão visível no código de quem usa.</p></details>
+    <details><summary>Por que bibliotecas de observabilidade usam objetos nulos, e qual o risco?</summary>
+      <p>Para que código instrumentado rode em qualquer aplicação, com ou sem configuração, sem custo para quem não usa. A biblioteca não pode exigir um exportador.</p>
+      <p>O risco é a aplicação que deveria estar configurada e não está: tudo funciona, nada é exportado, e o problema só aparece no incidente em que alguém procura os traces.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Durante um incidente, o serviço de checkout não tinha nenhum trace, mas o código está instrumentado. O que você procuraria?</summary>
+      <p>A API de tracing caiu na implementação no-op: o agente ou o SDK não foi carregado, o exportador está como <code>none</code>, ou a dependência do SDK saiu do classpath numa atualização.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar a surpresa?" Checagem na subida e alerta de ausência de dados por serviço.</p>
+      <p class="pit"><b>Erro comum:</b> procurar o problema na instrumentação do código.</p></details>
+    <details><summary>Pedidos de uma região nova saíram com frete zero. O código de frete não mudou. Por quê?</summary>
+      <p>A busca de transportadora por região devolveu um objeto nulo ("sem frete") em vez de falhar, e a região nova não tinha transportadora cadastrada.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a regra?" Objeto nulo só onde existe comportamento neutro correto; ausência de transportadora é erro e precisa falhar no checkout, com alerta.</p>
+      <p class="pit"><b>Erro comum:</b> cadastrar a transportadora e manter o objeto nulo.</p></details>
+    <details><summary>O banco ficou sobrecarregado depois de um deploy de configuração, sem mudança de código. O que você conferiria?</summary>
+      <p>Se o cache caiu no gerenciador que não guarda nada (<code>spring.cache.type=none</code> herdado de um perfil, ou provedor ausente). As anotações continuam, mas cada chamada vai ao banco.</p>
+      <p class="fu"><b>Follow-up:</b> "Como detectar mais cedo?" Métricas de acerto de cache, que somem ou vão a zero, e checagem do tipo de cache na subida.</p>
+      <p class="pit"><b>Erro comum:</b> escalar o banco.</p></details>
   </div>
 </section>
 
@@ -661,6 +641,7 @@ Optional onde a resposta pode não existir
     <li><b>Cenário 4</b>: <code>sealed</code> com o caso <code>None</code>, <code>Optional</code> no retorno, lambda no-op e a comparação das quatro formas.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/idioms/nullobject</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/idioms/nullobject/NullObjectDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=39</code>.</p>
 </section>
 </main>
 

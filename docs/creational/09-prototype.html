@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno. Teal = comportamentais, âmbar = estruturais, violeta = criacionais (esta página).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Extras do simulador do Prototype: cartões de documento com as referências de cada objeto. */
@@ -588,10 +464,11 @@ Tentar alterar o modelo: UnsupportedOperationException.</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Cópias e exemplares no dia a dia</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Prototype em produção tem duas faces. Uma é o <em>exemplar declarado</em> do qual tudo nasce (template de pod, prefab de jogo, modelo de documento). A outra é a <em>cópia</em> em si, feita com construtores de cópia, mapeadores ou serialização, e é aí que os bugs de cópia rasa aparecem.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>O quê</th><th>Observação</th></tr></thead>
       <tbody>
@@ -606,17 +483,121 @@ Tentar alterar o modelo: UnsupportedOperationException.</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Kubernetes · spec.template</span><h3>Todo pod nasce de um exemplar</h3>
+      <p><b>Problema:</b> rodar N réplicas idênticas de um serviço e trocá-las sem parar o tráfego.</p>
+      <p><b>Escolha:</b> o Deployment guarda um template de pod; o controlador cria cada pod a partir dele, e mudar o template gera uma nova revisão (ReplicaSet) para o rollout.</p>
+      <p><b>Por quê:</b> a variação está no dado (o template), não em código: é o registro de protótipos do exemplo, com histórico.</p>
+      <p><b>Trade-off:</b> mudar qualquer campo do template, até um rótulo, reinicia todos os pods; e o que não está no template (um arquivo criado à mão num pod) some na próxima cópia.</p></div>
+    <div class="case"><span class="who">Unity · prefabs</span><h3>Configurar uma vez, instanciar milhares</h3>
+      <p><b>Problema:</b> inimigos, projéteis e itens com dezenas de componentes configurados no editor.</p>
+      <p><b>Escolha:</b> o objeto é configurado uma vez como prefab e cada instância nasce de <code>Instantiate(prefab)</code>, uma cópia profunda da hierarquia.</p>
+      <p><b>Por quê:</b> montar do zero a cada disparo seria caro; copiar um exemplar pronto é o caso de uso original do pattern.</p>
+      <p><b>Trade-off:</b> instanciar e destruir em alta frequência pressiona o coletor de lixo; jogos combinam prefab com object pool.</p></div>
+    <div class="case"><span class="who">MapStruct · mapeamento gerado</span><h3>Cópia escrita pelo compilador</h3>
+      <p><b>Problema:</b> construtores de cópia escritos à mão que esquecem o campo novo (a primeira nota acima).</p>
+      <p><b>Escolha:</b> um mapper gerado em tempo de compilação que copia campo a campo e pode ser configurado para copiar coleções e objetos aninhados em profundidade.</p>
+      <p><b>Por quê:</b> campo novo entra na cópia automaticamente, e campos sem correspondência podem virar erro de compilação.</p>
+      <p><b>Trade-off:</b> o padrão copia referências de objetos aninhados; sem configurar a cópia profunda, o mapper reproduz exatamente o bug do <code>ShallowDocument</code>.</p></div>
+    <div class="case"><span class="who">Spring · escopo prototype</span><h3>O mesmo nome, outra ideia</h3>
+      <p><b>Problema:</b> um bean com estado que precisa de uma instância nova por uso.</p>
+      <p><b>Escolha:</b> <code>@Scope("prototype")</code>: o contêiner cria uma instância nova a cada pedido. Não há cópia de exemplar.</p>
+      <p><b>Por quê:</b> resolve o "uma por uso", não o "criar é caro".</p>
+      <p><b>Trade-off:</b> injetado direto num singleton, o protótipo é criado uma vez só e passa a ser compartilhado, o contrário do que se queria.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem se a cópia é rasa ou profunda e o que acontece quando o exemplar muda. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JDK</td><td class="param"><code>Object.clone()</code> · <code>Cloneable</code></td><td>cópia campo a campo</td><td>rasa</td><td>classe sem <code>Cloneable</code> lança <code>CloneNotSupportedException</code>; com ela, as listas continuam compartilhadas</td></tr>
+      <tr><td>JDK</td><td class="param"><code>List.copyOf</code> · <code>Map.copyOf</code></td><td>cópia imutável da coleção</td><td>rasa nos elementos</td><td>se a origem já é imutável, devolve a mesma instância; e elementos mutáveis continuam compartilhados</td></tr>
+      <tr><td>Commons Lang</td><td class="param"><code>SerializationUtils.clone(obj)</code></td><td>cópia profunda por serialização Java</td><td>—</td><td>exige <code>Serializable</code> em todo o grafo, é lenta e copia também o que não deveria (ids, caches)</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>mapper.convertValue(obj, X.class)</code> · ida e volta em JSON</td><td>cópia profunda por serialização</td><td>—</td><td>tipos polimórficos voltam como a classe base sem <code>@JsonTypeInfo</code>; campos <code>@JsonIgnore</code> somem da cópia</td></tr>
+      <tr><td>MapStruct</td><td class="param"><code>@Mapper(mappingControl = DeepClone.class)</code></td><td>copia objetos aninhados em vez de reaproveitar a referência</td><td>referência copiada</td><td>sem isso, o "mapper de cópia" é raso nos objetos aninhados</td></tr>
+      <tr><td>MapStruct</td><td class="param"><code>unmappedTargetPolicy = ReportingPolicy.ERROR</code></td><td>falha a compilação se um campo de destino não for mapeado</td><td><code>WARN</code></td><td>com <code>WARN</code>, o campo novo esquecido vira só um aviso no build</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Scope("prototype")</code> · <code>ObjectProvider&lt;T&gt;</code></td><td>instância nova a cada pedido ao contêiner</td><td>escopo <code>singleton</code></td><td>injetar o protótipo direto num singleton: uma instância só, compartilhada</td></tr>
+      <tr><td>Kubernetes</td><td class="param"><code>spec.template</code> · <code>revisionHistoryLimit</code></td><td>exemplar dos pods e quantas revisões antigas guardar</td><td>10 revisões</td><td>editar um pod à mão e perder a mudança na próxima recriação a partir do template</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="copy-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="copy-h">Cópia que não esquece campo, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">DocumentCopier.java · MapStruct, profunda e estrita</span>
+<pre><span class="k">@Mapper</span>(mappingControl = DeepClone.<span class="k">class</span>,
+<span class="hl">        unmappedTargetPolicy = ReportingPolicy.ERROR)</span>
+<span class="k">interface</span> DocumentCopier {
+  <span class="k">@Mapping</span>(target = <span class="c">"id"</span>, ignore = <span class="k">true</span>)        <span class="c">// regenerar, não copiar</span>
+  <span class="k">@Mapping</span>(target = <span class="c">"createdAt"</span>, ignore = <span class="k">true</span>)
+  Document copy(Document template);
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">DocumentCopyTest.java · o teste da primeira nota</span>
+<pre><span class="k">@Test</span>
+<span class="k">void</span> copiaNaoCompartilhaNada() {
+  Document original = Templates.proposta();
+  Document copia = copier.copy(original);
+
+<span class="hl">  copia.sections().get(0).setTitle(<span class="c">"mudou"</span>);</span>
+  copia.attachments().add(<span class="k">new</span> Attachment(<span class="c">"x.pdf"</span>));
+
+  assertThat(original).isEqualTo(Templates.proposta());
+  assertThat(copia.id()).isNotEqualTo(original.id());
+}</pre>
+      <p class="hint">O <code>ERROR</code> pega o campo novo na compilação; o teste pega o campo que foi mapeado, mas por referência.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>O exemplar é somente leitura</h3><p>Protótipos num registro são compartilhados por todas as requisições. Torne-os imutáveis ou devolva sempre uma cópia; alguém alterar o exemplar muda todas as propostas criadas depois.</p></div>
+    <div class="note"><h3>Identidade se regenera</h3><p>Id, data de criação, número sequencial e versão nunca vêm do exemplar. Liste esses campos no código de cópia, para que a decisão fique explícita.</p></div>
+    <div class="note"><h3>Versione o modelo</h3><p>Quando o modelo de proposta muda, propostas antigas não deveriam mudar. Guarde de qual versão do protótipo cada cópia nasceu.</p></div>
+    <div class="note"><h3>Meça antes de usar como otimização</h3><p>Se o objetivo é desempenho (evitar ler o disco), confirme que montar é mesmo mais caro que copiar. Cópia profunda de um grafo grande também custa, em CPU e em memória.</p></div>
+    <div class="note"><h3>Carregue o registro na subida</h3><p>Ler e validar todos os protótipos no startup transforma um modelo corrompido em falha de deploy, e não em erro na primeira proposta do dia.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre cópia rasa e profunda?</summary><p>A rasa cria um objeto novo com os mesmos valores de campo. Para campos de referência, isso significa apontar para os mesmos objetos. A profunda copia recursivamente tudo o que é mutável. O cenário 2 da demo mostra o efeito: editar o escopo da Acme muda o modelo e a Globex, porque <code>acme.sections == template.sections</code>.</p></details>
-    <details><summary>Por que evitar Cloneable?</summary><p>É uma interface sem métodos que muda o comportamento de um método <code>protected</code> de <code>Object</code>. A cópia é rasa por padrão, <code>clone()</code> lança exceção checada, não chama construtor (invariantes podem ser pulados) e não funciona com campos <code>final</code> que precisam de cópia profunda. Construtor de cópia ou <code>copy()</code> são explícitos e tipados.</p></details>
     <details><summary>Quando Prototype é melhor que Factory?</summary><p>Quando as variações são configurações, e não comportamentos. Também quando criar é caro e copiar é barato. Em vez de uma subclasse por tipo de proposta, um registro com exemplares prontos, que pode até ser alimentado em runtime (um admin cria um modelo novo sem deploy).</p></details>
-    <details><summary>Como garantir que a cópia continua profunda quando a classe cresce?</summary><p>Com um teste de independência: criar o original, copiar, alterar cada campo mutável da cópia e verificar que o original não mudou. Alguns times fazem isso por reflexão, percorrendo todos os campos, para que um campo novo quebre o teste automaticamente.</p></details>
     <details><summary>E se os objetos forem imutáveis?</summary><p>O pattern se reduz a "use a mesma referência". Edições criam valores novos que compartilham o que não mudou, e o custo é proporcional à mudança, não ao tamanho do documento. Não existe mais o risco de vazamento, porque não há o que alterar.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Por que evitar Cloneable?</summary><p>É uma interface sem métodos que muda o comportamento de um método <code>protected</code> de <code>Object</code>. A cópia é rasa por padrão, <code>clone()</code> lança exceção checada, não chama construtor (invariantes podem ser pulados) e não funciona com campos <code>final</code> que precisam de cópia profunda. Construtor de cópia ou <code>copy()</code> são explícitos e tipados.</p></details>
+    <details><summary>Como garantir que a cópia continua profunda quando a classe cresce?</summary><p>Com um teste de independência: criar o original, copiar, alterar cada campo mutável da cópia e verificar que o original não mudou. Alguns times fazem isso por reflexão, percorrendo todos os campos, para que um campo novo quebre o teste automaticamente.</p></details>
+    <details><summary>Como copiar um grafo com ciclos ou referências compartilhadas?</summary><p>Com um mapa <code>original → cópia</code> durante a cópia: antes de copiar um nó, procure no mapa; se já foi copiado, use a cópia. Isso evita loop infinito e preserva o compartilhamento (duas seções apontando para o mesmo anexo continuam apontando para o mesmo anexo copiado). É o que serializadores fazem por dentro.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Um vendedor editou a proposta dele e o texto mudou na proposta de outro vendedor. Onde está o bug?</summary>
+      <p>Na cópia: alguma lista ou objeto aninhado foi copiado por referência, e as duas propostas compartilham o mesmo objeto. É o cenário 1 com <code>ShallowDocument</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "E se a cópia estava profunda quando foi escrita?" Alguém acrescentou um campo depois. O teste que altera cada campo da cópia e confere o original pega isso.</p>
+      <p class="pit"><b>Erro comum:</b> resolver com <code>synchronized</code>, como se fosse problema de concorrência.</p></details>
+    <details><summary>Injetamos um bean <code>@Scope("prototype")</code> num serviço, mas todas as requisições compartilham a mesma instância. Por quê?</summary>
+      <p>O serviço é singleton e recebe a dependência uma vez, na criação. O protótipo foi criado uma vez e ficou guardado no campo.</p>
+      <p class="fu"><b>Follow-up:</b> "Como pegar uma instância nova a cada uso?" <code>ObjectProvider&lt;T&gt;.getObject()</code>, um método <code>@Lookup</code>, ou um proxy de escopo (<code>proxyMode = TARGET_CLASS</code>).</p>
+      <p class="pit"><b>Erro comum:</b> tornar o serviço também <code>prototype</code>, espalhando o problema para quem o injeta.</p></details>
+    <details><summary>Fizemos a cópia profunda com Jackson e algumas seções viraram a classe base, perdendo campos. O que aconteceu?</summary>
+      <p>A lista é de um tipo polimórfico (<code>Section</code> com subtipos) e o JSON não guardou qual era o subtipo. Na volta, o Jackson criou a classe declarada.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir?" <code>@JsonTypeInfo</code> e <code>@JsonSubTypes</code> na hierarquia, ou uma cópia explícita, que não depende de serialização.</p>
+      <p class="pit"><b>Erro comum:</b> usar serialização como cópia em código quente, pagando o custo de JSON em cada proposta.</p></details>
   </div>
 </section>
 
@@ -631,6 +612,7 @@ Tentar alterar o modelo: UnsupportedOperationException.</pre>
     <li><b>Cenário 4</b>: records imutáveis. A seção que não mudou é o mesmo objeto, a que mudou é nova, e alterar o modelo lança <code>UnsupportedOperationException</code>.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/creational/prototype</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/creational/prototype/PrototypeDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=09</code>.</p>
 </section>
 </main>
 

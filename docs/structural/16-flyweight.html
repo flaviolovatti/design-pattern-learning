@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 
@@ -589,10 +465,11 @@ Atrasados no centro de SP: 1.136</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Flyweights que você já usa</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Flyweight é uma otimização de memória, e o mercado o usa em dois lugares: dentro do runtime (caches do JDK, deduplicação de strings, glifos, texturas na GPU) e em aplicações com milhões de objetos parecidos (mapas, editores, motores de jogos, tabelas em memória). Em código de negócio comum, a decisão correta costuma começar por medir.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>O que é compartilhado</th><th>Observação</th></tr></thead>
       <tbody>
@@ -606,18 +483,120 @@ Atrasados no centro de SP: 1.136</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">JVM · deduplicação de strings</span><h3>Flyweight feito pelo coletor</h3>
+      <p><b>Problema:</b> serviços que guardam milhões de strings iguais em memória (status, códigos, nomes de campos vindos de JSON).</p>
+      <p><b>Escolha:</b> com <code>-XX:+UseStringDeduplication</code>, o coletor encontra strings com o mesmo conteúdo e faz todas apontarem para o mesmo array de bytes.</p>
+      <p><b>Por quê:</b> economia de memória sem mudar o código, como trocar o ícone de cada marcador por uma referência.</p>
+      <p><b>Trade-off:</b> custa CPU do coletor, só age em strings que sobrevivem algumas coletas e não muda a identidade (<code>==</code> continua falso).</p></div>
+    <div class="case"><span class="who">Jogos e mapas · GPU instancing</span><h3>Uma malha, milhares de posições</h3>
+      <p><b>Problema:</b> uma floresta com 100 mil árvores, ou um mapa com 40 mil marcadores.</p>
+      <p><b>Escolha:</b> a malha e a textura (intrínseco) ficam uma vez na GPU; cada instância envia só posição, rotação e cor (extrínseco) num buffer.</p>
+      <p><b>Por quê:</b> é o exemplo, na placa de vídeo: o custo deixa de crescer com o tamanho do objeto compartilhado.</p>
+      <p><b>Trade-off:</b> todas as instâncias precisam usar o mesmo material; uma árvore diferente quebra o lote e vira outra chamada de desenho.</p></div>
+    <div class="case"><span class="who">Guava · Interners</span><h3>A fábrica de flyweights genérica</h3>
+      <p><b>Problema:</b> objetos de valor repetidos (tags, códigos de produto, chaves compostas) com cardinalidade grande, mas finita.</p>
+      <p><b>Escolha:</b> <code>Interners.newWeakInterner()</code> devolve sempre a mesma instância para valores iguais e solta as que ninguém mais usa.</p>
+      <p><b>Por quê:</b> resolve a nota "a fábrica é um cache que não esvazia" com referências fracas.</p>
+      <p><b>Trade-off:</b> cada <code>intern</code> é uma consulta num mapa concorrente; em código quente, o custo pode superar a economia.</p></div>
+    <div class="case"><span class="who">Jackson · nomes de campo</span><h3>Flyweight na leitura de JSON</h3>
+      <p><b>Problema:</b> desserializar milhões de objetos com os mesmos nomes de campo cria milhões de strings iguais.</p>
+      <p><b>Escolha:</b> o parser canoniza os nomes de campo numa tabela de símbolos e reaproveita a mesma string.</p>
+      <p><b>Por quê:</b> o nome de campo é estado intrínseco: poucos valores distintos, repetidos em cada objeto.</p>
+      <p><b>Trade-off:</b> JSON com chaves dinâmicas (ids como chave) enche a tabela de símbolos; o Jackson tem proteções contra isso, que aparecem como erros estranhos se a cardinalidade for absurda.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo controlam caches de instâncias e ajudam a medir se o dado repetido é mesmo o que pesa. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JVM</td><td class="param"><code>jcmd &lt;pid&gt; GC.class_histogram</code> · <code>GC.heap_dump</code></td><td>conta instâncias e bytes por classe</td><td>—</td><td>otimizar sem medir: o ícone repetido pesa 40 MB, mas o problema real era outro</td></tr>
+      <tr><td>JVM</td><td class="param"><code>-XX:+UseStringDeduplication</code></td><td>o coletor deduplica o conteúdo de strings iguais</td><td>desligado</td><td>esperar efeito em strings de vida curta, que morrem antes de serem deduplicadas</td></tr>
+      <tr><td>JVM</td><td class="param"><code>-XX:AutoBoxCacheMax=n</code></td><td>amplia o cache de <code>Integer.valueOf</code></td><td>até 127</td><td>usar para "consertar" comparações com <code>==</code>, em vez de usar <code>equals</code></td></tr>
+      <tr><td>JVM</td><td class="param"><code>-XX:+UseCompressedOops</code></td><td>referências de 4 bytes em vez de 8</td><td>ligado com heap abaixo de ~32 GB</td><td>passar o heap de 31 GB para 33 GB e perder memória, porque cada referência dobra de tamanho</td></tr>
+      <tr><td>JDK</td><td class="param"><code>String.intern()</code> · <code>-XX:StringTableSize</code></td><td>tabela global de strings canônicas</td><td>tamanho grande nas versões recentes</td><td>internar strings de cardinalidade aberta (ids de sessão) e encher a tabela</td></tr>
+      <tr><td>Guava</td><td class="param"><code>Interners.newWeakInterner()</code> · <code>newStrongInterner()</code></td><td>uma instância por valor, com ou sem liberação</td><td>—</td><td>usar o forte com chaves que não param de crescer: vazamento de memória lento</td></tr>
+      <tr><td>Caffeine</td><td class="param"><code>maximumSize</code> · <code>weakValues()</code></td><td>fábrica de flyweights com limite</td><td>sem limite</td><td>fábrica sem limite para estilos por cliente: o cache cresce com a base de clientes</td></tr>
+      <tr><td>JDK</td><td class="param"><code>ConcurrentHashMap.computeIfAbsent</code></td><td>cria uma instância por chave, mesmo com várias threads</td><td>—</td><td>usar <code>get</code> e depois <code>put</code>: duas threads criam dois flyweights para a mesma chave</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="measure-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="measure-h">Medir antes de compartilhar, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">terminal · quem ocupa o heap</span>
+<pre>$ jcmd 4242 GC.class_histogram | head
+ num   #instances   #bytes  class name
+<span class="hl">   1:      40000  163840000  [B            <span class="c">← os ícones copiados</span></span>
+   2:      40012    1920576  ...before.Marker
+   3:      40000     960000  java.lang.Double
+...</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">MarkerStyle.java · uma instância por status, sem corrida</span>
+<pre><span class="k">private static final</span> Map&lt;Status, MarkerStyle&gt; CACHE = <span class="k">new</span> ConcurrentHashMap&lt;&gt;();
+
+<span class="k">static</span> MarkerStyle of(Status s) {
+<span class="hl">  <span class="k">return</span> CACHE.computeIfAbsent(s, MarkerStyle::load);   <span class="c">// carrega uma vez</span></span>
+}
+
+<span class="c">// imutável: nenhum setter, ícone copiado na criação</span>
+<span class="k">private</span> MarkerStyle(Status s, <span class="k">byte</span>[] icon) {
+  <span class="k">this</span>.status = s;
+  <span class="k">this</span>.icon = icon.clone();
+}</pre>
+      <p class="hint">O histograma confirma que os arrays de bytes dos ícones dominam o heap; só então vale o flyweight. Com chave de cardinalidade aberta, troque o mapa por um cache com limite.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Compare antes e depois com o mesmo dado</h3><p>Um histograma de classes antes e depois da mudança, com a mesma carga. Sem esse número, flyweight é complexidade justificada por intuição.</p></div>
+    <div class="note"><h3>Vigie o tamanho da fábrica</h3><p>Exponha o tamanho do cache de flyweights como métrica. Se cresce com o tempo ou com o número de clientes, a chave não é de cardinalidade fechada.</p></div>
+    <div class="note"><h3>Imutabilidade revisada em código</h3><p>Um setter acrescentado num flyweight muda todos os objetos que o compartilham. Torne isso impossível: campos <code>final</code>, records, cópia defensiva de arrays.</p></div>
+    <div class="note"><h3>Cuidado com a fronteira de 32 GB</h3><p>Heaps logo acima do limite de compressed oops usam mais memória para as mesmas referências. Se o heap está perto disso, reduzir objetos pode valer mais do que aumentar o heap.</p></div>
+    <div class="note"><h3>Prefira primitivos para o extrínseco</h3><p>Com milhões de contextos, guardar latitude e longitude em arrays de <code>double</code> em vez de objetos <code>Marker</code> economiza o cabeçalho de cada objeto, que é o próximo gargalo depois do flyweight.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que é estado intrínseco e extrínseco?</summary><p>Intrínseco é o que não depende do contexto e se repete entre objetos (ícone, cor e tamanho de um status). Fica no flyweight e é compartilhado. Extrínseco é o que é de cada uso (latitude e longitude). Fica no contexto e é passado como argumento para as operações do flyweight. Decidir o corte é o trabalho de design do pattern.</p></details>
     <details><summary>Por que o flyweight precisa ser imutável?</summary><p>Porque ele é compartilhado por todos os contextos com a mesma chave. Uma mudança feita "num marcador" muda o estilo de todos os outros que o referenciam, como no cenário 3 da demo (10.000 marcadores recoloridos). Imutável, ele também pode ser lido por várias threads sem sincronização.</p></details>
+    <details><summary>Por que <code>Integer a = 128, b = 128; a == b</code> é false?</summary><p>O autoboxing usa <code>Integer.valueOf</code>, que é uma fábrica de flyweights só para −128..127 (o limite superior é configurável com <code>-XX:AutoBoxCacheMax</code>). Fora da faixa, cada boxing cria um objeto novo, e <code>==</code> compara identidade. Compare sempre com <code>equals</code>.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Qual a diferença entre flyweight e object pool?</summary><p>O pool reaproveita objetos mutáveis e caros ao longo do tempo: um cliente pega uma conexão, usa e devolve, e só um a usa por vez. O flyweight compartilha um objeto imutável entre muitos clientes ao mesmo tempo, e nunca é devolvido.</p></details>
     <details><summary>Como garantir uma instância por chave em ambiente concorrente?</summary><p>Com uma fábrica sobre <code>ConcurrentHashMap.computeIfAbsent</code>, que executa a criação no máximo uma vez por chave, de forma atômica. Construtor privado, para que a fábrica seja o único caminho. Um <code>HashMap</code> com <code>get</code> e <code>put</code> separados pode criar dois estilos para o mesmo status sob concorrência.</p></details>
-    <details><summary>Por que <code>Integer a = 128, b = 128; a == b</code> é false?</summary><p>O autoboxing usa <code>Integer.valueOf</code>, que é uma fábrica de flyweights só para −128..127 (o limite superior é configurável com <code>-XX:AutoBoxCacheMax</code>). Fora da faixa, cada boxing cria um objeto novo, e <code>==</code> compara identidade. Compare sempre com <code>equals</code>.</p></details>
     <details><summary>E se nem o objeto de contexto couber na memória?</summary><p>Elimine o objeto: guarde o extrínseco em arrays primitivos (structure of arrays) e o intrínseco num enum ou numa tabela pequena, indexada por um byte. É a versão <code>modern</code> desta página, com ~17 bytes por marcador. O custo é trabalhar com índices em vez de objetos.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de implementar o flyweight de estilos por cliente, a memória do serviço passou a crescer devagar até o restart semanal. Por quê?</summary>
+      <p>A chave do cache é o cliente, e a base de clientes só cresce: a fábrica nunca esvazia. O flyweight só economiza quando há poucos valores intrínsecos distintos.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir sem perder a economia?" Cache com limite e expiração (Caffeine), ou referências fracas, e medir a taxa de acerto: se for baixa, o compartilhamento não está valendo a pena.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o heap e manter o restart semanal.</p></details>
+    <details><summary>Um desenvolvedor mudou a cor de um marcador "atrasado" e todos os atrasados do mapa mudaram de cor. Bug ou pattern?</summary>
+      <p>Bug, causado pelo pattern mal aplicado: o estilo compartilhado ganhou um setter. A mudança local virou global, o cenário 3.</p>
+      <p class="fu"><b>Follow-up:</b> "E se um marcador precisar de cor própria?" A cor passa a ser estado extrínseco daquele marcador, ou ele recebe outro flyweight, criado pela fábrica para a nova combinação.</p>
+      <p class="pit"><b>Erro comum:</b> copiar o estilo só para aquele marcador, sem passar pela fábrica, e perder o controle de quantos estilos existem.</p></details>
+    <details><summary>O serviço tem 30 GB de heap e alguém propõe 40 GB para caber mais cache. O que você verifica antes?</summary>
+      <p>Se o heap passa do limite de compressed oops (perto de 32 GB): acima dele, cada referência ocupa 8 bytes em vez de 4, e uma parte do ganho some. E o histograma de classes, para ver se objetos repetidos (flyweight) ou cabeçalhos (arrays primitivos) resolvem melhor.</p>
+      <p class="fu"><b>Follow-up:</b> "E as pausas do coletor?" Heap maior tende a pausas maiores com coletores tradicionais; com ZGC ou Shenandoah, a pausa importa menos, mas o custo de memória continua.</p>
+      <p class="pit"><b>Erro comum:</b> medir só a memória livre e não o que está ocupando.</p></details>
   </div>
 </section>
 
@@ -632,6 +611,7 @@ Atrasados no centro de SP: 1.136</pre>
     <li><b>Cenário 4</b>: <code>enum</code> como flyweight e arrays primitivos. São ~17 bytes por marcador, zero objetos por marcador e uma consulta por região sem alocação.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/structural/flyweight</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>. Os números de memória vêm do heap depois de <code>System.gc()</code>: variam um pouco entre execuções e entre JVMs.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/structural/flyweight/FlyweightDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=16</code>.</p>
 </section>
 </main>
 

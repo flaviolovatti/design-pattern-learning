@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: catálogo, log de SQL, colunas da tabela e arquivos que a migração toca. */
@@ -594,10 +470,11 @@ Um kind que o código não conhece
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Mappers no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Ninguém escreve todos os mappers à mão: o mercado usa um ORM (Hibernate) ou um gerador a partir do esquema (jOOQ). O que continua sendo decisão do time é o que o exemplo mostra: como representar herança e value objects nas colunas, e como mudar o esquema sem quebrar o domínio nem a versão que ainda está rodando.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -610,18 +487,127 @@ Um kind que o código não conhece
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Hibernate · herança e embutidos</span><h3>O ProductMapper configurado por anotações</h3>
+      <p><b>Problema:</b> produtos físicos e digitais com campos diferentes, e preço como <code>Money</code> no domínio.</p>
+      <p><b>Escolha:</b> <code>@Inheritance(SINGLE_TABLE)</code> com coluna discriminadora, e <code>@Embedded</code> ou <code>AttributeConverter</code> para os value objects.</p>
+      <p><b>Por quê:</b> uma tabela, uma consulta, e o domínio continua com tipos próprios.</p>
+      <p><b>Trade-off:</b> colunas de um subtipo ficam nulas para os outros, então restrições <code>NOT NULL</code> por subtipo precisam ser <code>CHECK</code> no banco ou validação no domínio.</p></div>
+    <div class="case"><span class="who">Flyway · Liquibase · expandir e contrair</span><h3>Migrar sem parar a loja</h3>
+      <p><b>Problema:</b> renomear <code>price</code> para <code>price_cents</code> enquanto a versão antiga ainda roda em metade dos servidores.</p>
+      <p><b>Escolha:</b> expandir (criar a coluna nova e gravar nas duas), migrar os dados, trocar a leitura, e só depois contrair (apagar a antiga) num deploy seguinte.</p>
+      <p><b>Por quê:</b> é o <code>ProductMapperV1</code> do exemplo: o mapper absorve a mudança, e o domínio nem percebe.</p>
+      <p><b>Trade-off:</b> uma mudança simples vira três deploys, e a coluna duplicada precisa de prazo para sumir.</p></div>
+    <div class="case"><span class="who">jOOQ · geração de código</span><h3>O esquema vira código tipado</h3>
+      <p><b>Problema:</b> SQL em string quebra em tempo de execução quando uma coluna muda.</p>
+      <p><b>Escolha:</b> o jOOQ gera classes a partir do esquema migrado; o mapper usa <code>PRODUCT.PRICE_CENTS</code> e não <code>"price"</code>.</p>
+      <p><b>Por quê:</b> renomear a coluna quebra a compilação do mapper, e não o catálogo em produção.</p>
+      <p><b>Trade-off:</b> o build precisa de um banco (ou de um container) para gerar o código.</p></div>
+    <div class="case"><span class="who">Spring Data JDBC</span><h3>Mapper sem mágica</h3>
+      <p><b>Problema:</b> carregamento preguiçoso, proxies e dirty checking surpreendendo o time.</p>
+      <p><b>Escolha:</b> mapeamento por agregado, sem lazy loading e sem contexto de persistência: carregar traz o agregado inteiro, salvar grava o agregado inteiro.</p>
+      <p><b>Por quê:</b> o comportamento do mapper fica previsível, próximo do exemplo escrito à mão.</p>
+      <p><b>Trade-off:</b> salvar um agregado com coleção pode apagar e reinserir as linhas filhas; agregados grandes ficam caros.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem como cada campo vira coluna e como o esquema muda com segurança. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JPA</td><td class="param"><code>@Enumerated</code></td><td>grava o enum como posição ou como nome</td><td><code>ORDINAL</code></td><td>inserir uma constante no meio do enum troca o significado de todas as linhas gravadas; use <code>STRING</code></td></tr>
+      <tr><td>JPA</td><td class="param"><code>@Inheritance(strategy)</code></td><td>uma tabela, uma por subtipo, ou junções</td><td><code>SINGLE_TABLE</code></td><td><code>TABLE_PER_CLASS</code> com consultas polimórficas: <code>UNION</code> de todas as tabelas</td></tr>
+      <tr><td>JPA</td><td class="param"><code>@DiscriminatorColumn(name = "kind")</code></td><td>coluna que diz o subtipo da linha</td><td><code>DTYPE</code></td><td>valor discriminador derivado do nome da classe, que muda num refactor</td></tr>
+      <tr><td>JPA</td><td class="param"><code>@Converter(autoApply = true)</code></td><td>aplica o conversor a todo atributo daquele tipo</td><td><code>false</code></td><td>esquecer o <code>@Convert</code> num campo e gravar o valor errado em silêncio</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>@Embedded</code> com todas as colunas nulas</td><td>o objeto embutido é lido como <code>null</code></td><td>—</td><td>um <code>Money</code> nulo inesperado no domínio, e <code>NullPointerException</code> longe da causa</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.jpa.hibernate.ddl-auto</code></td><td>o ORM cria ou valida o esquema</td><td><code>create-drop</code> em banco embutido; senão <code>none</code></td><td><code>update</code> em produção; use migrações e <code>validate</code></td></tr>
+      <tr><td>Flyway</td><td class="param"><code>spring.flyway.validate-on-migrate</code></td><td>falha se uma migração aplicada foi alterada</td><td><code>true</code></td><td>editar uma migração já aplicada para "corrigir" e quebrar todos os ambientes</td></tr>
+      <tr><td>Flyway</td><td class="param"><code>spring.flyway.out-of-order</code></td><td>aplica migrações com versão menor que a atual</td><td><code>false</code></td><td>branches paralelos com versões que se cruzam e uma migração ignorada</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="jpa-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="jpa-h">O catálogo mapeado com JPA e migrado com Flyway, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">Product.java · o mapeamento declarado</span>
+<pre><span class="k">@Entity</span> <span class="k">@Table</span>(name = <span class="c">"products"</span>)
+<span class="hl"><span class="k">@Inheritance</span>(strategy = SINGLE_TABLE)</span>
+<span class="hl"><span class="k">@DiscriminatorColumn</span>(name = <span class="c">"kind"</span>)</span>
+<span class="k">abstract class</span> Product {
+  <span class="k">@Id</span> String sku;
+<span class="hl">  <span class="k">@Convert</span>(converter = CentsConverter.<span class="k">class</span>)</span>
+  <span class="k">@Column</span>(name = <span class="c">"price_cents"</span>) Money price;
+  <span class="k">@Enumerated</span>(EnumType.STRING) Status status;
+}
+
+<span class="k">@Entity</span> <span class="k">@DiscriminatorValue</span>(<span class="c">"PHYSICAL"</span>)
+<span class="k">class</span> PhysicalProduct <span class="k">extends</span> Product { <span class="k">int</span> weightGrams; }
+
+<span class="k">@Entity</span> <span class="k">@DiscriminatorValue</span>(<span class="c">"DIGITAL"</span>)
+<span class="k">class</span> DigitalProduct <span class="k">extends</span> Product { String downloadUrl; }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">db/migration · expandir, depois contrair</span>
+<pre><span class="c">-- V7__add_price_cents.sql  (deploy 1: grava nas duas)</span>
+<span class="hl">ALTER TABLE products ADD COLUMN price_cents BIGINT;</span>
+UPDATE products SET price_cents = ROUND(price * 100);
+
+<span class="c">-- V8__drop_price.sql  (deploy 3: ninguém mais lê price)</span>
+<span class="hl">ALTER TABLE products DROP COLUMN price;</span></pre>
+      <p class="hint">Entre a V7 e a V8, o mapper grava nas duas colunas e lê a nova. É o par <code>ProductMapperV1</code> e <code>ProductMapper</code> do exemplo, feito em deploys, com o domínio intacto.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Teste de ida e volta</h3><p>Para cada entidade: criar, salvar, recarregar e comparar todos os campos. É o que pega a coluna esquecida no <code>toRow</code> ou no mapeamento, contra o banco real em container.</p></div>
+    <div class="note"><h3>Valide o esquema na subida</h3><p>Com <code>ddl-auto=validate</code>, uma divergência entre mapeamento e esquema impede a subida, em vez de aparecer como erro na primeira consulta de um cliente.</p></div>
+    <div class="note"><h3>Migrações compatíveis com a versão anterior</h3><p>Toda migração precisa funcionar com o código atual e com o anterior, porque o rollback do deploy não volta o banco. Remoções só no deploy seguinte.</p></div>
+    <div class="note"><h3>Migração de dados em lotes</h3><p>Um <code>UPDATE</code> em 50 milhões de linhas trava a tabela. Migre em lotes por faixa de id, fora da migração de esquema, com progresso registrado.</p></div>
+    <div class="note"><h3>Revise o SQL gerado</h3><p>Ligue o log de SQL nos testes de integração e revise as consultas de herança e de coleções. É onde o mapper genérico faz algo que ninguém pediu.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Active Record e Data Mapper?</summary><p>No Active Record, o objeto de domínio é a linha e sabe se carregar e se gravar. No Data Mapper, uma camada separada converte linha ↔ objeto, e o objeto não conhece o banco. O primeiro é mais simples; o segundo permite que objeto e tabela tenham formatos diferentes e que a regra seja testada sem banco.</p></details>
     <details><summary>Qual a diferença entre Data Mapper e Repository?</summary><p>O mapper é mecânico: converte linhas em objetos e objetos em linhas, com métodos genéricos. O repositório é a coleção de agregados na língua do domínio (<code>ordersOf(customer)</code>) e usa um mapper por baixo. Dá para ter mapper sem repositório, mas um repositório sobre banco relacional sempre tem algum mapeamento.</p></details>
     <details><summary>JPA é Active Record ou Data Mapper?</summary><p>Data Mapper: a entidade não tem <code>save()</code>; quem grava é o <code>EntityManager</code>, que junta mapper, Identity Map (o contexto de persistência) e Unit of Work (o flush). As anotações são a configuração do mapper, ainda que fiquem na própria classe.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como mapear herança numa tabela só?</summary><p>Com uma coluna discriminadora (<code>kind</code>): na leitura, um <code>switch</code> por ela decide qual tipo criar; na escrita, o tipo decide o valor e quais colunas ficam nulas. As alternativas são uma tabela por classe concreta ou uma tabela por classe com junção.</p></details>
     <details><summary>Como evitar que uma migração quebre o domínio?</summary><p>Deixando o conhecimento das colunas num lugar só (o mapper) e testando a ida e volta: gravar um objeto, ler de novo e comparar. Com isso a migração muda um arquivo, e o teste falha alto se ficou alguma coluna para trás.</p></details>
     <details><summary>Por que o <code>getOrDefault</code> do antes é perigoso?</summary><p>Porque transforma "a coluna não existe" em "o preço é zero", e o resto do código trata isso como um valor válido. Na borda com o banco, faltar coluna deve ser erro; valores padrão são decisão de domínio, explícita.</p></details>
+    <details><summary>Por que <code>@Enumerated</code> sem parâmetro é perigoso?</summary>
+      <p>Porque o padrão grava a posição da constante. Inserir uma constante nova no meio do enum, ou reordená-las, muda o significado de todas as linhas existentes, sem erro nenhum.</p>
+      <p>Use <code>EnumType.STRING</code> ou um conversor com códigos estáveis, e trate renomear uma constante como migração de dados.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de um deploy, alguns produtos passaram a aparecer como "inativos". Ninguém mudou o status. O que você procuraria?</summary>
+      <p>Um enum gravado por posição em que uma constante nova entrou antes de <code>ACTIVE</code>, ou um conversor alterado. A linha não mudou; a leitura dela, sim.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir sem perder dado?" Voltar o enum à ordem anterior, migrar a coluna para texto com um mapeamento explícito, e só então reordenar.</p>
+      <p class="pit"><b>Erro comum:</b> rodar um <code>UPDATE</code> em massa com o mapeamento novo, sem saber quais linhas foram gravadas depois do deploy.</p></details>
+    <details><summary>Uma migração que apaga uma coluna rodou e o deploy foi revertido. A versão anterior não sobe. E agora?</summary>
+      <p>A versão anterior ainda mapeava a coluna apagada. O banco não volta com o rollback do código, e a validação do esquema (ou a primeira consulta) falha.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar?" Expandir e contrair: a remoção só acontece num deploy depois de todo o código parar de usar a coluna.</p>
+      <p class="pit"><b>Erro comum:</b> escrever migrações "de volta" e confiar nelas sob pressão.</p></details>
+    <details><summary>O time quer transformar o catálogo em Active Record para "simplificar". Quando você concordaria?</summary>
+      <p>Quando os formatos coincidem: uma tabela por classe, sem herança nem value objects, poucas regras e nenhum teste de regra sem banco.</p>
+      <p class="fu"><b>Follow-up:</b> "E aqui?" Aqui há herança, preço como <code>Money</code> e regras testadas sem banco; o Active Record traria de volta o SQL ao lado da regra.</p>
+      <p class="pit"><b>Erro comum:</b> decidir pela quantidade de código, e não pela divergência entre os formatos.</p></details>
   </div>
 </section>
 
@@ -636,6 +622,7 @@ Um kind que o código não conhece
     <li><b>Cenário 4</b>: records selados e <code>Mapping</code> como par de funções; ida e volta por valor e o <code>kind</code> desconhecido recusado na borda.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/datamapper</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/datamapper/DataMapperDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=27</code>.</p>
 </section>
 </main>
 

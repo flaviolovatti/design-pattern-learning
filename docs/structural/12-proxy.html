@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style><style>
 /* Específico do 12: cadeia de proxies, rastro das chamadas e painel de autoinvocação. */
 button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
@@ -623,10 +499,11 @@ PED-2 e PED-3 não foram auditados</pre>
     <b>remoto</b> (um stub local para um objeto em outra máquina, como RMI e gRPC), <b>de cache</b> (devolve sem chamar o real) e <b>referência inteligente</b> (conta referências, registra acesso, solta recursos).</p>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Você usa proxy todo dia, quase sempre sem ver</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Proxies estão em toda aplicação Java, quase sempre gerados: o Spring embrulha beans, o Hibernate embrulha entidades, o pool embrulha conexões, o cliente HTTP declarativo embrulha uma interface. Os incidentes vêm de esquecer que há um proxy no meio: chamada interna que não passa por ele, getter que vira consulta, erro que aparece longe da causa.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Proxy</th><th>Tipo</th></tr></thead>
       <tbody>
@@ -640,17 +517,111 @@ PED-2 e PED-3 não foram auditados</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Hibernate · entidades LAZY</span><h3>Proxy virtual que vira consulta</h3>
+      <p><b>Problema:</b> carregar um pedido sem trazer junto o cliente, os itens e o endereço.</p>
+      <p><b>Escolha:</b> associações <code>LAZY</code> devolvem um proxy; o primeiro acesso dispara a consulta, se a sessão ainda estiver aberta.</p>
+      <p><b>Por quê:</b> é o <code>LazyCatalog</code>: o custo só é pago se o objeto for usado.</p>
+      <p><b>Trade-off:</b> num laço, cada <code>pedido.getCliente().getNome()</code> é uma consulta (N+1); fora da sessão, é <code>LazyInitializationException</code>.</p></div>
+    <div class="case"><span class="who">HikariCP · ProxyConnection</span><h3>close() que não fecha</h3>
+      <p><b>Problema:</b> abrir conexão com o banco custa caro, mas o código precisa chamar <code>close()</code>.</p>
+      <p><b>Escolha:</b> o pool entrega um proxy da conexão; <code>close()</code> devolve a conexão ao pool e desfaz o estado alterado (autocommit, isolamento).</p>
+      <p><b>Por quê:</b> referência inteligente: o cliente usa a interface normal e o proxy cuida do ciclo de vida.</p>
+      <p><b>Trade-off:</b> quem não chama <code>close()</code> vaza a conexão do pool, e o erro aparece como timeout em outra requisição (exemplo 69 do system design).</p></div>
+    <div class="case"><span class="who">OpenFeign · Retrofit</span><h3>Interface anotada, chamada pela rede</h3>
+      <p><b>Problema:</b> escrever clientes HTTP para dezenas de endpoints internos.</p>
+      <p><b>Escolha:</b> declarar a interface com anotações; a biblioteca gera um <code>java.lang.reflect.Proxy</code> que monta a requisição.</p>
+      <p><b>Por quê:</b> proxy remoto: o chamador programa contra uma interface Java.</p>
+      <p><b>Trade-off:</b> a chamada parece local e ganha os problemas de rede sem avisar: latência, timeout, retry e falha parcial precisam ser configurados.</p></div>
+    <div class="case"><span class="who">Spring Security · @PreAuthorize</span><h3>Proxy de proteção declarativo</h3>
+      <p><b>Problema:</b> conferir permissões em centenas de métodos de serviço.</p>
+      <p><b>Escolha:</b> <code>@PreAuthorize("hasRole('ADMIN')")</code>, avaliado por um interceptor no proxy do bean antes de chamar o método.</p>
+      <p><b>Por quê:</b> é o <code>ProtectedCatalog</code>, sem escrever a classe.</p>
+      <p><b>Trade-off:</b> autoinvocação pula a checagem: um método público sem anotação que chama o anotado internamente libera o acesso.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quando o proxy busca o objeto real, como ele é gerado e quanto tempo espera. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JPA</td><td class="param"><code>fetch = FetchType.LAZY</code></td><td>associação devolvida como proxy</td><td><code>@ManyToOne</code> e <code>@OneToOne</code>: <code>EAGER</code>; coleções: <code>LAZY</code></td><td>esquecer que <code>@ManyToOne</code> é eager por padrão e carregar meio banco a cada consulta</td></tr>
+      <tr><td>JPA</td><td class="param"><code>JOIN FETCH</code> · <code>@EntityGraph</code></td><td>traz a associação junto, sem proxy</td><td>—</td><td>usar <code>JOIN FETCH</code> em duas coleções na mesma consulta e multiplicar as linhas</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.enable_lazy_load_no_trans</code></td><td>permite inicializar proxies fora da transação</td><td><code>false</code></td><td>ligar para "resolver" a <code>LazyInitializationException</code>: cada acesso abre uma sessão e uma consulta escondidas</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.jpa.open-in-view</code></td><td>mantém a sessão aberta até a resposta, e os proxies funcionando no controller</td><td><code>true</code> (com aviso)</td><td>consultas disparadas pela serialização do JSON, sem ninguém ver</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@EnableAspectJAutoProxy(exposeProxy = true)</code> · <code>AopContext.currentProxy()</code></td><td>permite chamar o próprio proxy de dentro do bean</td><td><code>false</code></td><td>usar como solução padrão para autoinvocação, em vez de mover o método para outro bean</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Lazy</code> no ponto de injeção</td><td>injeta um proxy que resolve o bean no primeiro uso</td><td>—</td><td>esconder um ciclo de dependências que deveria ser desfeito</td></tr>
+      <tr><td>HikariCP</td><td class="param"><code>leakDetectionThreshold</code> · <code>maximumPoolSize</code></td><td>avisa quando uma conexão fica fora do pool tempo demais; tamanho do pool</td><td>0 (desligado) · 10</td><td>deixar a detecção desligada e só descobrir o vazamento quando o pool esgota</td></tr>
+      <tr><td>Spring Cloud OpenFeign</td><td class="param"><code>spring.cloud.openfeign.client.config.default.connectTimeout</code> · <code>readTimeout</code></td><td>prazos do proxy remoto</td><td>10 s · 60 s</td><td>um minuto de espera por padrão numa chamada que deveria levar 50 ms</td></tr>
+      <tr><td>gRPC</td><td class="param"><code>stub.withDeadlineAfter(...)</code></td><td>prazo da chamada remota, propagado ao servidor</td><td>sem prazo</td><td>stub sem deadline espera para sempre</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="lazy-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="lazy-h">O proxy lazy sem N+1, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">Antes · um proxy por pedido, uma consulta por acesso</span>
+<pre><span class="k">for</span> (Order o : orderRepo.findByStatus(PAID)) {
+<span class="hl">  report.add(o.getCustomer().getName());  <span class="c">// SELECT por pedido</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">OrderRepository.java · a associação vem junto</span>
+<pre><span class="k">interface</span> OrderRepository <span class="k">extends</span> JpaRepository&lt;Order, Long&gt; {
+<span class="hl">  <span class="k">@EntityGraph</span>(attributePaths = <span class="c">"customer"</span>)</span>
+  List&lt;Order&gt; findByStatus(Status s);
+}</pre>
+      <p class="hint">Com <code>spring.jpa.open-in-view=false</code>, o N+1 que a serialização escondia vira <code>LazyInitializationException</code> nos testes, e alguém decide de propósito o que buscar.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Conte as consultas por requisição</h3><p>Uma métrica ou um log com o número de SQL por requisição revela o proxy lazy em laço. Em testes, uma asserção de "no máximo N consultas" pega o N+1 antes do deploy.</p></div>
+    <div class="note"><h3>Toda chamada remota tem prazo</h3><p>Proxy remoto sem timeout é thread presa. Configure prazo por cliente, e propague o deadline da requisição de entrada quando o protocolo permitir.</p></div>
+    <div class="note"><h3>Force a conexão na subida</h3><p>Proxy preguiçoso adia o erro. Para dependências críticas, um health check que força a criação do objeto real faz o deploy falhar com credencial errada, em vez do primeiro cliente.</p></div>
+    <div class="note"><h3>Revise autoinvocação nos métodos protegidos</h3><p>Métodos com <code>@PreAuthorize</code>, <code>@Transactional</code> ou <code>@Cacheable</code> chamados de dentro da mesma classe não passam pelo proxy. Uma regra de revisão (ou de arquitetura) evita brechas de permissão.</p></div>
+    <div class="note"><h3>Ligue a detecção de vazamento</h3><p>No pool de conexões, um limite de detecção um pouco acima da transação mais longa aponta o stack trace de quem pegou a conexão e não devolveu.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Proxy e Decorator, se o código é igual?</summary><p>A forma é a mesma: implementa a interface, guarda o objeto, repassa. A intenção muda. O decorador acrescenta comportamento e costuma ser empilhado à vontade por quem monta. O proxy controla o acesso ao real: pode nem chamá-lo (proteção, cache), pode criá-lo só quando precisar (virtual) ou pode estar falando com outra máquina (remoto). Pista prática: se o proxy é quem cria o objeto real, é proxy.</p></details>
     <details><summary>Por que um método @Transactional chamado de dentro da própria classe não abre transação?</summary><p>Porque a transação é aberta pelo proxy que o Spring pôs na frente do bean. <code>this.metodo()</code> chama o objeto real direto, sem passar pelo proxy. É exatamente o que a demo mostra com <code>placeAll()</code> e <code>this.place()</code>. Correções: mover o método para outro bean, injetar o próprio bean (<code>@Lazy self</code>) e chamar <code>self.metodo()</code>, ou usar AspectJ com weaving.</p></details>
     <details><summary>Quando o Spring usa proxy JDK e quando usa CGLIB?</summary><p>O proxy JDK só implementa interfaces; o CGLIB gera uma subclasse da classe concreta. O Spring Boot usa CGLIB por padrão (<code>proxyTargetClass=true</code>), o que permite injetar pela classe. Por isso classes e métodos <code>final</code>, ou métodos <code>private</code>, não são interceptados.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como fazer o proxy virtual ser thread-safe?</summary><p>Duas threads podem chegar juntas na primeira chamada. Com um <code>if (real == null)</code> simples, as duas criam o real (duas conexões). O <code>LazyCatalog</code> usa double-checked locking com <code>volatile</code>: a leitura rápida não trava, e só a primeira criação entra no <code>synchronized</code>. Alternativas: holder idiom (se for estático) ou um <code>Lazy&lt;T&gt;</code> como o do exemplo 10.</p></details>
     <details><summary>Que problemas um proxy remoto traz?</summary><p>As falácias da computação distribuída: a rede falha, tem latência e o objeto do outro lado pode ter mudado. Um método que parece um getter pode levar segundos ou lançar erro de rede. Por isso clientes remotos bons deixam o custo visível (timeouts, retries e tipos de erro explícitos) em vez de fingir que a chamada é local.</p></details>
+    <details><summary>O que é o problema N+1 e qual a relação com proxy?</summary><p>Uma consulta traz N objetos, e o acesso a uma associação lazy em cada um dispara mais uma consulta: N+1 no total. Cada associação é um proxy virtual que vai ao banco no primeiro acesso. A solução é decidir na consulta o que vem junto (<code>JOIN FETCH</code>, <code>@EntityGraph</code>, carregamento em lote com <code>@BatchSize</code>).</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Um usuário sem permissão conseguiu alterar preços, mesmo com <code>@PreAuthorize("hasRole('ADMIN')")</code> no método. Como?</summary>
+      <p>Ele chamou outro método público do mesmo bean, sem anotação, que chamava o protegido internamente (<code>this.changePrice(...)</code>). A chamada interna não passa pelo proxy, e a checagem não roda.</p>
+      <p class="fu"><b>Follow-up:</b> "Como achar outros casos?" Uma regra de arquitetura que proíbe métodos anotados de serem chamados pela própria classe, ou anotar a classe inteira e liberar explicitamente.</p>
+      <p class="pit"><b>Erro comum:</b> mover a checagem para o controller, onde outras entradas (jobs, filas) não passam.</p></details>
+    <details><summary>A tela de pedidos ficou lenta depois de um campo novo no JSON de resposta. O código de consulta não mudou. Por quê?</summary>
+      <p>O campo novo vem de uma associação lazy. Com <code>open-in-view</code> ligado, o Jackson acessa o proxy ao serializar cada pedido e dispara uma consulta por pedido, depois que o serviço já terminou.</p>
+      <p class="fu"><b>Follow-up:</b> "Como deixar isso visível?" Desligar <code>open-in-view</code> e responder com DTOs montados no serviço, a partir de uma consulta que traz o necessário.</p>
+      <p class="pit"><b>Erro comum:</b> serializar a entidade JPA direto na resposta.</p></details>
+    <details><summary>Um serviço lento derrubou o seu, que só faz chamadas Feign para ele. Como o proxy contribuiu?</summary>
+      <p>Cada chamada ficou presa até o <code>readTimeout</code> padrão, de um minuto. As threads do servidor se esgotaram esperando, e requisições que nem dependiam do serviço lento pararam.</p>
+      <p class="fu"><b>Follow-up:</b> "Além do timeout?" Bulkhead (limite de chamadas simultâneas por dependência) e circuit breaker, como nos exemplos 06 e 07 do system design.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o pool de threads do servidor.</p></details>
   </div>
 </section>
 
@@ -665,6 +636,7 @@ PED-2 e PED-3 não foram auditados</pre>
     <li><b>Cenário 4</b>: <code>Proxies.timed</code> cronometra qualquer interface com um único handler, e <code>Proxies.audited</code> mostra a armadilha da autoinvocação.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/structural/proxy</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/structural/proxy/ProxyDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=12</code>.</p>
 </section>
 </main>
 

@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: a grade de pedidos por página, a legenda e o log de requisições. */
@@ -560,10 +436,11 @@ em lotes de página:     [50, 50, 50, 50, 30]   5 requisições</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Iteradores em toda parte</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em produção, o iterador quase nunca percorre uma lista em memória: percorre uma API paginada, um cursor de banco, um índice de busca ou um log. As decisões que importam são as do cenário 3 do exemplo: por offset ou por cursor, quantos itens por ida e quem fecha o recurso quando o cliente para no meio.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -577,18 +454,122 @@ em lotes de página:     [50, 50, 50, 50, 30]   5 requisições</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Stripe · SDKs com auto-paginação</span><h3>O OrderIterator como produto</h3>
+      <p><b>Problema:</b> clientes percorrendo milhões de cobranças, cada um reimplementando a paginação.</p>
+      <p><b>Escolha:</b> paginação por cursor (<code>starting_after</code>, <code>has_more</code>) e SDKs com <code>autoPagingIterable()</code>, que busca a próxima página sob demanda.</p>
+      <p><b>Por quê:</b> o cursor não se desloca com inserções, e o laço de paginação existe uma vez, no SDK.</p>
+      <p><b>Trade-off:</b> não dá para pular para a página 40; quem precisa disso usa filtros (por data), não números de página.</p></div>
+    <div class="case"><span class="who">PostgreSQL · JDBC fetchSize</span><h3>Exportar 10 milhões de linhas sem estourar a memória</h3>
+      <p><b>Problema:</b> uma exportação carrega o resultado inteiro e derruba o serviço.</p>
+      <p><b>Escolha:</b> <code>fetchSize</code> com autocommit desligado: o driver usa um cursor no servidor e traz as linhas em lotes, enquanto o <code>ResultSet</code> é percorrido.</p>
+      <p><b>Por quê:</b> <code>next()</code> continua igual, mas a memória fica do tamanho de um lote.</p>
+      <p><b>Trade-off:</b> a transação fica aberta durante toda a exportação, segurando a conexão e impedindo a limpeza de versões antigas no banco.</p></div>
+    <div class="case"><span class="who">Elasticsearch · search_after</span><h3>Paginação profunda tem limite</h3>
+      <p><b>Problema:</b> <code>from</code> + <code>size</code> na página 500 obriga cada shard a ordenar 25 mil documentos.</p>
+      <p><b>Escolha:</b> <code>search_after</code> com os valores de ordenação do último documento, de preferência com point in time para uma visão estável.</p>
+      <p><b>Por quê:</b> é paginação por keyset: custo constante por página.</p>
+      <p><b>Trade-off:</b> exige uma ordenação total (um campo de desempate único), senão documentos com o mesmo valor somem ou se repetem.</p></div>
+    <div class="case"><span class="who">Kafka · consumer</span><h3>Um iterador que nunca termina</h3>
+      <p><b>Problema:</b> processar um log infinito e retomar de onde parou depois de reiniciar.</p>
+      <p><b>Escolha:</b> <code>poll()</code> devolve um lote de registros, e o offset commitado é a posição salva.</p>
+      <p><b>Por quê:</b> o offset é o cursor do exemplo, guardado fora do processo.</p>
+      <p><b>Trade-off:</b> commitar o offset antes de processar perde mensagens numa queda; depois, reprocessa algumas. O consumidor precisa ser idempotente.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quanto vem por ida e se a posição é estável. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>pgjdbc</td><td class="param"><code>setFetchSize(n)</code> · <code>defaultRowFetchSize</code></td><td>linhas trazidas por ida ao servidor</td><td><code>0</code>: tudo de uma vez</td><td>definir o fetchSize com autocommit ligado: o driver ignora e carrega tudo</td></tr>
+      <tr><td>MySQL Connector/J</td><td class="param"><code>useCursorFetch=true</code> com <code>fetchSize</code></td><td>leitura em lotes por cursor no servidor</td><td>desligado: resultado inteiro em memória</td><td>supor que o fetchSize sozinho funciona como no PostgreSQL</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.jdbc.fetch_size</code></td><td>fetchSize padrão das consultas</td><td>o padrão do driver</td><td>percorrer milhões de entidades sem limpar o contexto de persistência, que guarda todas</td></tr>
+      <tr><td>Spring Data</td><td class="param"><code>Stream&lt;T&gt;</code> em repositório</td><td>percorre o resultado sob demanda</td><td>—</td><td>usar fora de uma transação ou sem try-with-resources: erro ou conexão presa</td></tr>
+      <tr><td>Spring Data</td><td class="param"><code>Window&lt;T&gt;</code> · <code>ScrollPosition.keyset()</code></td><td>paginação por cursor nos repositórios</td><td>—</td><td>ordenar por um campo não único: itens repetidos entre janelas</td></tr>
+      <tr><td>Elasticsearch</td><td class="param"><code>index.max_result_window</code></td><td>limite de <code>from + size</code></td><td>10000</td><td>aumentar o limite em vez de trocar por <code>search_after</code></td></tr>
+      <tr><td>Kafka</td><td class="param"><code>max.poll.records</code></td><td>registros por <code>poll()</code></td><td>500</td><td>lote grande e processamento lento passam do intervalo máximo entre polls</td></tr>
+      <tr><td>Kafka</td><td class="param"><code>max.poll.interval.ms</code></td><td>tempo máximo entre polls antes de sair do grupo</td><td>300000</td><td>o consumidor é expulso, a partição vai para outro, e o mesmo lote é processado duas vezes</td></tr>
+      <tr><td>Kafka</td><td class="param"><code>enable.auto.commit</code></td><td>commit periódico do offset em segundo plano</td><td><code>true</code></td><td>offset commitado antes de o processamento terminar: mensagem perdida numa queda</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="window-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="window-h">Paginação por cursor no Spring Data, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">OrderRepository.java e exportação por keyset</span>
+<pre><span class="k">interface</span> OrderRepository <span class="k">extends</span> Repository&lt;Order, Long&gt; {
+<span class="hl">  Window&lt;Order&gt; findFirst50ByStatusOrderByIdAsc(Status s, ScrollPosition p);</span>
+}
+
+<span class="k">var</span> orders = WindowIterator
+<span class="hl">    .of(pos -&gt; repo.findFirst50ByStatusOrderByIdAsc(PAID, pos))</span>
+    .startingAt(ScrollPosition.keyset());
+
+<span class="k">while</span> (orders.hasNext()) export(orders.next());  <span class="c">// busca a próxima janela sob demanda</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ou como Stream, com o recurso fechado</span>
+<pre><span class="k">@Transactional</span>(readOnly = <span class="k">true</span>)
+<span class="k">public void</span> exportAll() {
+<span class="hl">  <span class="k">try</span> (Stream&lt;Order&gt; s = repo.streamAllByStatus(PAID)) {</span>
+    s.forEach(o -&gt; { export(o); em.detach(o); });
+  }
+}</pre>
+      <p class="hint">O keyset usa "depois do id X" e não "depois de N", como o cursor do cenário 3. O Stream mantém a conexão aberta até o <code>close</code>; o <code>detach</code> impede que o contexto de persistência guarde todos os pedidos.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Cursor para APIs públicas</h3><p>Ofereça cursor opaco (codificado, não um id cru), um limite máximo por página e <code>has_more</code>. Mudar a ordenação depois quebra cursores já emitidos; trate o formato do cursor como contrato.</p></div>
+    <div class="note"><h3>Ordenação total</h3><p>Ordene sempre por um campo único ou acrescente um desempate (<code>created_at, id</code>). Sem isso, itens com o mesmo valor somem ou se repetem entre páginas.</p></div>
+    <div class="note"><h3>Feche o que abriu</h3><p>Iteradores sobre conexões, arquivos e streams HTTP precisam de try-with-resources. Monitore conexões em uso por mais tempo que o normal: é o sintoma de um iterador abandonado.</p></div>
+    <div class="note"><h3>Retentativa por página</h3><p>Uma página que falha deve ser retentada a partir do mesmo cursor, não do começo. Guarde o último cursor processado para retomar exportações longas.</p></div>
+    <div class="note"><h3>Meça páginas, não só itens</h3><p>Requisições por travessia, itens por página e latência por página mostram um consumidor que busca 230 páginas para achar um pedido, o que um filtro no servidor resolveria.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre <code>Iterable</code> e <code>Iterator</code>?</summary><p><code>Iterable</code> é a coleção: sabe criar iteradores. <code>Iterator</code> é uma travessia em andamento: tem posição. Um <code>Iterable</code> pode ser percorrido várias vezes, cada uma com um iterador novo; um <code>Iterator</code> anda uma vez e acaba.</p></details>
     <details><summary>Iterador externo ou interno?</summary><p>Externo (<code>hasNext</code>/<code>next</code>): o cliente controla o laço, pode parar, intercalar duas coleções, guardar a posição. Interno (<code>forEach</code>, streams): a coleção controla o laço e o cliente passa a função. É mais conciso e permite paralelismo, mas parar no meio só com operações de curto-circuito.</p></details>
     <details><summary>O que é um iterador fail-fast?</summary><p>Um iterador que detecta que a coleção foi modificada por fora (com um contador de modificações) e lança <code>ConcurrentModificationException</code> na próxima chamada, em vez de devolver dados inconsistentes. Os iteradores de <code>ArrayList</code> e <code>HashMap</code> são fail-fast; os de <code>ConcurrentHashMap</code> e <code>CopyOnWriteArrayList</code> são fracamente consistentes e não lançam.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Paginação por offset ou por cursor?</summary><p>Offset é simples e permite pular para a página 7, mas a posição se desloca quando há inserções ou exclusões (duplicados e itens pulados) e fica lenta em offsets grandes (o banco lê e descarta). Cursor (keyset) é estável e rápido com índice, mas só anda para a frente. Para exportações e sincronizações, cursor.</p></details>
     <details><summary>Como você implementaria um iterador para uma árvore?</summary><p>Com uma pilha explícita: comece com a raiz; em <code>next()</code>, desempilhe um nó, empilhe os filhos (em ordem inversa, para pré-ordem) e devolva o nó. Para largura, troque a pilha por uma fila. O cliente percorre a árvore com for-each sem saber que ela é recursiva.</p></details>
     <details><summary>Por que não devolver sempre uma <code>List</code>?</summary><p>Porque obriga a ter tudo em memória antes de começar, e a pagar o custo do total mesmo para achar um elemento. Um iterador (ou stream) preguiçoso processa um elemento por vez e para quando o cliente para. Devolva lista quando a coleção é pequena e vai ser lida várias vezes.</p></details>
+    <details><summary>Como exportar 10 milhões de linhas do banco sem estourar a memória?</summary>
+      <p>Leia em lotes por cursor: <code>fetchSize</code> com autocommit desligado no PostgreSQL, <code>Stream</code> do repositório em transação somente leitura, ou paginação por keyset em transações curtas.</p>
+      <p>Em ORM, desanexe ou limpe o contexto de persistência a cada lote. A alternativa por keyset evita a transação longa, ao custo de não ter uma visão única e estável dos dados.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>A exportação noturna por offset gerou pedidos duplicados e pulou outros. Por quê?</summary>
+      <p>Pedidos foram inseridos e excluídos durante a travessia, deslocando os offsets: inserções empurram itens já lidos para a página seguinte (duplicados), exclusões puxam itens para uma página já lida (pulados).</p>
+      <p class="fu"><b>Follow-up:</b> "E se não puder mudar a API?" Ordene por um campo imutável crescente e filtre por "maior que o último visto" no seu lado, ou exporte a partir de uma réplica ou snapshot.</p>
+      <p class="pit"><b>Erro comum:</b> remover duplicados no final, sem perceber que outros foram pulados.</p></details>
+    <details><summary>Depois de uma semana, o pool de conexões esgota a cada poucas horas. O que você procuraria?</summary>
+      <p>Um iterador ou Stream sobre o banco que não é fechado quando o cliente para no meio: um <code>findFirst</code> sobre um Stream de repositório, ou um laço com <code>break</code> fora de try-with-resources.</p>
+      <p class="fu"><b>Follow-up:</b> "Como confirmar?" A detecção de vazamento do pool (no HikariCP, <code>leakDetectionThreshold</code>) loga o stack trace de quem pegou a conexão.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o tamanho do pool.</p></details>
+    <details><summary>O consumidor Kafka passou a processar o mesmo lote várias vezes depois que o processamento ficou mais lento. Por quê?</summary>
+      <p>O tempo entre polls passou de <code>max.poll.interval.ms</code>: o consumidor foi considerado morto, a partição foi entregue a outro, e o offset do lote nunca foi commitado.</p>
+      <p class="fu"><b>Follow-up:</b> "O que ajustar?" Diminuir <code>max.poll.records</code>, paralelizar o processamento por lote, ou mover trabalho lento para fora do laço de poll.</p>
+      <p class="pit"><b>Erro comum:</b> só aumentar o intervalo, o que esconde consumidores realmente travados.</p></details>
   </div>
 </section>
 
@@ -603,6 +584,7 @@ em lotes de página:     [50, 50, 50, 50, 30]   5 requisições</pre>
     <li><b>Cenário 4</b>: a paginação como <code>Stream</code> preguiçoso, com <code>findFirst</code> e <code>limit</code> parando de buscar páginas.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/iterator</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/behavioral/iterator/IteratorDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=20</code>.</p>
 </section>
 </main>
 

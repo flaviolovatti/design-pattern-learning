@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento violeta para os patterns criacionais (teal = comportamentais, âmbar = estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Extras desta página: as raias do simulador de threads. Só usa variáveis do molde. */
@@ -588,10 +464,11 @@ Lazy&lt;String&gt; pool = Lazy.of(() -> "pool de 10 conexões");
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">No JDK e nos frameworks</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em código de aplicação moderno, "uma instância" é quase sempre decisão do contêiner de injeção, não da classe. O Singleton de classe sobrevive em recursos realmente únicos do processo. E existe um terceiro caso, que é o que mais quebra em produção: o que precisa ser único <em>no cluster</em>, quando o serviço roda com várias réplicas.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>O quê</th><th>Observação</th></tr></thead>
       <tbody>
@@ -605,17 +482,126 @@ Lazy&lt;String&gt; pool = Lazy.of(() -> "pool de 10 conexões");
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring · escopo singleton</span><h3>Unicidade sem acesso global</h3>
+      <p><b>Problema:</b> serviços, repositórios e clientes que devem existir uma vez, sem que cada classe chame <code>getInstance()</code>.</p>
+      <p><b>Escolha:</b> o escopo padrão dos beans é <code>singleton</code>: um por <code>ApplicationContext</code>, entregue por injeção.</p>
+      <p><b>Por quê:</b> é o "uma instância por decisão" do pacote <code>modern</code>: os testes criam outro contexto, ou outro objeto, sem truque.</p>
+      <p><b>Trade-off:</b> o bean é compartilhado por todas as threads; um campo mutável nele é estado global com outro nome.</p></div>
+    <div class="case"><span class="who">Effective Java · enum singleton</span><h3>A forma que a JVM garante</h3>
+      <p><b>Problema:</b> singleton de classe que resista a reflexão e desserialização.</p>
+      <p><b>Escolha:</b> <code>enum Config { INSTANCE; ... }</code>: a JVM garante uma instância por classloader, e serialização e reflexão não criam outra.</p>
+      <p><b>Por quê:</b> resolve os dois ataques que a demo mostra contra o construtor privado.</p>
+      <p><b>Trade-off:</b> não pode estender outra classe, é inicializado na carga da classe, e continua sendo acesso global.</p></div>
+    <div class="case"><span class="who">ShedLock · Quartz em cluster</span><h3>O "singleton" que precisa valer no cluster</h3>
+      <p><b>Problema:</b> um job agendado (fechar faturas à meia-noite) roda em cada uma das 6 réplicas do serviço.</p>
+      <p><b>Escolha:</b> antes de rodar, cada réplica tenta pegar um lock numa tabela ou no Redis; só quem pega executa, com prazo máximo de posse.</p>
+      <p><b>Por quê:</b> nenhum singleton de JVM resolve isso: cada réplica tem o seu.</p>
+      <p><b>Trade-off:</b> se o job demora mais que o prazo do lock, outra réplica pega o lock e roda em paralelo; o prazo precisa ser maior que a execução mais lenta (exemplo 12 do system design).</p></div>
+    <div class="case"><span class="who">Kubernetes · leader election</span><h3>Uma réplica ativa por vez</h3>
+      <p><b>Problema:</b> controladores e consumidores que só podem ter um ativo, mas precisam de outro pronto para assumir.</p>
+      <p><b>Escolha:</b> as réplicas disputam um objeto <code>Lease</code>; quem o renova é o líder, e as outras esperam.</p>
+      <p><b>Por quê:</b> unicidade com alta disponibilidade, o que um singleton numa máquina só não oferece.</p>
+      <p><b>Trade-off:</b> numa pausa longa de GC, o antigo líder pode achar que ainda lidera enquanto outro já assumiu; ações críticas precisam de fencing token.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quando a instância nasce, em quantos lugares ela existe e quem pode executá-la ao mesmo tempo. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring</td><td class="param"><code>@Scope</code></td><td>uma instância por contexto ou outra política</td><td><code>singleton</code></td><td>guardar estado de requisição num campo do bean singleton</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.main.lazy-initialization</code> · <code>@Lazy</code></td><td>cria os beans na primeira vez que são usados</td><td><code>false</code> (eager)</td><td>com lazy, um erro de configuração aparece na primeira requisição em vez de no deploy</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Scheduled</code></td><td>agenda um método</td><td>roda em toda instância</td><td>com 6 réplicas, o job da meia-noite roda 6 vezes</td></tr>
+      <tr><td>ShedLock</td><td class="param"><code>@SchedulerLock(name, lockAtMostFor, lockAtLeastFor)</code></td><td>garante uma execução por vez no cluster</td><td>—</td><td><code>lockAtMostFor</code> menor que a execução mais longa: o lock expira e outra réplica começa junto</td></tr>
+      <tr><td>Quartz</td><td class="param"><code>org.quartz.jobStore.isClustered</code></td><td>coordena os nós pelo banco para cada disparo rodar uma vez</td><td><code>false</code></td><td>relógios dos nós desalinhados; o Quartz em cluster depende de horário sincronizado</td></tr>
+      <tr><td>Guice</td><td class="param"><code>@Singleton</code> · <code>asEagerSingleton()</code> · <code>Stage.PRODUCTION</code></td><td>uma instância por injector, preguiçosa ou na subida</td><td>em <code>PRODUCTION</code>, singletons são criados na subida</td><td>em desenvolvimento os singletons são preguiçosos, e um erro só aparece em produção, na subida</td></tr>
+      <tr><td>Kubernetes</td><td class="param"><code>Lease</code> · <code>leaseDurationSeconds</code> · <code>renewDeadline</code></td><td>quanto tempo o líder vale sem renovar</td><td>depende do cliente</td><td>prazo curto demais troca de líder a cada pico de latência; longo demais deixa o sistema sem líder por muito tempo</td></tr>
+      <tr><td>JDK</td><td class="param"><code>volatile</code> no double-checked locking</td><td>publicação segura da instância criada</td><td>—</td><td>sem <code>volatile</code>, outra thread pode ver o objeto antes de o construtor terminar (cenário 2)</td></tr>
+      <tr><td>JDK</td><td class="param"><code>readResolve()</code></td><td>desserialização devolve a instância existente</td><td>—</td><td>sem ele, desserializar cria um segundo "singleton"</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="cluster-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="cluster-h">Um por cluster, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">SchedulingConfig.java · ShedLock com tabela no banco</span>
+<pre><span class="k">@Configuration</span>
+<span class="k">@EnableScheduling</span>
+<span class="hl"><span class="k">@EnableSchedulerLock</span>(defaultLockAtMostFor = <span class="c">"PT30M"</span>)</span>
+<span class="k">class</span> SchedulingConfig {
+  <span class="k">@Bean</span>
+  LockProvider lockProvider(DataSource ds) {
+    <span class="k">return new</span> JdbcTemplateLockProvider(
+        JdbcTemplateLockProvider.Configuration.builder()
+            .withJdbcTemplate(<span class="k">new</span> JdbcTemplate(ds))
+            .usingDbTime()
+            .build());
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">InvoiceJob.java · roda em uma réplica por vez</span>
+<pre><span class="k">@Component</span>
+<span class="k">class</span> InvoiceJob {
+  <span class="k">@Scheduled</span>(cron = <span class="c">"0 0 0 * * *"</span>, zone = <span class="c">"America/Sao_Paulo"</span>)
+<span class="hl">  <span class="k">@SchedulerLock</span>(name = <span class="c">"close-invoices"</span>,</span>
+<span class="hl">                 lockAtMostFor = <span class="c">"PT2H"</span>, lockAtLeastFor = <span class="c">"PT5M"</span>)</span>
+  <span class="k">void</span> closeInvoices() {
+    invoices.closeAllDue();   <span class="c">// idempotente mesmo assim</span>
+  }
+}</pre>
+      <p class="hint"><code>usingDbTime()</code> usa o relógio do banco, e não o de cada réplica. <code>lockAtLeastFor</code> impede que uma réplica com relógio adiantado rode o mesmo disparo logo depois.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Pergunte "único onde?"</h3><p>Na JVM, no contexto do Spring, no pod, no cluster ou na região? Cada resposta tem uma ferramenta diferente, e o singleton de classe só responde a primeira.</p></div>
+    <div class="note"><h3>Singleton sem estado mutável</h3><p>Beans compartilhados devem ser sem estado ou ter estado thread-safe documentado. Contadores e caches dentro deles precisam de estruturas concorrentes e de limite de tamanho.</p></div>
+    <div class="note"><h3>Job em cluster ainda precisa ser idempotente</h3><p>Lock distribuído reduz execuções duplicadas, mas não as elimina (lock expirado, pausa de GC). O job precisa tolerar rodar duas vezes sem cobrar ou faturar em dobro.</p></div>
+    <div class="note"><h3>Cuidado ao escalar horizontalmente</h3><p>Ao passar de 1 para N réplicas, revise todo <code>@Scheduled</code>, todo cache local e todo contador em memória: o que era "o único" passou a ser "um de N".</p></div>
+    <div class="note"><h3>Crie na subida o que é caro e obrigatório</h3><p>Inicialização eager faz o deploy falhar se a configuração estiver errada. Deixe lazy só o que é opcional ou raramente usado.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Escreva um singleton thread-safe e preguiçoso.</summary><p>A resposta curta é o holder idiom: uma classe interna estática com o campo <code>static final</code>. A JVM só carrega a classe interna no primeiro <code>get()</code>, e a inicialização de classe já é serializada pela JVM, então não há lock no caminho comum. Se pedirem double-checked locking, o ponto obrigatório é o <code>volatile</code>.</p></details>
-    <details><summary>Por que o double-checked locking sem volatile está errado?</summary><p>A atribuição <code>instance = new X()</code> não é atômica do ponto de vista de outra thread. Sem uma relação happens-before, a escrita da referência pode ficar visível antes das escritas dos campos feitas no construtor. Outra thread passa pelo primeiro <code>if</code>, vê a referência não nula e usa um objeto pela metade. O <code>volatile</code> (desde o Java 5) proíbe esse reordenamento.</p></details>
-    <details><summary>Como quebrar um singleton? E como proteger?</summary><p>Por reflexão (<code>setAccessible</code> no construtor privado), por serialização (desserializar cria outra instância), por clonagem, se a classe for <code>Cloneable</code>, e por classloaders diferentes. Enum resolve reflexão e serialização. Para classloaders não há proteção: a unicidade é por classloader.</p></details>
     <details><summary>Por que muita gente considera Singleton um anti-pattern?</summary><p>Por causa da segunda metade da definição: o acesso global. Ele esconde dependências, acopla testes pela ordem de execução (PED-1 × PED-2 na demo) e impede ter duas instâncias quando o requisito muda (multi-tenant, testes em paralelo). A alternativa é manter "uma instância" como decisão da composition root e injetar.</p></details>
     <details><summary>Eager ou lazy?</summary><p>Quase sempre eager. A carga de classe em Java já é preguiçosa: o campo <code>static final</code> só é inicializado no primeiro uso da classe. Lazy explícito só se justifica quando a classe tem outros membros estáticos usados antes e a construção é cara, ou quando ela pode falhar e você quer controlar quando.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Por que o double-checked locking sem volatile está errado?</summary><p>A atribuição <code>instance = new X()</code> não é atômica do ponto de vista de outra thread. Sem uma relação happens-before, a escrita da referência pode ficar visível antes das escritas dos campos feitas no construtor. Outra thread passa pelo primeiro <code>if</code>, vê a referência não nula e usa um objeto pela metade. O <code>volatile</code> (desde o Java 5) proíbe esse reordenamento.</p></details>
+    <details><summary>Como quebrar um singleton? E como proteger?</summary><p>Por reflexão (<code>setAccessible</code> no construtor privado), por serialização (desserializar cria outra instância), por clonagem, se a classe for <code>Cloneable</code>, e por classloaders diferentes. Enum resolve reflexão e serialização. Para classloaders não há proteção: a unicidade é por classloader.</p></details>
+    <details><summary>Qual a diferença entre um singleton de classe e um bean singleton do Spring?</summary><p>O de classe controla a própria criação e oferece acesso global (<code>getInstance()</code>); é um por classloader. O bean é um por <code>ApplicationContext</code>, criado pelo contêiner e entregue por injeção: a classe nem sabe que é única, e um teste pode criar outra instância com <code>new</code>.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Escalamos o serviço para 4 réplicas e os clientes receberam o e-mail de fatura 4 vezes. O que aconteceu?</summary>
+      <p>O job <code>@Scheduled</code> roda em cada instância. Antes havia uma réplica, e o "único" era por acaso. Agora cada réplica dispara o mesmo envio.</p>
+      <p class="fu"><b>Follow-up:</b> "Lock distribuído resolve?" Reduz para uma execução por vez, mas o envio também precisa ser idempotente: marcar cada fatura como enviada e conferir antes de enviar.</p>
+      <p class="pit"><b>Erro comum:</b> deixar o job ligado só numa réplica por variável de ambiente, e ficar sem job quando ela cai.</p></details>
+    <details><summary>Num servidor de aplicação com dois WARs, o "singleton" de configuração tem valores diferentes em cada um. Bug do Java?</summary>
+      <p>Não: cada WAR tem o seu classloader, e a mesma classe carregada duas vezes tem dois campos estáticos. O singleton de classe é único por classloader, não por JVM.</p>
+      <p class="fu"><b>Follow-up:</b> "E se precisarem compartilhar?" A classe vai para um classloader pai (a biblioteca do servidor), com o cuidado de que ela não guarde referências a classes de cada aplicação, ou o redeploy vaza memória.</p>
+      <p class="pit"><b>Erro comum:</b> trocar para <code>System.setProperty</code> como "singleton global".</p></details>
+    <details><summary>O teste A passa sozinho, o teste B passa sozinho, mas juntos o B falha. Os dois usam <code>Config.getInstance()</code>. Por quê?</summary>
+      <p>O singleton guarda estado entre testes: o A alterou a configuração e o B herdou. A ordem dos testes passou a importar, que é o sintoma clássico de estado global.</p>
+      <p class="fu"><b>Follow-up:</b> "Um método <code>reset()</code> para testes resolve?" Resolve o sintoma; o desenho certo é receber a configuração por parâmetro ou injeção, e cada teste montar a sua.</p>
+      <p class="pit"><b>Erro comum:</b> rodar os testes em uma ordem fixa para o problema sumir.</p></details>
   </div>
 </section>
 
@@ -630,6 +616,7 @@ Lazy&lt;String&gt; pool = Lazy.of(() -> "pool de 10 conexões");
     <li><b>Cenário 4</b>: a composition root com um gerador compartilhado na produção, um por teste, e <code>Lazy&lt;T&gt;</code> sob 16 threads.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/creational/singleton</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/creational/singleton/SingletonDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=10</code>.</p>
 </section>
 </main>
 

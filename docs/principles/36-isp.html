@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: a matriz canal × método, os papéis e o log do job. */
@@ -608,10 +484,11 @@ Antes, cada um deles enxergava 13.</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Interfaces de papel no JDK e no Spring</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>No mercado, o ISP aparece tanto em interfaces Java quanto em contratos maiores: SDKs divididos por serviço, repositórios que expõem só o que o domínio usa, e APIs geradas a partir de interfaces que expõem mais do que deveriam. O sintoma é sempre o do exemplo: um implementador escrevendo stubs, ou um cliente que recebe poder que não pediu.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -624,18 +501,124 @@ Antes, cada um deles enxergava 13.</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">AWS SDK for Java v2 · clientes por serviço</span><h3>Depender só do que usa, também no build</h3>
+      <p><b>Problema:</b> o SDK v1 inteiro trazia centenas de serviços para quem só usava S3.</p>
+      <p><b>Escolha:</b> um artefato por serviço (<code>s3</code>, <code>sqs</code>), com uma BOM para alinhar versões.</p>
+      <p><b>Por quê:</b> o ISP aplicado a dependências: menos código no classpath, menos atualizações forçadas.</p>
+      <p><b>Trade-off:</b> mais dependências para declarar, e versões que precisam andar juntas.</p></div>
+    <div class="case"><span class="who">Spring Data REST</span><h3>A interface gorda vira API pública</h3>
+      <p><b>Problema:</b> um repositório que estende <code>CrudRepository</code> é exportado como API HTTP, e <code>delete</code> fica acessível a quem não deveria.</p>
+      <p><b>Escolha:</b> estender <code>Repository</code> e declarar só os métodos usados, ou marcar métodos como não exportados.</p>
+      <p><b>Por quê:</b> o que a interface promete, a API expõe.</p>
+      <p><b>Trade-off:</b> cada método novo precisa ser declarado de propósito, o que é a intenção.</p></div>
+    <div class="case"><span class="who">Mockito · stubs estritos</span><h3>O fake gordo denuncia a interface gorda</h3>
+      <p><b>Problema:</b> testes com dezenas de <code>when(...)</code> para uma interface da qual o código usa dois métodos.</p>
+      <p><b>Escolha:</b> stubs estritos acusam configurações que o teste não usa; fakes escritos à mão por papel substituem mocks gigantes.</p>
+      <p><b>Por quê:</b> o tamanho do fake é a medida mais rápida do quanto o cliente depende do que não usa.</p>
+      <p><b>Trade-off:</b> stubs estritos quebram testes legados, que precisam ser limpos de uma vez.</p></div>
+    <div class="case"><span class="who">APIs publicadas · migração por papéis</span><h3>Dividir sem quebrar quem implementa</h3>
+      <p><b>Problema:</b> uma interface pública com muitos implementadores externos precisa ser dividida.</p>
+      <p><b>Escolha:</b> criar as interfaces de papel ao lado, fazer a antiga estendê-las, migrar os clientes para os papéis e só depois depreciar a antiga.</p>
+      <p><b>Por quê:</b> é a resposta à pergunta 6 do exemplo, feita pelas bibliotecas que têm usuários de verdade.</p>
+      <p><b>Trade-off:</b> durante a migração, as duas formas convivem e precisam ser documentadas.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quanto cada cliente enxerga e acusam quando o fake ficou maior do que o uso. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Data</td><td class="param"><code>extends Repository&lt;T, ID&gt;</code> em vez de <code>JpaRepository</code></td><td>expõe só os métodos declarados</td><td>—</td><td>herdar <code>deleteAll</code> e <code>findAll</code> por conveniência</td></tr>
+      <tr><td>Spring Data</td><td class="param"><code>@NoRepositoryBean</code></td><td>interface base de papel que não vira bean</td><td>—</td><td>a interface base virar um repositório e falhar na subida</td></tr>
+      <tr><td>Spring Data REST</td><td class="param"><code>spring.data.rest.detection-strategy</code></td><td>quais repositórios viram API HTTP</td><td><code>default</code>: interfaces públicas</td><td>repositórios internos exportados sem ninguém pedir; use <code>annotated</code></td></tr>
+      <tr><td>Spring Data REST</td><td class="param"><code>@RestResource(exported = false)</code></td><td>esconde um método da API</td><td>exportado</td><td><code>delete</code> acessível pela API porque estava na interface</td></tr>
+      <tr><td>Mockito</td><td class="param"><code>Strictness.STRICT_STUBS</code></td><td>falha em stubs não usados</td><td>padrão com <code>MockitoExtension</code></td><td>trocar para <code>LENIENT</code> para "passar" e esconder fakes gordos</td></tr>
+      <tr><td>Java</td><td class="param">método <code>default</code> que lança <code>UnsupportedOperationException</code></td><td>faz a mudança compilar sem tocar os implementadores</td><td>—</td><td>o stub volta, escondido na interface</td></tr>
+      <tr><td>JPMS</td><td class="param"><code>exports</code> só do pacote de API</td><td>o resto do módulo fica inacessível</td><td>nada exportado</td><td>exportar o pacote de implementação "para os testes"</td></tr>
+      <tr><td>AWS SDK v2</td><td class="param">BOM <code>software.amazon.awssdk:bom</code> + módulos por serviço</td><td>só os clientes usados, versões alinhadas</td><td>—</td><td>depender do artefato agregado e trazer todos os serviços</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="roles-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="roles-h">Papéis pequenos e fakes de uma linha, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ReturnsJob.java · depende só de quem estorna</span>
+<pre><span class="hl"><span class="k">interface</span> ReturnsHandler {</span>
+  List&lt;ReturnRequest&gt; pendingReturns();
+  <span class="k">void</span> refund(String returnId);
+}
+
+<span class="k">class</span> ReturnsJob {
+  <span class="k">private final</span> List&lt;ReturnsHandler&gt; channels;  <span class="c">// MegaMarket e FeiraLocal</span>
+  <span class="k">void</span> run() {
+    channels.forEach(ch -&gt; ch.pendingReturns().forEach(r -&gt; ch.refund(r.id())));
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ReturnsJobTest.java · o fake do papel</span>
+<pre><span class="hl"><span class="k">var</span> fake = <span class="k">new</span> ReturnsHandler() {</span>
+  List&lt;String&gt; refunded = <span class="k">new</span> ArrayList&lt;&gt;();
+  <span class="k">public</span> List&lt;ReturnRequest&gt; pendingReturns() { <span class="k">return</span> List.of(r1, r2); }
+  <span class="k">public void</span> refund(String id) { refunded.add(id); }
+};
+<span class="k">new</span> ReturnsJob(List.of(fake)).run();
+assertThat(fake.refunded).containsExactly(<span class="c">"R-1"</span>, <span class="c">"R-2"</span>);</pre>
+      <p class="hint">A vitrine social nem aparece no job: ela não implementa <code>ReturnsHandler</code>, e não precisa de stub. O fake tem dois métodos, os dois que o job usa.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Procure os stubs</h3><p>Busque <code>UnsupportedOperationException</code> e métodos vazios em implementações. Cada um é um cliente recebendo um implementador que finge ser capaz.</p></div>
+    <div class="note"><h3>Revise o que está exportado</h3><p>Liste os endpoints gerados a partir de interfaces (Spring Data REST, gRPC) e compare com o que deveria ser público. Interface gorda vira superfície de ataque.</p></div>
+    <div class="note"><h3>Dependências por uso</h3><p>Ferramentas de análise de dependências (<code>dependency:analyze</code>) mostram artefatos declarados e não usados. Menos dependências, menos atualizações de segurança forçadas.</p></div>
+    <div class="note"><h3>Recompilação em cascata</h3><p>Se mudar um método força o deploy de serviços que nunca o chamam, a interface compartilhada está larga demais. Meça quantos módulos cada mudança obriga a reconstruir.</p></div>
+    <div class="note"><h3>Depreciação com prazo</h3><p>Ao dividir uma interface publicada, marque a antiga como obsoleta com data de remoção e monitore quem ainda a implementa.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que diz o Interface Segregation Principle?</summary><p>Que nenhum cliente deve ser forçado a depender de métodos que não usa. Em vez de uma interface geral, várias interfaces pequenas, cada uma do tamanho de um papel que algum cliente precisa.</p></details>
     <details><summary>Como reconhecer uma violação no código?</summary><p>Implementações com métodos vazios, <code>return null</code> ou <code>UnsupportedOperationException</code>; fakes de teste com dezenas de métodos para exercitar dois; e mudanças num método que obrigam a mexer em classes que nunca o chamam.</p></details>
     <details><summary>ISP e SRP não são a mesma coisa?</summary><p>São parentes. O SRP olha para a classe e pergunta quantos motivos ela tem para mudar. O ISP olha para a interface do ponto de vista de quem a usa e pergunta se cada cliente precisa de tudo o que ela oferece.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Por que um método vazio é pior do que uma exceção?</summary><p>A exceção falha alto: alguém vê o job parar. O método vazio falha em silêncio: no exemplo, o backoffice marca 5 devoluções como estornadas e ninguém estornou. Os dois são sintomas da mesma interface grande demais.</p></details>
     <details><summary>Dá para exagerar?</summary><p>Dá: uma interface por método espalha o que é um papel coeso e deixa as classes com listas enormes de <code>implements</code>. O critério é o cliente: agrupe o que um mesmo cliente usa junto.</p></details>
     <details><summary>Como aplicar numa interface que já tem muitos implementadores?</summary><p>Extraia as interfaces de papel, faça a interface antiga estender todas elas (assim nada quebra) e mude os clientes, um a um, para depender só do papel que usam. Quando ninguém mais depender da antiga, ela pode sair.</p></details>
+    <details><summary>Como uma interface gorda vira um problema de segurança?</summary>
+      <p>Quando a interface é exposta por geração automática (repositórios exportados como HTTP, serviços gRPC, proxies remotos), tudo o que ela promete fica acessível. Um <code>delete</code> herdado "por conveniência" vira um endpoint.</p>
+      <p>Interfaces de papel limitam o que cada cliente pode fazer, e a exposição passa a ser uma decisão por método.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>A equipe acrescentou <code>syncAds</code> à interface dos marketplaces, e a integração com a vitrine social parou de compilar. Qual a resposta certa?</summary>
+      <p>Criar um papel <code>AdsManager</code> implementado só por quem tem anúncios, e fazer o painel de anúncios depender dele.</p>
+      <p class="fu"><b>Follow-up:</b> "E um método <code>default</code> que lança?" Faz compilar, mas devolve o stub ao código, agora escondido; o painel descobre em produção que a vitrine não tem anúncios.</p>
+      <p class="pit"><b>Erro comum:</b> implementar <code>syncAds</code> vazio na vitrine.</p></details>
+    <details><summary>Um teste precisa de 30 linhas de <code>when(...)</code> para testar um job que usa dois métodos. O que isso indica?</summary>
+      <p>O job depende de uma interface muito maior do que o seu uso. O fake gordo é o sintoma mais barato de detectar de uma violação do ISP.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir sem mudar todos os implementadores?" Extraia a interface de papel e faça a grande estendê-la; o job passa a depender do papel.</p>
+      <p class="pit"><b>Erro comum:</b> criar um helper de teste que configura o mock gordo.</p></details>
+    <details><summary>Alguém dividiu uma interface de 13 métodos em 13 interfaces de um método. Melhorou?</summary>
+      <p>Provavelmente não. Métodos que sempre andam juntos para o mesmo cliente formam um papel; separá-los só cria listas ilegíveis de <code>implements</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "Como achar o corte?" Pelos clientes: agrupe os métodos que cada cliente usa junto.</p>
+      <p class="pit"><b>Erro comum:</b> medir o ISP pelo número de métodos por interface.</p></details>
   </div>
 </section>
 
@@ -650,6 +633,7 @@ Antes, cada um deles enxergava 13.</pre>
     <li><b>Cenário 4</b>: capacidades seladas como records de funções, pattern matching no job e um fake feito de lambdas.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/principles/isp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/principles/isp/IspDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=36</code>.</p>
 </section>
 </main>
 

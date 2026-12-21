@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento violeta para os patterns criacionais (teal = comportamentais, âmbar = estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,116 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #141221;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Extras do simulador do Builder: formulário, chips de header, painéis de código e passos do step builder. */
@@ -608,10 +499,11 @@ StepBuilder.to("https://api.pagamentos/charge")
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Builders que você já usa</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em Java, Builder é o jeito padrão de montar objetos imutáveis com muitos campos: o JDK usa, os SDKs usam, e geradores de código (Lombok, Immutables, Protobuf) escrevem o builder por você. O que muda entre eles é onde fica a validação, o que acontece com valores padrão e se o builder pode ser reaproveitado.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Builder</th><th>Detalhe</th></tr></thead>
       <tbody>
@@ -626,18 +518,125 @@ StepBuilder.to("https://api.pagamentos/charge")
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">JDK · java.net.http</span><h3>Obrigatório na entrada, imutável na saída</h3>
+      <p><b>Problema:</b> requisições HTTP com URI, método, headers, corpo e timeout, criadas em muitas threads.</p>
+      <p><b>Escolha:</b> <code>HttpRequest.newBuilder(uri)</code> e <code>HttpClient.newBuilder()</code>: o obrigatório vem no método de entrada, <code>build()</code> devolve um objeto imutável e compartilhável.</p>
+      <p><b>Por quê:</b> é exatamente o desenho do <code>HttpRequestSpec</code> do exemplo.</p>
+      <p><b>Trade-off:</b> não há timeout por padrão; uma requisição sem <code>.timeout(...)</code> espera o quanto o servidor quiser.</p></div>
+    <div class="case"><span class="who">Lombok · @Builder</span><h3>O builder gerado, e as suas pegadinhas</h3>
+      <p><b>Problema:</b> escrever e manter builders à mão para dezenas de classes.</p>
+      <p><b>Escolha:</b> <code>@Builder</code> gera o builder em tempo de compilação; <code>@Singular</code> gera métodos para adicionar a coleções e <code>toBuilder = true</code> deriva um objeto de outro.</p>
+      <p><b>Por quê:</b> elimina o boilerplate do cenário 2.</p>
+      <p><b>Trade-off:</b> não há <code>build()</code> com validação, a não ser que você escreva; e o valor de um campo inicializado na classe é ignorado pelo builder sem <code>@Builder.Default</code>.</p></div>
+    <div class="case"><span class="who">Protobuf · mensagens geradas</span><h3>O builder como único jeito de criar</h3>
+      <p><b>Problema:</b> mensagens trocadas entre serviços, que precisam ser imutáveis e compatíveis entre versões.</p>
+      <p><b>Escolha:</b> o código gerado tem só <code>newBuilder()...build()</code> e <code>toBuilder()</code>; o objeto final não tem setters.</p>
+      <p><b>Por quê:</b> a mensagem pode ser compartilhada entre threads e serializada sem medo de mudar no meio.</p>
+      <p><b>Trade-off:</b> no proto3, campo não preenchido é indistinguível do valor padrão (zero, string vazia) se não for declarado <code>optional</code>.</p></div>
+    <div class="case"><span class="who">Immutables · step builder</span><h3>Obrigatórios garantidos pelo compilador</h3>
+      <p><b>Problema:</b> esquecer um campo obrigatório só aparece em runtime, no <code>build()</code>.</p>
+      <p><b>Escolha:</b> geradores como o Immutables podem emitir um builder em etapas: cada método obrigatório devolve a interface da etapa seguinte, e <code>build()</code> só aparece no fim.</p>
+      <p><b>Por quê:</b> é o <code>StepBuilder</code> do cenário 4, sem escrever as interfaces à mão.</p>
+      <p><b>Trade-off:</b> a ordem dos obrigatórios vira parte da API, e mensagens de erro de compilação ficam mais difíceis de ler.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem valores padrão, validação e o que acontece com coleções. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Lombok</td><td class="param"><code>@Builder.Default</code></td><td>mantém o valor inicial do campo quando o builder não o define</td><td>sem a anotação, o builder usa zero ou <code>null</code></td><td><code>private int retries = 3;</code> vira 0 em todo objeto criado pelo builder</td></tr>
+      <tr><td>Lombok</td><td class="param"><code>@Singular</code></td><td>gera <code>header(k, v)</code> além de <code>headers(map)</code>, e coleções imutáveis no produto</td><td>sem a anotação, a coleção do builder é passada direto</td><td>sem <code>@Singular</code>, o produto guarda a mesma lista que o chamador continua alterando</td></tr>
+      <tr><td>Lombok</td><td class="param"><code>@Builder(toBuilder = true)</code></td><td>deriva um objeto novo a partir de um pronto</td><td><code>false</code></td><td>derivar e esquecer que o novo objeto herdou um campo sensível (token) do original</td></tr>
+      <tr><td>JDK</td><td class="param"><code>HttpRequest.Builder.timeout(Duration)</code> · <code>HttpClient.Builder.connectTimeout</code></td><td>prazo da resposta e da conexão</td><td>sem limite</td><td>requisição sem timeout prende uma thread enquanto o servidor não responde</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>@JsonDeserialize(builder = X.Builder.class)</code> · <code>@JsonPOJOBuilder(withPrefix = "")</code></td><td>desserializa JSON pelo builder, mantendo o produto imutável</td><td>prefixo <code>with</code></td><td>métodos do builder sem prefixo e o Jackson não acha nenhum: campos ignorados em silêncio</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>FAIL_ON_UNKNOWN_PROPERTIES</code></td><td>falha ao receber campo que o produto não conhece</td><td><code>true</code> (no Spring Boot, <code>false</code>)</td><td>contar com o erro para detectar campo digitado errado e descobrir que o Boot desliga a falha</td></tr>
+      <tr><td>Immutables</td><td class="param"><code>@Value.Style(stagedBuilder = true)</code></td><td>gera step builder para os atributos obrigatórios</td><td><code>false</code></td><td>trocar a ordem dos atributos na classe e quebrar quem já usava o builder</td></tr>
+      <tr><td>Protobuf</td><td class="param"><code>optional</code> em campos proto3 · <code>hasX()</code></td><td>distingue "não preenchido" de "valor padrão"</td><td>sem presença</td><td>um <code>retries = 0</code> intencional é lido como "não informado" e trocado pelo padrão do servidor</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="lombok-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="lombok-h">Builder gerado com validação, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">Request.java · Lombok numa classe: padrões, mas sem validação</span>
+<pre><span class="k">@Value</span>
+<span class="k">@Builder</span>(toBuilder = <span class="k">true</span>)
+<span class="k">class</span> Request {
+  <span class="k">@NonNull</span> URI url;
+  <span class="k">@Builder.Default</span> String method = <span class="c">"GET"</span>;
+<span class="hl">  <span class="k">@Builder.Default</span> Duration timeout = Duration.ofSeconds(5);</span>
+  <span class="k">@Builder.Default</span> <span class="k">int</span> retries = 0;
+  <span class="k">@Singular</span> Map&lt;String, String&gt; headers;
+  <span class="c">// o build() gerado só chama o construtor:</span>
+  <span class="c">// "POST com retry sem Idempotency-Key" passa</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">Request.java · Lombok num record: o build() passa pela validação</span>
+<pre><span class="k">@Builder</span>(toBuilder = <span class="k">true</span>)
+<span class="k">record</span> Request(URI url, String method, Duration timeout,
+               <span class="k">int</span> retries, <span class="k">@Singular</span> Map&lt;String, String&gt; headers) {
+  Request {   <span class="c">// construtor compacto: roda em todo build()</span>
+    Objects.requireNonNull(url, <span class="c">"url"</span>);
+    method  = method  == <span class="k">null</span> ? <span class="c">"GET"</span> : method;
+    timeout = timeout == <span class="k">null</span> ? Duration.ofSeconds(5) : timeout;
+<span class="hl">    <span class="k">if</span> (retries &gt; 0 &amp;&amp; method.equals(<span class="c">"POST"</span>) &amp;&amp; !headers.containsKey(<span class="c">"Idempotency-Key"</span>))</span>
+<span class="hl">      <span class="k">throw new</span> IllegalArgumentException(<span class="c">"POST com retry exige Idempotency-Key"</span>);</span>
+  }
+}</pre>
+      <p class="hint">A regra do POST com retry é a das "30 cobranças repetidas" do exemplo: ela só pode ficar num lugar que vê o objeto inteiro. Em records, <code>@Builder.Default</code> não existe; os padrões vão para o construtor compacto.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Valores padrão explícitos e seguros</h3><p>Timeout, retries e tamanhos de pool com padrão definido no builder. "Sem timeout" nunca deveria ser o padrão de um cliente que vai para produção.</p></div>
+    <div class="note"><h3>Valide uma vez, no fim</h3><p>Regras que cruzam campos (POST com retry exige chave de idempotência) ficam no <code>build()</code> ou no construtor compacto. Validar em cada setter do builder não pega a combinação.</p></div>
+    <div class="note"><h3>Builder não é compartilhado</h3><p>O builder é mutável e não é thread-safe. Guarde o produto em campos estáticos ou beans, nunca o builder; e não reuse um builder entre requisições.</p></div>
+    <div class="note"><h3>Cuidado com toBuilder e dados sensíveis</h3><p>Derivar uma requisição de outra copia headers de autenticação. Revise o que o objeto original carrega antes de usá-lo como modelo.</p></div>
+    <div class="note"><h3>Test data builders também têm padrão</h3><p>Nos testes, <code>aPedido().pago().build()</code> com padrões sensatos deixa à vista só o que importa para o caso. Mantenha esses builders junto do código de teste, não no código de produção.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Por que não usar só setters?</summary><p>Porque o JavaBean existe antes de estar pronto e continua mutável depois. Não há um momento para validar o objeto inteiro, ele pode ser usado pela metade (o <code>NullPointerException</code> do <code>send()</code> sem URL) e quem compartilha a referência compartilha as mudanças (o token de admin que vazou). O builder separa a fase mutável (o builder) da fase pronta (o produto imutável).</p></details>
     <details><summary>Qual a diferença entre o Builder do GoF e o do Effective Java?</summary><p>O GoF descreve um <b>Director</b> que conhece a receita de passos e um builder abstrato com várias implementações (o mesmo roteiro produzindo, por exemplo, RTF ou texto puro). O do Effective Java (item 2) é uma classe aninhada com métodos fluentes, focada em criar um único tipo com muitos parâmetros opcionais. O segundo é o que se usa quase sempre em Java.</p></details>
+    <details><summary>Quando um record substitui o builder?</summary><p>Quando há poucos campos, de tipos diferentes, e quase todos obrigatórios. O construtor compacto valida e copia, e os withers derivam variações. Passando de 4 ou 5 campos, ou com dois <code>int</code> seguidos, a chamada volta a ser posicional e o builder volta a valer a pena.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Onde fica a validação, nos métodos do builder ou no build()?</summary><p>Nos dois, com papéis diferentes. O que é inválido por si só pode falhar cedo (a URL que não é https falha em <code>builder(url)</code>). O que depende de mais de um campo só pode ser verificado em <code>build()</code>: "POST com retry exige Idempotency-Key" envolve método, retries e headers.</p></details>
     <details><summary>Builder deixa o produto thread-safe?</summary><p>O produto, sim, se for imutável de verdade: campos <code>final</code> e coleções copiadas (<code>Map.copyOf</code>). O builder, não: é um objeto mutável comum e não deve ser compartilhado entre threads enquanto está sendo montado.</p></details>
-    <details><summary>Quando um record substitui o builder?</summary><p>Quando há poucos campos, de tipos diferentes, e quase todos obrigatórios. O construtor compacto valida e copia, e os withers derivam variações. Passando de 4 ou 5 campos, ou com dois <code>int</code> seguidos, a chamada volta a ser posicional e o builder volta a valer a pena.</p></details>
     <details><summary>O que é um step builder e qual o custo?</summary><p>Um builder em que cada método devolve uma interface diferente, de modo que só os métodos válidos naquele passo existem. A regra vira tipo e o erro vira erro de compilação. O custo é uma interface por passo e uma API difícil de mudar: uma regra nova pode exigir redesenhar a cadeia inteira.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Usamos Lombok <code>@Builder</code> e, depois de um deploy, todas as chamadas passaram a ser feitas sem retry. O campo tinha <code>= 3</code>. O que houve?</summary>
+      <p>Sem <code>@Builder.Default</code>, o Lombok ignora o inicializador do campo: quem usa o builder e não chama <code>.retries(...)</code> recebe 0. O <code>= 3</code> só vale para o construtor sem argumentos.</p>
+      <p class="fu"><b>Follow-up:</b> "Como pegar isso antes?" Um teste que monta o objeto pelo builder sem definir nada e confere os padrões; o Lombok também emite um aviso de compilação, que costuma ser ignorado.</p>
+      <p class="pit"><b>Erro comum:</b> corrigir passando <code>.retries(3)</code> em cada chamada.</p></details>
+    <details><summary>Dois objetos criados pelo mesmo builder passaram a ter os mesmos headers, e um deles nem deveria ter autenticação. Por quê?</summary>
+      <p>O builder guardou a referência ao mapa, e o produto também. Reusar o builder e alterar o mapa mudou os dois produtos. Faltou cópia defensiva no <code>build()</code> (<code>Map.copyOf</code>).</p>
+      <p class="fu"><b>Follow-up:</b> "E se o builder for reusado de propósito?" Então o <code>build()</code> copia tudo e o builder documenta que pode ser reusado, como o <code>ProcessBuilder</code>.</p>
+      <p class="pit"><b>Erro comum:</b> expor o <code>Map</code> do produto por um getter que devolve a coleção mutável.</p></details>
+    <details><summary>A API recebe um JSON e o objeto montado pelo builder vem com campos nulos, sem erro. O que verificar?</summary>
+      <p>O mapeamento do Jackson para o builder: o prefixo esperado (<code>with</code> por padrão), a anotação <code>@JsonPOJOBuilder</code> e se <code>FAIL_ON_UNKNOWN_PROPERTIES</code> está desligado (como no Spring Boot), o que esconde campos que não foram associados.</p>
+      <p class="fu"><b>Follow-up:</b> "Como garantir que obrigatório chegou?" Validação no <code>build()</code> ou Bean Validation no DTO de entrada, que vira 400 em vez de objeto incompleto.</p>
+      <p class="pit"><b>Erro comum:</b> tornar todos os campos opcionais para "o JSON passar".</p></details>
   </div>
 </section>
 
@@ -652,6 +651,7 @@ StepBuilder.to("https://api.pagamentos/charge")
     <li><b>Cenário 4</b>: o record com withers, o step builder tipado e o <code>HttpRequest.newBuilder</code> do JDK.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/creational/builder</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/creational/builder/BuilderDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=08</code>.</p>
 </section>
 </main>
 

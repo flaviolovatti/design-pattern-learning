@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: a máquina de estados do simulador e os painéis de campos e histórico. */
@@ -606,10 +482,11 @@ button.solid { background: var(--fg); border-color: var(--fg); color: var(--surf
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Máquinas de estado em toda parte</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em produção, a máquina de estados quase sempre precisa de três coisas que o pattern não traz: ser <em>persistida</em> (o pedido vive mais que a requisição), resistir a <em>concorrência</em> (dois cancelamentos ao mesmo tempo) e ser <em>visível</em> (alguém precisa ver o diagrama). As ferramentas abaixo resolvem partes diferentes disso.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Estados</th><th>Observação</th></tr></thead>
       <tbody>
@@ -623,18 +500,122 @@ button.solid { background: var(--fg); border-color: var(--fg); color: var(--surf
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Stripe · PaymentIntent</span><h3>Uma máquina de estados como API pública</h3>
+      <p><b>Problema:</b> pagamentos com autenticação 3-D Secure, captura posterior e falhas assíncronas, consumidos por milhares de integrações.</p>
+      <p><b>Escolha:</b> o objeto tem um <code>status</code> explícito (<code>requires_payment_method</code>, <code>requires_action</code>, <code>processing</code>, <code>requires_capture</code>, <code>succeeded</code>, <code>canceled</code>) e cada operação só é aceita em alguns deles.</p>
+      <p><b>Por quê:</b> quem integra programa contra os estados, não contra uma sequência de chamadas; transições inválidas voltam como erro, como o default que recusa do exemplo.</p>
+      <p><b>Trade-off:</b> estados novos na API quebram clientes com <code>switch</code> sem default; por isso a documentação pede para tratar status desconhecidos.</p></div>
+    <div class="case"><span class="who">Spring Statemachine</span><h3>Estados, eventos e guardas declarados</h3>
+      <p><b>Problema:</b> fluxos com muitos estados, guardas ("só envia se o antifraude aprovou") e ações nas transições.</p>
+      <p><b>Escolha:</b> a máquina é configurada (<code>source → target</code> por <code>event</code>, com <code>guard</code> e <code>action</code>), com estados aninhados e persistência por um <code>StateMachinePersister</code>.</p>
+      <p><b>Por quê:</b> a tabela de transições fica num lugar só, como o <code>switch</code> do pacote <code>modern</code>.</p>
+      <p><b>Trade-off:</b> a máquina é um objeto com estado e não é thread-safe; uma instância por pedido, recriada a partir do banco, ou o estado de um pedido vaza para outro.</p></div>
+    <div class="case"><span class="who">AWS Step Functions · Temporal</span><h3>A máquina de estados persistida e durável</h3>
+      <p><b>Problema:</b> processos de dias (pagamento, envio, devolução) que precisam sobreviver a deploys e esperar por eventos externos.</p>
+      <p><b>Escolha:</b> o motor guarda o estado atual e o histórico, executa a próxima etapa, espera por timers ou sinais e retoma depois de uma queda.</p>
+      <p><b>Por quê:</b> a transição deixa de ser um método no objeto e passa a ser um passo registrado (exemplo 82 do system design).</p>
+      <p><b>Trade-off:</b> no Step Functions, o tipo Standard dura até um ano e executa cada passo uma vez; o Express é mais barato e rápido, mas dura até 5 minutos e é "pelo menos uma vez".</p></div>
+    <div class="case"><span class="who">XState · statecharts</span><h3>O diagrama é o código</h3>
+      <p><b>Problema:</b> telas com estados combinados (carregando, erro, editando, salvando) que viram uma pilha de booleanos.</p>
+      <p><b>Escolha:</b> statecharts (estados aninhados e paralelos) definidos como dado, com um visualizador que desenha a máquina a partir do código.</p>
+      <p><b>Por quê:</b> resolve a explosão de estados que as notas acima descrevem, separando dimensões em regiões paralelas.</p>
+      <p><b>Trade-off:</b> a curva de aprendizado de statecharts; para três estados, um <code>switch</code> é mais claro.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>A maioria dos problemas de máquina de estados em produção é de persistência e de concorrência, não de lógica. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JPA</td><td class="param"><code>@Enumerated(EnumType.STRING)</code></td><td>grava o nome do estado em vez da posição no enum</td><td><code>ORDINAL</code></td><td>com <code>ORDINAL</code>, acrescentar <code>EM_DEVOLUCAO</code> no meio do enum muda o significado de todas as linhas gravadas</td></tr>
+      <tr><td>JPA / Hibernate</td><td class="param"><code>@Version</code></td><td>detecta duas transições concorrentes no mesmo pedido</td><td>sem versão</td><td>dois cancelamentos leem PAGO e os dois estornam (nota "Concorrência" acima)</td></tr>
+      <tr><td>SQL</td><td class="param"><code>UPDATE ... SET status = 'CANCELADO' WHERE id = ? AND status = 'PAGO'</code></td><td>transição atômica: só vale se o estado ainda for o esperado</td><td>—</td><td>não conferir o número de linhas afetadas; zero linhas significa que outro já mudou o estado</td></tr>
+      <tr><td>SQL</td><td class="param"><code>CHECK (status IN (...))</code> · tabela de transições</td><td>o banco recusa estados inexistentes</td><td>—</td><td>esquecer de migrar o <code>CHECK</code> junto com o estado novo e falhar só em produção</td></tr>
+      <tr><td>Spring Statemachine</td><td class="param"><code>StateMachineFactory</code> · <code>StateMachinePersister</code></td><td>uma máquina por entidade, reidratada do armazenamento</td><td>—</td><td>declarar a máquina como bean singleton e compartilhá-la entre pedidos</td></tr>
+      <tr><td>Spring Statemachine</td><td class="param"><code>withExternal().source(...).target(...).event(...).guard(...)</code></td><td>declara uma transição e sua condição</td><td>—</td><td>evento sem transição é ignorado em silêncio; confira o retorno de <code>sendEvent</code></td></tr>
+      <tr><td>AWS Step Functions</td><td class="param">tipo da máquina: <code>STANDARD</code> · <code>EXPRESS</code></td><td>duração máxima e garantia de execução de cada passo</td><td><code>STANDARD</code></td><td>usar Express para fluxo com cobrança e descobrir que um passo pode rodar duas vezes</td></tr>
+      <tr><td>Temporal</td><td class="param">signals · queries</td><td>eventos externos que mudam o estado e leitura do estado atual</td><td>—</td><td>mudar a lógica do workflow sem versionamento e quebrar o replay das execuções em andamento</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="persist-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="persist-h">Persistir e transicionar com segurança, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">OrderStateMapper.java · nome no banco, objeto na memória</span>
+<pre><span class="k">static</span> OrderState fromRow(String status, String paymentId, String tracking) {
+<span class="hl">  <span class="k">return switch</span> (status) {</span>
+    <span class="k">case</span> <span class="c">"NOVO"</span>      -&gt; States.NEW;
+    <span class="k">case</span> <span class="c">"PAGO"</span>      -&gt; <span class="k">new</span> Paid(paymentId);
+    <span class="k">case</span> <span class="c">"ENVIADO"</span>   -&gt; <span class="k">new</span> Shipped(paymentId, tracking);
+    <span class="k">case</span> <span class="c">"ENTREGUE"</span>  -&gt; <span class="k">new</span> Delivered(paymentId);
+    <span class="k">case</span> <span class="c">"CANCELADO"</span> -&gt; States.CANCELLED;
+    <span class="k">default</span> -&gt; <span class="k">throw new</span> IllegalStateException(<span class="c">"estado desconhecido: "</span> + status);
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">OrderRepository.java · a transição confere o estado de origem</span>
+<pre><span class="k">@Modifying</span>
+<span class="k">@Query</span>(<span class="c">"""
+  update Order o set o.status = :to, o.version = o.version + 1
+  where o.id = :id and o.status = :from and o.version = :version"""</span>)
+<span class="hl"><span class="k">int</span> transition(String id, String from, String to, <span class="k">long</span> version);</span>
+
+<span class="c">// no serviço</span>
+<span class="k">if</span> (repo.transition(id, <span class="c">"PAGO"</span>, <span class="c">"CANCELADO"</span>, v) == 0)
+  <span class="k">throw new</span> ConcurrentTransition(id);</pre>
+      <p class="hint">O estorno só roda depois que a transição passou no banco: o segundo cancelamento recebe zero linhas e não estorna de novo.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Grave cada transição</h3><p>Uma tabela <code>order_transitions</code> (de, para, evento, quem, quando) responde "por que este pedido está cancelado?" e permite medir quanto tempo cada estado dura.</p></div>
+    <div class="note"><h3>Efeito depois da transição confirmada</h3><p>Estorno, etiqueta e e-mail rodam só depois que a mudança de estado foi gravada; se o efeito falhar, o estado diz que ele está pendente e um job retenta.</p></div>
+    <div class="note"><h3>Estado sem saída precisa de alerta</h3><p>Pedidos presos em PAGO há três dias são um sintoma. Monitore a idade do estado atual por tipo e alerte acima de um limite.</p></div>
+    <div class="note"><h3>Eventos fora de ordem</h3><p>Webhooks chegam fora de ordem: "entregue" antes de "enviado". Decida se a máquina recusa, guarda para depois ou aceita pular estados, e trate isso como regra explícita.</p></div>
+    <div class="note"><h3>Estado novo é migração</h3><p>Acrescentar EM_DEVOLUCAO mexe no enum, no <code>CHECK</code> do banco, nos relatórios e em quem consome o status por API. Planeje como mudança de contrato, não como uma linha de código.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre State e Strategy?</summary><p>O diagrama é quase o mesmo. Em Strategy, o cliente escolhe a implementação de fora e ela não muda sozinha. Em State, o objeto troca de implementação por dentro, como consequência das próprias operações, e cada estado conhece os seus sucessores.</p></details>
-    <details><summary>Quem deve fazer a transição: o estado ou o contexto?</summary><p>Se o estado devolve o próximo (como aqui), a regra de transição fica junto da regra de negócio daquele estado e o contexto não tem <code>if</code>. Se o contexto atribui, os estados ficam mais simples, mas a tabela de transição se espalha por quem chama. Uma terceira opção é a tabela centralizada do pacote <code>modern</code>.</p></details>
     <details><summary>Por que recusar por padrão?</summary><p>Porque o erro do "antes" foi uma lista de proibidos incompleta. Com default que recusa, esquecer um caso resulta em recusa (seguro), e não em uma transição indevida com estorno. Cada estado declara só o que permite.</p></details>
+    <details><summary>Enum com switch não resolve?</summary><p>Para poucos estados sem dados, sim, e com <code>switch</code> exaustivo o compilador aponta os casos ao adicionar um valor. O State compensa quando cada estado tem comportamento rico ou dados próprios.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Quem deve fazer a transição: o estado ou o contexto?</summary><p>Se o estado devolve o próximo (como aqui), a regra de transição fica junto da regra de negócio daquele estado e o contexto não tem <code>if</code>. Se o contexto atribui, os estados ficam mais simples, mas a tabela de transição se espalha por quem chama. Uma terceira opção é a tabela centralizada do pacote <code>modern</code>.</p></details>
     <details><summary>Como você persistiria esse pedido?</summary><p>Uma coluna com o nome do estado, as colunas dos dados (ou um JSON por estado), e uma coluna <code>version</code>. Na leitura, uma fábrica reconstrói o objeto de estado. Na escrita, <code>UPDATE … WHERE id = ? AND version = ?</code> para que dois cancelamentos concorrentes não estornem duas vezes. Alternativa: guardar os eventos e reconstruir com <code>next</code>.</p></details>
     <details><summary>E quando os estados explodem?</summary><p>Sinal de dimensões independentes misturadas (pagamento, entrega, fraude). Separe em máquinas paralelas ou use estados aninhados, em que o subestado herda as transições do pai (statecharts, Spring Statemachine, XState).</p></details>
-    <details><summary>Enum com switch não resolve?</summary><p>Para poucos estados sem dados, sim, e com <code>switch</code> exaustivo o compilador aponta os casos ao adicionar um valor. O State compensa quando cada estado tem comportamento rico ou dados próprios.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Dois atendentes clicaram em "cancelar" no mesmo pedido pago, e o cliente recebeu dois estornos. O que faltou?</summary>
+      <p>As duas requisições leram PAGO, as duas decidiram que o cancelamento era válido e as duas estornaram. A máquina de estados estava certa; faltou atomicidade. A transição precisa ser condicional no banco (<code>WHERE status = 'PAGO'</code> ou versão), e o estorno só roda para quem venceu.</p>
+      <p class="fu"><b>Follow-up:</b> "E se o estorno falhar depois da transição?" O pedido fica CANCELADO com estorno pendente, e um job retenta com chave de idempotência no gateway.</p>
+      <p class="pit"><b>Erro comum:</b> pôr um <code>synchronized</code> no método, que não protege nada com duas instâncias do serviço.</p></details>
+    <details><summary>O webhook de "entregue" chegou antes do "enviado". O pedido deve aceitar?</summary>
+      <p>Depende da regra, e ela precisa ser explícita. Opções: aceitar a transição pulando o estado intermediário (registrando o fato), guardar o evento e reaplicar quando o anterior chegar, ou recusar e deixar o provedor retentar.</p>
+      <p class="fu"><b>Follow-up:</b> "Como saber a ordem real?" Pelo horário do evento no provedor, não pelo horário de chegada; e eventos duplicados precisam ser descartados por id.</p>
+      <p class="pit"><b>Erro comum:</b> recusar e perder o evento, porque o provedor não retenta 4xx.</p></details>
+    <details><summary>Usamos <code>@Enumerated</code> sem parâmetro e, depois de um deploy, pedidos entregues apareceram como cancelados. Por quê?</summary>
+      <p>O padrão do JPA é <code>ORDINAL</code>: grava a posição no enum. Alguém acrescentou um estado no meio da lista, e todas as posições depois dele mudaram de significado.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir os dados?" Uma migração que traduz as posições antigas para nomes, e <code>EnumType.STRING</code> daqui em diante.</p>
+      <p class="pit"><b>Erro comum:</b> "resolver" movendo o estado novo para o fim do enum e deixar a armadilha para o próximo.</p></details>
   </div>
 </section>
 
@@ -649,6 +630,7 @@ button.solid { background: var(--fg); border-color: var(--fg); color: var(--surf
     <li><b>Cenário 4</b>: estados e eventos selados, a transição num <code>switch</code> com record patterns e a mensagem ao cliente em cada estado.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/state</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/behavioral/state/StateDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=05</code>.</p>
 </section>
 </main>
 

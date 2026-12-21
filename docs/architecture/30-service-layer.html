@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 <main>
@@ -624,10 +500,11 @@ CancelOrder(P-9999, marta)   NotFound</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Service Layer no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>No mercado, a camada de serviço é o lugar onde três preocupações se encontram por operação: transação, permissão e observabilidade. Os times que a usam bem tratam cada método como um caso de uso nomeado, com o mesmo comportamento para app, job, atendimento e integração, inclusive quando o canal repete a chamada.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -640,18 +517,126 @@ CancelOrder(P-9999, marta)   NotFound</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring Security · segurança por método</span><h3>A permissão vale para todos os canais</h3>
+      <p><b>Problema:</b> a ferramenta do atendimento checa permissão no controller, e um job novo chama o mesmo cancelamento sem checagem.</p>
+      <p><b>Escolha:</b> <code>@PreAuthorize</code> no método do serviço; jobs e integrações rodam com uma identidade de sistema explícita.</p>
+      <p><b>Por quê:</b> quem entra por outra porta passa pela mesma regra.</p>
+      <p><b>Trade-off:</b> código sem contexto de segurança (jobs, testes, threads assíncronas) falha até receber uma identidade, o que é desejado, mas surpreende.</p></div>
+    <div class="case"><span class="who">Stripe · chaves de idempotência</span><h3>O canal que repete a chamada</h3>
+      <p><b>Problema:</b> o app reenvia o cancelamento quando a rede cai, e o estorno sai duas vezes.</p>
+      <p><b>Escolha:</b> o cliente manda uma chave por operação; o servidor guarda o resultado da primeira execução e o devolve nas repetições.</p>
+      <p><b>Por quê:</b> a operação de aplicação vira segura para retentar, por qualquer canal.</p>
+      <p><b>Trade-off:</b> é preciso guardar chaves e resultados por um prazo, e decidir o que fazer com a mesma chave e parâmetros diferentes.</p></div>
+    <div class="case"><span class="who">Clean Architecture · uma classe por caso de uso</span><h3>Serviço pequeno, nome de requisito</h3>
+      <p><b>Problema:</b> um <code>OrderService</code> com 40 métodos e dependências que só três deles usam.</p>
+      <p><b>Escolha:</b> <code>CancelOrder</code>, <code>ExpireUnpaid</code>, cada um com entrada, saída e dependências próprias.</p>
+      <p><b>Por quê:</b> é o pacote <code>modern</code>: comandos como records e desfecho selado por operação.</p>
+      <p><b>Trade-off:</b> muitas classes pequenas; sem convenção de pacotes, fica difícil achar a operação certa.</p></div>
+    <div class="case"><span class="who">Micrometer · Observation por operação</span><h3>Métricas com o nome do caso de uso</h3>
+      <p><b>Problema:</b> métricas por endpoint HTTP não mostram o cancelamento que vem do job.</p>
+      <p><b>Escolha:</b> uma observação por operação do serviço (<code>@Observed</code>), com o canal como tag.</p>
+      <p><b>Por quê:</b> o serviço é o único ponto pelo qual todos os canais passam.</p>
+      <p><b>Trade-off:</b> tags com alta cardinalidade (id do pedido) explodem o armazenamento de métricas.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem se a fronteira do serviço é aplicada de verdade, para todos os canais. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Security</td><td class="param"><code>@EnableMethodSecurity</code></td><td>ativa <code>@PreAuthorize</code> e similares</td><td><code>prePostEnabled = true</code> quando ativado</td><td>esquecer a anotação de ativação: as checagens são ignoradas sem aviso</td></tr>
+      <tr><td>Spring Security</td><td class="param"><code>SecurityContextHolder</code> estratégia</td><td>como o usuário atual é guardado</td><td><code>MODE_THREADLOCAL</code></td><td><code>@Async</code> perde o usuário; use <code>DelegatingSecurityContextExecutor</code></td></tr>
+      <tr><td>Spring Security</td><td class="param">identidade de sistema para jobs</td><td>dá ao job um papel explícito</td><td>sem autenticação</td><td>desligar a checagem para jobs e abrir uma porta sem permissão</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Transactional</code> no serviço</td><td>a fronteira da operação</td><td>só <code>RuntimeException</code> faz rollback</td><td>chamada interna <code>this.cancel()</code> sem proxy, sem transação</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Validated</code> na classe + <code>@Valid</code> nos parâmetros</td><td>valida a entrada do serviço, não só do controller</td><td>sem validação de método</td><td>o job envia um comando inválido que o controller teria recusado</td></tr>
+      <tr><td>Micrometer</td><td class="param"><code>@Observed(name = "order.cancel")</code></td><td>métrica e trace por operação</td><td>exige o bean <code>ObservedAspect</code></td><td>anotar e não registrar o aspecto: nada é medido</td></tr>
+      <tr><td>Stripe e similares</td><td class="param">cabeçalho <code>Idempotency-Key</code></td><td>repetições devolvem o resultado da primeira execução</td><td>chaves guardadas por cerca de 24 h na Stripe</td><td>gerar a chave a cada tentativa, e não uma por operação</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@TransactionalEventListener(AFTER_COMMIT)</code></td><td>efeitos só depois do commit</td><td><code>AFTER_COMMIT</code></td><td>publicar o evento de um job sem transação e perdê-lo</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="svc-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="svc-h">Uma operação com transação, permissão e métrica, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">OrderService.java · a fronteira da aplicação</span>
+<pre><span class="k">@Service</span> <span class="k">@Validated</span>
+<span class="k">class</span> OrderService {
+<span class="hl">  <span class="k">@PreAuthorize</span>(<span class="c">"hasAnyRole('CLIENTE','ATENDENTE','SISTEMA')"</span>)</span>
+<span class="hl">  <span class="k">@Transactional</span>(rollbackFor = Exception.<span class="k">class</span>)</span>
+  <span class="k">@Observed</span>(name = <span class="c">"order.cancel"</span>)
+  <span class="k">public</span> CancelReceipt cancel(<span class="k">@Valid</span> CancelOrder cmd) {
+    Order order = orders.get(cmd.orderId());
+    access.checkCanCancel(currentActor(), order);  <span class="c">// dono ou atendente</span>
+    order.cancel(cmd.reason());                    <span class="c">// a regra é do agregado</span>
+    payments.refund(order.payment(), cmd.idempotencyKey());
+    events.publishEvent(<span class="k">new</span> OrderCancelled(order.id()));
+    <span class="k">return</span> CancelReceipt.of(order);
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ExpireUnpaidJob.java · o job entra pela mesma porta</span>
+<pre><span class="k">@Scheduled</span>(cron = <span class="c">"0 */10 * * * *"</span>)
+<span class="k">void</span> run() {
+<span class="hl">  asSystem(() -&gt; unpaid.olderThan(Duration.ofHours(2))</span>
+      .forEach(id -&gt; orders.cancel(<span class="k">new</span> CancelOrder(id, EXPIRED,
+                                                  <span class="c">"expire-"</span> + id))));
+}</pre>
+      <p class="hint">O job não copia os passos nem desliga a permissão: roda como <code>SISTEMA</code> e chama a mesma operação. A chave de idempotência é derivada do pedido, então uma segunda execução do job não estorna de novo.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Auditoria por operação</h3><p>Registre quem, por qual canal, qual operação e o resultado. O nome do método do serviço é o que o suporte e a auditoria entendem: "cancelado pelo job de expiração".</p></div>
+    <div class="note"><h3>Métricas por canal</h3><p>Taxa de sucesso e latência por operação, com o canal como tag. Um aumento de cancelamentos vindos do job é diferente de um aumento vindo do app.</p></div>
+    <div class="note"><h3>Idempotência em todas as entradas</h3><p>App, webhook de marketplace e job repetem chamadas. Cada operação que mexe com dinheiro ou estoque aceita uma chave de idempotência.</p></div>
+    <div class="note"><h3>Efeitos externos com plano de falha</h3><p>O estorno não volta com o rollback. Ordene os passos para que o efeito externo seja o último, ou registre-o numa tabela de saída e execute depois do commit.</p></div>
+    <div class="note"><h3>Revise o serviço que engorda</h3><p>Um <code>if</code> sobre o estado do pedido no serviço é candidato a voltar para o agregado. Em revisão, pergunte "isso é coordenação ou regra?".</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que vai no Service Layer e o que vai no domínio?</summary><p>No serviço: a ordem dos passos, a transação, a checagem de permissão, chamadas a portas (pagamento, e-mail, auditoria). No domínio: as regras sobre o estado do objeto ("enviado não cancela"). Se o serviço tem um <code>if</code> sobre o estado do agregado, a regra provavelmente está no lugar errado.</p></details>
     <details><summary>Qual a diferença entre Service Layer e Facade?</summary><p>O Facade é estrutural: esconde a complexidade de subsistemas atrás de uma interface simples. O Service Layer é arquitetural: define a fronteira da aplicação, com uma operação por intenção do usuário, e cada operação é dona da sua transação e da sua segurança.</p></details>
     <details><summary>Onde fica o @Transactional: no controller, no serviço ou no repositório?</summary><p>No serviço. O controller é um canal entre vários (o job não passa por ele), e o repositório é pequeno demais: uma operação salva vários agregados e chama portas. A transação tem o tamanho da operação de aplicação.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>O que é modelo anêmico e por que ele aparece junto com Service Layer?</summary><p>É o domínio feito só de dados (getters e setters), com toda a regra nos serviços. Aparece porque o serviço é o lugar mais fácil de pôr código. O custo: a regra se repete em cada serviço que mexe no mesmo objeto, e um esquecimento basta para contorná-la.</p></details>
     <details><summary>Por que mandar o e-mail depois do commit?</summary><p>Porque o e-mail não volta com o rollback. Se ele sai antes e algo falha, o cliente lê uma coisa que o banco desfez. Depois do commit, o pior caso é o e-mail não sair (e aí entra Outbox ou retentativa), nunca mentir.</p></details>
     <details><summary>Exceções ou resultado tipado para os casos esperados?</summary><p>Exceção é boa para o que é raro e inesperado. Recusa, falta de permissão e recurso inexistente são parte do fluxo, e cada canal precisa tratar. Com um resultado selado, o compilador garante que todos os canais tratam todos os casos, inclusive os que forem criados depois.</p></details>
+    <details><summary>Como tornar uma operação do serviço segura para o cliente repetir?</summary>
+      <p>Com uma chave de idempotência por operação, enviada pelo canal. O serviço grava a chave e o resultado na mesma transação da operação; repetições com a mesma chave devolvem o resultado guardado sem executar de novo.</p>
+      <p>Mesma chave com parâmetros diferentes é erro do cliente e deve ser recusada. Para efeitos externos (estorno), a mesma chave é repassada ao fornecedor.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Um atendente sem permissão cancelou pedidos pela ferramenta interna, mas o app bloqueia corretamente. Onde está o defeito?</summary>
+      <p>A checagem de permissão está no controller do app, não no serviço. A ferramenta interna chama o serviço por outro caminho e não passa pela checagem.</p>
+      <p class="fu"><b>Follow-up:</b> "Como garantir que não se repete?" Permissão no método do serviço, e um teste que chama cada operação sem o papel e espera recusa.</p>
+      <p class="pit"><b>Erro comum:</b> copiar a checagem para o controller da ferramenta interna.</p></details>
+    <details><summary>O estorno saiu, mas o pedido continuou "pago" por causa de uma falha logo depois. Como você reorganizaria?</summary>
+      <p>O efeito externo veio antes de um passo que pode falhar. Mude o pedido e grave a intenção de estorno na mesma transação; o estorno roda depois do commit, com a chave de idempotência, e com retentativa.</p>
+      <p class="fu"><b>Follow-up:</b> "E se o estorno falhar depois do commit?" O pedido fica "cancelado, estorno pendente", com retentativa e alerta; é estado explícito, não inconsistência.</p>
+      <p class="pit"><b>Erro comum:</b> chamar o estorno de novo no <code>catch</code> para "desfazer".</p></details>
+    <details><summary>O <code>OrderService</code> chama o <code>PaymentService</code>, que chama o <code>OrderService</code>. Qual o problema?</summary>
+      <p>As fronteiras de transação e de permissão ficam embaralhadas: cada chamada pode abrir, reaproveitar ou suspender a transação, e a checagem roda duas vezes com identidades diferentes. Ciclos também indicam que nenhum dos dois é dono da operação.</p>
+      <p class="fu"><b>Follow-up:</b> "Como desfazer?" Operações de aplicação chamam domínio e portas, não outras operações. O que é comum vira serviço de domínio ou porta.</p>
+      <p class="pit"><b>Erro comum:</b> resolver o ciclo com <code>@Lazy</code> na injeção.</p></details>
   </div>
 </section>
 
@@ -666,6 +651,7 @@ CancelOrder(P-9999, marta)   NotFound</pre>
     <li><b>Cenário 4</b>: comandos como records, <code>Outcome</code> selado e a tradução exaustiva para HTTP, log do job e CLI.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/servicelayer</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/servicelayer/ServiceLayerDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=30</code>.</p>
 </section>
 </main>
 

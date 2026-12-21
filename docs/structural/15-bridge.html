@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 <style>
@@ -563,10 +439,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Bridges que você já usa</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Bridge aparece sempre que um lado (a API que o código usa) precisa ficar estável enquanto o outro (banco, formato, plataforma) muda. Em produção, a dificuldade é a mesma da segunda nota acima: as primitivas do implementador. Quando elas ficam específicas demais, ou genéricas demais, as diferenças entre implementações voltam a vazar para a abstração.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Abstração</th><th>Implementador</th></tr></thead>
       <tbody>
@@ -580,17 +457,119 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">JasperReports · exporters</span><h3>Relatórios × formatos, literalmente</h3>
+      <p><b>Problema:</b> o mesmo relatório financeiro precisa sair em PDF, XLSX, CSV e HTML.</p>
+      <p><b>Escolha:</b> o relatório é preenchido uma vez num formato intermediário (<code>JasperPrint</code>); cada exporter (<code>JRPdfExporter</code>, <code>JRXlsxExporter</code>, ...) recebe esse objeto e escreve no seu formato.</p>
+      <p><b>Por quê:</b> é o <code>Report</code> que descreve e o <code>Renderer</code> que formata, com a representação intermediária do pacote <code>modern</code>.</p>
+      <p><b>Trade-off:</b> o layout é pensado para página; exportar para planilha dá células mescladas e colunas vazias, o "menor denominador comum" ao contrário.</p></div>
+    <div class="case"><span class="who">Hibernate · Dialect</span><h3>Uma API, vários bancos</h3>
+      <p><b>Problema:</b> o mesmo mapeamento JPA precisa gerar SQL para PostgreSQL, MySQL, Oracle e SQL Server.</p>
+      <p><b>Escolha:</b> a sessão e as consultas são a abstração; o <code>Dialect</code> é o implementador, com primitivas como paginação, tipos, sequências e funções.</p>
+      <p><b>Por quê:</b> trocar de banco é trocar o dialeto, sem mudar entidades.</p>
+      <p><b>Trade-off:</b> recursos que só um banco tem (JSONB, <code>SKIP LOCKED</code>, arrays) pedem SQL nativo, e com ele a independência acaba naquela consulta.</p></div>
+    <div class="case"><span class="who">Jackson · formatos binários e YAML</span><h3>O mesmo ObjectMapper, outro JsonFactory</h3>
+      <p><b>Problema:</b> serializar os mesmos objetos em JSON para a API, YAML para configuração e CBOR para mensagens compactas.</p>
+      <p><b>Escolha:</b> o <code>ObjectMapper</code> (abstração) trabalha sobre um <code>JsonFactory</code> (implementador); módulos fornecem <code>YAMLFactory</code>, <code>CBORFactory</code>, <code>CsvFactory</code>.</p>
+      <p><b>Por quê:</b> anotações, módulos e configurações valem para todos os formatos.</p>
+      <p><b>Trade-off:</b> formatos que não são árvores (CSV) exigem um esquema de colunas, e objetos aninhados não cabem; a ponte expõe a primitiva, mas o formato não sabe cumpri-la.</p></div>
+    <div class="case"><span class="who">Spring MVC · content negotiation</span><h3>O controller não sabe o formato</h3>
+      <p><b>Problema:</b> o mesmo endpoint serve JSON para o app, CSV para o financeiro e XML para um parceiro.</p>
+      <p><b>Escolha:</b> o controller devolve objetos; <code>HttpMessageConverter</code>s e <code>ViewResolver</code>s escolhem a implementação pelo <code>Accept</code> ou por extensão.</p>
+      <p><b>Por quê:</b> formato novo é um conversor novo, sem tocar nos controllers.</p>
+      <p><b>Trade-off:</b> sem <code>Accept</code>, a resposta depende da ordem dos conversores; um jar de XML no classpath muda o formato de quem não pediu nada.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo escolhem o implementador e decidem o que acontece com relatórios grandes e formatos com limites. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.dialect</code> · <code>spring.jpa.database-platform</code></td><td>qual implementador gera o SQL</td><td>detectado pela conexão (Hibernate 6)</td><td>fixar um dialeto antigo copiado de outro projeto e perder recursos da versão do banco</td></tr>
+      <tr><td>Spring MVC</td><td class="param"><code>spring.mvc.contentnegotiation.favor-parameter</code> · <code>media-types</code></td><td>escolher o formato por parâmetro (<code>?format=csv</code>)</td><td><code>false</code></td><td>depender só do <code>Accept</code> e ter clientes que mandam <code>*/*</code></td></tr>
+      <tr><td>Jackson</td><td class="param"><code>CsvMapper</code> · <code>CsvSchema</code></td><td>mesmos objetos em CSV, com esquema de colunas</td><td>sem cabeçalho</td><td>campos aninhados que não têm coluna e somem do arquivo</td></tr>
+      <tr><td>Apache POI</td><td class="param"><code>new SXSSFWorkbook(windowSize)</code></td><td>XLSX em streaming, com só N linhas na memória</td><td>100 linhas</td><td>usar <code>XSSFWorkbook</code> para um relatório de 500 mil linhas e esgotar o heap</td></tr>
+      <tr><td>Excel</td><td class="param">limite de linhas por planilha</td><td>1.048.576 linhas</td><td>—</td><td>o exportador corta o arquivo em silêncio; o relatório "fecha" com um total errado</td></tr>
+      <tr><td>CSV</td><td class="param">escapar células que começam com <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code></td><td>evita injeção de fórmula ao abrir no Excel</td><td>sem escape</td><td>um nome de cliente <code>=HYPERLINK(...)</code> vira fórmula na máquina do financeiro</td></tr>
+      <tr><td>Spring MVC</td><td class="param"><code>StreamingResponseBody</code> · <code>Content-Disposition</code></td><td>escreve o relatório direto na resposta, como anexo</td><td>—</td><td>montar o arquivo inteiro em memória antes de responder, e o timeout do proxy chegar antes</td></tr>
+      <tr><td>JDBC</td><td class="param">URL e driver (<code>jdbc:postgresql://...</code>)</td><td>o implementador da API JDBC</td><td>—</td><td>driver de uma versão muito diferente do servidor, com comportamento de tipos (datas, fuso) diferente</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="export-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="export-h">Um relatório, vários formatos, sem estourar a memória</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ReportController.java · o formato escolhe o renderer</span>
+<pre><span class="k">@GetMapping</span>(<span class="c">"/reports/sales"</span>)
+ResponseEntity&lt;StreamingResponseBody&gt; sales(<span class="k">@RequestParam</span> String format) {
+<span class="hl">  Renderer r = renderers.get(format);          <span class="c">// html, csv, xlsx</span></span>
+  Report report = <span class="k">new</span> SalesReport(salesRepo);
+  <span class="k">return</span> ResponseEntity.ok()
+      .contentType(r.mediaType())
+      .header(<span class="c">"Content-Disposition"</span>, <span class="c">"attachment; filename=vendas."</span> + r.extension())
+<span class="hl">      .body(out -&gt; report.render(r.open(out)));   <span class="c">// escreve enquanto lê</span></span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">CsvRenderer.java · a primitiva cuida do formato</span>
+<pre><span class="k">public void</span> row(List&lt;String&gt; cells) {
+  out.println(cells.stream().map(CsvRenderer::cell).collect(joining(<span class="c">";"</span>)));
+}
+<span class="k">static</span> String cell(String v) {
+<span class="hl">  <span class="k">if</span> (!v.isEmpty() &amp;&amp; <span class="c">"=+-@"</span>.indexOf(v.charAt(0)) &gt;= 0) v = <span class="c">"'"</span> + v;</span>
+  <span class="k">return</span> <span class="c">"\""</span> + v.replace(<span class="c">"\""</span>, <span class="c">"\"\""</span>) + <span class="c">"\""</span>;
+}</pre>
+      <p class="hint">Escape e streaming são responsabilidade do implementador: o <code>SalesReport</code> não sabe que existe CSV, e a correção vale para todos os relatórios de uma vez.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Relatório grande é streaming</h3><p>Leia do banco em lotes e escreva no formato enquanto lê. Montar tudo em memória funciona com os dados de teste e derruba o serviço no fechamento do mês.</p></div>
+    <div class="note"><h3>Limites de cada formato são do implementador</h3><p>Limite de linhas do Excel, tamanho de célula, caracteres que precisam de escape: o renderer conhece e trata. Um relatório nunca deveria precisar saber em qual formato vai sair.</p></div>
+    <div class="note"><h3>Teste cada combinação com um caso pequeno</h3><p>A ponte reduz o código para relatórios + formatos, mas os defeitos aparecem nas combinações. Um teste de "cada relatório em cada formato" com dados mínimos pega primitiva mal implementada.</p></div>
+    <div class="note"><h3>Exportações pesadas vão para fila</h3><p>Acima de alguns segundos, gere o arquivo num job, guarde no storage e mande o link. A requisição HTTP não deveria esperar o relatório anual.</p></div>
+    <div class="note"><h3>Fixe e teste o driver</h3><p>Para bancos e formatos, o implementador é uma dependência externa. Atualizar o driver JDBC ou a biblioteca de planilha merece a suíte de integração, não só o build.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Bridge e Strategy?</summary><p>A estrutura é quase a mesma: um objeto guarda uma referência para uma interface. A diferença é o que varia. Em Strategy, um contexto troca um algoritmo. Em Bridge, existem duas hierarquias completas (vários relatórios e vários formatos), e o padrão existe para que elas cresçam sem se multiplicar. Se do lado da abstração só há uma classe, provavelmente é Strategy.</p></details>
     <details><summary>E a diferença entre Bridge e Adapter?</summary><p>Momento e motivo. Adapter é aplicado depois, para fazer uma interface existente caber em outra que o cliente espera. Bridge é decidido no desenho, antes, para separar as duas dimensões. Os dois usam composição.</p></details>
     <details><summary>Por que composição e não herança aqui?</summary><p>Herança fixa uma combinação em tempo de compilação e só permite uma dimensão por hierarquia. Com composição, a abstração recebe o implementador no construtor: qualquer relatório com qualquer formato, escolhido em runtime, e as duas hierarquias crescem por soma (m + n) em vez de produto (m × n).</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como você desenha a interface do implementador?</summary><p>Com operações primitivas, genéricas o bastante para qualquer abstração (título, parágrafo, tabela), e não com operações de alto nível de uma abstração específica. Se cada relatório novo exige um método novo no <code>Renderer</code>, a fronteira está no lugar errado.</p></details>
     <details><summary>Qual é a versão moderna disso?</summary><p>Uma representação intermediária: a abstração produz dados (aqui, blocos selados) e cada implementação é uma função desses dados para a saída. Ganha-se teste sem formato e checagem de exaustividade pelo compilador quando um tipo de bloco novo aparece.</p></details>
+    <details><summary>JDBC é um exemplo de Bridge ou de Adapter?</summary><p>Dos dois, conforme o ponto de vista. Para a aplicação, a API JDBC é a abstração estável e cada driver é um implementador planejado para isso: Bridge. Do ponto de vista do driver, ele adapta o protocolo do banco à interface <code>Connection</code>: Adapter. A diferença está em quando o desenho foi decidido: JDBC foi projetado para ter vários drivers.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>O financeiro pede o relatório de vendas do ano em Excel e o serviço cai com <code>OutOfMemoryError</code>. O que mudar?</summary>
+      <p>O renderer de XLSX monta a planilha inteira em memória (<code>XSSFWorkbook</code>). Trocar por streaming (<code>SXSSFWorkbook</code>), ler as vendas do banco em lotes e escrever direto na resposta, ou gerar num job e mandar o link.</p>
+      <p class="fu"><b>Follow-up:</b> "E se passar de um milhão de linhas?" O formato não aceita; o renderer divide em várias abas ou recusa com uma mensagem clara, nunca corta em silêncio.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o heap para o pior mês e esperar que ele não piore.</p></details>
+    <details><summary>Um cliente cadastrou o nome como <code>=HYPERLINK("http://...")</code> e o financeiro abriu o CSV. O que aconteceu?</summary>
+      <p>Injeção de fórmula: a planilha interpretou a célula como fórmula. O renderer de CSV precisa escapar valores que começam com <code>=</code>, <code>+</code>, <code>-</code> ou <code>@</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "Onde fica a correção?" No implementador de CSV, uma vez, e ela vale para todos os relatórios. É uma das vantagens da ponte.</p>
+      <p class="pit"><b>Erro comum:</b> validar o nome no cadastro e esquecer os outros campos que também vão para o relatório.</p></details>
+    <details><summary>O cliente pediu gráficos no relatório HTML, mas CSV não tem gráfico. Como a interface do renderer fica?</summary>
+      <p>Não se coloca <code>chart()</code> obrigatório em todos. Opções: um método com implementação padrão que degrada (no CSV, escreve a tabela dos dados do gráfico), ou uma capacidade consultável (<code>if (r instanceof SupportsCharts c)</code>).</p>
+      <p class="fu"><b>Follow-up:</b> "E se metade dos formatos não suportar?" Talvez o gráfico seja de outro tipo de saída (painel), não de exportação.</p>
+      <p class="pit"><b>Erro comum:</b> lançar <code>UnsupportedOperationException</code> no CSV e descobrir em produção.</p></details>
   </div>
 </section>
 
@@ -605,6 +584,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
     <li><b>Cenário 4</b>: blocos selados como representação intermediária, renderizados em Markdown e em texto puro.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/structural/bridge</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/structural/bridge/BridgeDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=15</code>.</p>
 </section>
 </main>
 

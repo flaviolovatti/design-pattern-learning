@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 <main>
@@ -518,9 +394,10 @@ code, pre { font-variant-ligatures: none; }
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Você já usa Strategy todo dia</h2>
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Strategy raramente aparece com esse nome em produção. Aparece como "a classe que você passa na configuração": um nome de classe numa propriedade, um bean escolhido por perfil, um prefixo gravado junto do dado. O padrão é o mesmo do exemplo; o que muda é <em>quem escolhe</em> e <em>quando</em>.</p>
   <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Estratégia</th><th>Contexto</th></tr></thead>
@@ -534,17 +411,137 @@ code, pre { font-variant-ligatures: none; }
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring Security · DelegatingPasswordEncoder</span><h3>A estratégia gravada junto do dado</h3>
+      <p><b>Problema:</b> trocar o algoritmo de hash de senha (MD5 → bcrypt → argon2) sem obrigar milhões de usuários a redefinir a senha no mesmo dia.</p>
+      <p><b>Escolha:</b> cada hash é gravado com o id da estratégia como prefixo (<code>{bcrypt}$2a$10$...</code>). Um mapa <code>id → PasswordEncoder</code> escolhe quem confere; senhas novas usam o encoder padrão.</p>
+      <p><b>Por quê:</b> é o mapa por <code>id()</code> do exemplo, mas a chave vem do dado, não da tela. Hashes antigos e novos convivem, e o <code>upgradeEncoding</code> permite regravar no próximo login.</p>
+      <p><b>Trade-off:</b> hash legado sem prefixo não tem estratégia: sem <code>setDefaultPasswordEncoderForMatches</code>, o login falha com "no PasswordEncoder mapped for the id null".</p></div>
+    <div class="case"><span class="who">JDK · ThreadPoolExecutor</span><h3>A política para quando a fila enche</h3>
+      <p><b>Problema:</b> o pool está cheio e a fila também. Recusar, descartar ou fazer quem pediu trabalhar?</p>
+      <p><b>Escolha:</b> o executor recebe um <code>RejectedExecutionHandler</code>: <code>AbortPolicy</code> (padrão, lança exceção), <code>CallerRunsPolicy</code>, <code>DiscardPolicy</code>, <code>DiscardOldestPolicy</code>, ou uma sua.</p>
+      <p><b>Por quê:</b> o algoritmo de fila e threads é um só; a decisão de sobrecarga muda por caso de uso. É Strategy no sentido do livro: o contexto fixo, a variação injetada.</p>
+      <p><b>Trade-off:</b> <code>CallerRunsPolicy</code> dá backpressure de graça, mas bloqueia a thread que chamou, que às vezes é a thread de I/O do servidor. Veja o exemplo 44 (Producer-Consumer).</p></div>
+    <div class="case"><span class="who">Apache Kafka · assignors e partitioner</span><h3>Estratégia por nome de classe</h3>
+      <p><b>Problema:</b> como dividir partições entre consumidores, e em qual partição gravar cada mensagem, sem que o cliente precise mudar de versão para cada nova ideia.</p>
+      <p><b>Escolha:</b> <code>partition.assignment.strategy</code> e <code>partitioner.class</code> recebem nomes de classes que implementam interfaces públicas (<code>ConsumerPartitionAssignor</code>, <code>Partitioner</code>).</p>
+      <p><b>Por quê:</b> a biblioteca fica fechada e a política fica aberta, inclusive para implementações de fora (OCP, exemplo 34).</p>
+      <p><b>Trade-off:</b> trocar a estratégia não é só configuração. Mudar o partitioner muda qual chave vai para qual partição e quebra a ordem por chave; mudar o assignor para o cooperativo exige um rolling restart em duas etapas.</p></div>
+    <div class="case"><span class="who">Jackson e Hibernate · naming strategies</span><h3>Uma estratégia global, e o custo de trocá-la</h3>
+      <p><b>Problema:</b> o JSON usa <code>snake_case</code>, o Java usa <code>camelCase</code>; as colunas do banco seguem um terceiro padrão.</p>
+      <p><b>Escolha:</b> <code>PropertyNamingStrategy</code> no Jackson e <code>PhysicalNamingStrategy</code> no Hibernate traduzem nomes em um único ponto, configurável por propriedade.</p>
+      <p><b>Por quê:</b> a regra de nomes é um algoritmo trocável, e ninguém quer anotar cada campo.</p>
+      <p><b>Trade-off:</b> por ser global, trocar a estratégia muda o contrato de todas as APIs ou o mapeamento de todas as tabelas de uma vez. Para uma classe só, prefira <code>@JsonNaming</code> ou <code>@Column</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo escolhem uma estratégia por nome, por bean ou por propriedade. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring</td><td class="param"><code>Map&lt;String, ShippingStrategy&gt;</code> injetado</td><td>o registro do exemplo, pronto: uma entrada por bean, com o nome do bean como chave</td><td>—</td><td>a chave é o nome do bean (<code>sedex</code>), não o <code>id()</code>; renomear a classe muda a chave. Monte o mapa pelo <code>id()</code> no construtor</td></tr>
+      <tr><td>Spring</td><td class="param"><code>List&lt;ShippingStrategy&gt;</code> + <code>@Order</code></td><td>todas as estratégias, na ordem de <code>@Order</code> ou <code>Ordered</code></td><td>sem <code>@Order</code>, ordem de registro</td><td>contar com a ordem sem declará-la; ela muda quando um pacote novo entra no component scan</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Primary</code> · <code>@Qualifier("sedex")</code></td><td>qual estratégia entra quando o ponto de injeção pede só uma</td><td>—</td><td>sem nenhum dos dois, duas implementações dão <code>NoUniqueBeanDefinitionException</code> na subida</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>@ConditionalOnProperty(name = "shipping.carrier.enabled", havingValue = "true")</code></td><td>liga ou desliga uma estratégia por configuração</td><td>—</td><td>a decisão é tomada na subida; para ligar sem restart é preciso feature flag consultada em runtime</td></tr>
+      <tr><td>Spring Security</td><td class="param"><code>PasswordEncoderFactories.createDelegatingPasswordEncoder()</code></td><td>mapa <code>id → encoder</code>; o id é o prefixo <code>{...}</code> do hash</td><td>grava com <code>{bcrypt}</code></td><td>hashes antigos sem prefixo; configure <code>setDefaultPasswordEncoderForMatches</code> para eles</td></tr>
+      <tr><td>JDK</td><td class="param"><code>ThreadPoolExecutor</code> · <code>RejectedExecutionHandler</code></td><td>o que fazer quando pool e fila estão cheios</td><td><code>AbortPolicy</code></td><td><code>DiscardPolicy</code> perde tarefa em silêncio; ninguém percebe até faltar um e-mail</td></tr>
+      <tr><td>JDK</td><td class="param"><code>Comparator.comparing(...).thenComparing(...)</code></td><td>a política de escolha do cenário 3, composta</td><td>—</td><td>comparar com <code>a - b</code> estoura com valores grandes; e um comparator inconsistente com <code>equals</code> num <code>TreeSet</code> descarta elementos "iguais"</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>spring.jackson.property-naming-strategy</code> · <code>PropertyNamingStrategies.SNAKE_CASE</code></td><td>nomes dos campos no JSON</td><td>nomes do Java</td><td>mudar globalmente quebra todos os clientes da API; <code>PropertyNamingStrategy.SNAKE_CASE</code> (sem o "s") é a constante antiga, depreciada</td></tr>
+      <tr><td>Hibernate / Spring Boot</td><td class="param"><code>spring.jpa.hibernate.naming.physical-strategy</code></td><td>como nomes de classe e campo viram tabela e coluna</td><td><code>CamelCaseToUnderscoresNamingStrategy</code> (Boot 3)</td><td>trocar a estratégia num sistema em produção faz o Hibernate procurar tabelas que não existem</td></tr>
+      <tr><td>Kafka</td><td class="param"><code>partition.assignment.strategy</code></td><td>como as partições se dividem entre consumidores do grupo</td><td><code>RangeAssignor</code>, <code>CooperativeStickyAssignor</code></td><td>migrar para o cooperativo de uma vez: todos os membros precisam suportar o protocolo antes de ele virar o único</td></tr>
+      <tr><td>Kafka</td><td class="param"><code>partitioner.class</code></td><td>em qual partição cada mensagem cai</td><td>particionamento embutido (hash da chave)</td><td>partitioner customizado que muda o destino de uma chave quebra a ordem por chave</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="spring-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="spring-h">Strategy no Spring, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ShippingQuotes.java · registro pelo id()</span>
+<pre><span class="k">@Service</span>
+<span class="k">class</span> ShippingQuotes {
+  <span class="k">private final</span> Map&lt;String, ShippingStrategy&gt; byId;
+
+  <span class="c">// o Spring injeta todas as implementações</span>
+  ShippingQuotes(List&lt;ShippingStrategy&gt; all) {
+<span class="hl">    byId = all.stream().collect(</span>
+<span class="hl">        toUnmodifiableMap(ShippingStrategy::id, s -&gt; s));</span>
+  }
+
+  ShippingStrategy get(String id) {
+    <span class="k">var</span> s = byId.get(id);
+    <span class="k">if</span> (s == <span class="k">null</span>) <span class="k">throw new</span> UnknownShipping(id);
+    <span class="k">return</span> s;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">Sedex.java · uma estratégia que liga e desliga</span>
+<pre><span class="k">@Component</span>
+<span class="k">@Order</span>(20)
+<span class="hl"><span class="k">@ConditionalOnProperty</span>(name = <span class="c">"shipping.sedex.enabled"</span>,</span>
+<span class="hl">    havingValue = <span class="c">"true"</span>, matchIfMissing = <span class="k">true</span>)</span>
+<span class="k">class</span> Sedex <span class="k">implements</span> ShippingStrategy {
+  <span class="k">public</span> String id() { <span class="k">return</span> <span class="c">"sedex"</span>; }
+  ...
+}</pre>
+      <p class="hint"><code>toUnmodifiableMap</code> lança exceção na subida se duas estratégias tiverem o mesmo <code>id()</code>: o erro aparece no deploy, não na primeira cotação.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Registre qual estratégia decidiu</h3><p>Guarde o <code>id()</code> da estratégia junto do resultado (no pedido, no log, no span). Quando o cliente reclamar do frete, a primeira pergunta é "qual regra calculou isso?".</p></div>
+    <div class="note"><h3>Versione quando o resultado vira contrato</h3><p>Uma cotação aceita precisa ser reproduzível depois que a tabela de preços mudou. Grave <code>sedex-v3</code>, não <code>sedex</code>, ou o valor calculado, e não recalcule pedidos antigos com a estratégia de hoje.</p></div>
+    <div class="note"><h3>Sem estado, ou uma por requisição</h3><p>Beans do Spring são singletons: uma estratégia com campo mutável vira condição de corrida entre requisições. Mantenha-as sem estado, e passe tudo pelo parâmetro (o <code>Parcel</code>).</p></div>
+    <div class="note"><h3>Nenhuma estratégia atende: e agora?</h3><p>Defina o caso vazio de propósito: erro claro para o cliente, ou uma estratégia padrão explícita. Uma lista vazia que vira "frete R$ 0,00" é o bug mais caro deste pattern.</p></div>
+    <div class="note"><h3>Métrica por estratégia</h3><p>Estratégias que chamam fora (a API da transportadora) têm latência e erro próprios. Meça com o <code>id()</code> como tag, e proteja cada uma com timeout: uma transportadora lenta não pode atrasar a cotação das outras.</p></div>
+    <div class="note"><h3>Ligar sem deploy é outro problema</h3><p><code>@ConditionalOnProperty</code> decide na subida. Para ativar uma modalidade às 18h da Black Friday, a seleção precisa consultar uma feature flag a cada chamada, como no exemplo 57 do caderno de system design.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Strategy e State?</summary><p>Estrutura quase igual, intenção diferente. Em Strategy quem escolhe é o cliente e as estratégias não se conhecem. Em State quem troca é o próprio objeto, e cada estado sabe para qual ir. Teste prático: se a implementação troca sozinha depois de uma chamada, é State.</p></details>
     <details><summary>Strategy não é só polimorfismo?</summary><p>É polimorfismo aplicado a uma parte do comportamento, por composição. A diferença está em <em>onde</em> fica a variação: no polimorfismo por herança, o <code>Checkout</code> teria subclasses (<code>PacCheckout</code>). Com Strategy, o <code>Checkout</code> é um só e recebe a variação. Isso permite trocar em runtime e combinar várias estratégias independentes (frete e política de escolha) sem explosão de subclasses.</p></details>
-    <details><summary>Como você escolheria a estratégia sem cair num switch?</summary><p>Um <code>Map&lt;String, ShippingStrategy&gt;</code> montado na inicialização (ou injetado pelo Spring), indexado por <code>id()</code>. Ou nem escolher: aplicar todas que dizem <code>supports()</code> e deixar uma segunda estratégia (o <code>Comparator</code>) decidir.</p></details>
     <details><summary>Lambda ou classe?</summary><p>Lambda para regra curta e sem estado. Classe quando tem dependência, configuração, mais de umas poucas linhas ou precisa de teste próprio. O critério é legibilidade no stack trace e no code review, não performance.</p></details>
+    <details><summary>Dê um exemplo de Strategy no JDK.</summary><p><code>Comparator</code> em <code>List.sort</code>: o algoritmo de ordenação é fixo, a regra de comparação é injetada. Outros: <code>RejectedExecutionHandler</code> no <code>ThreadPoolExecutor</code> e <code>RoundingMode</code> no <code>BigDecimal</code>.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Como você escolheria a estratégia sem cair num switch?</summary><p>Um <code>Map&lt;String, ShippingStrategy&gt;</code> montado na inicialização (ou injetado pelo Spring), indexado por <code>id()</code>. Ou nem escolher: aplicar todas que dizem <code>supports()</code> e deixar uma segunda estratégia (o <code>Comparator</code>) decidir.</p></details>
     <details><summary>Como testar?</summary><p>Cada estratégia isolada, com entradas e saídas (são quase funções puras). O contexto com estratégias falsas (<code>s -> 42</code>), verificando só a orquestração: filtragem por <code>supports</code> e aplicação da política.</p></details>
+    <details><summary>Enum com método abstrato serve como Strategy?</summary><p>Serve quando o conjunto é fechado e pequeno: <code>RoundingMode</code> é isso. O custo é que uma modalidade nova exige editar o enum, e nenhuma estratégia pode ter dependência injetada. Se a lista cresce por pedido de times diferentes, ou vem de fora (plugin, configuração), use interface.</p></details>
+    <details><summary>A estratégia pode ter estado?</summary><p>Pode, mas então ela deixa de ser compartilhável. Um contador ou um cache dentro de um bean singleton é acessado por todas as requisições ao mesmo tempo. Ou a estratégia é sem estado, ou cada uso cria a sua (via fábrica), ou o estado é thread-safe e isso está documentado.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>O marketing quer ligar a "entrega em 2 horas" às 18h da Black Friday, sem deploy. Como?</summary>
+      <p>A estratégia já está implantada; o que muda é a seleção. Consulte uma feature flag a cada cotação (no <code>supports()</code> ou no registro) em vez de decidir na subida com <code>@ConditionalOnProperty</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "E se ela começar a dar erro?" A mesma flag desliga. Por isso a estratégia nova precisa ser isolada: timeout próprio e, se falhar, as outras modalidades continuam saindo.</p>
+      <p class="pit"><b>Erro comum:</b> ler a flag uma vez no construtor da estratégia, que é um singleton, e achar que mudar o painel tem efeito.</p></details>
+    <details><summary>Duas estratégias precisam do mesmo dado caro (CEP → região, numa API externa). Onde fica essa chamada?</summary>
+      <p>Fora das estratégias. O contexto (ou um passo antes dele) resolve a região uma vez e passa no <code>Parcel</code>. Cada estratégia recebe o dado pronto e continua sendo quase uma função pura.</p>
+      <p class="fu"><b>Follow-up:</b> "E se só uma estratégia precisar?" Então ela recebe o serviço pela injeção, com cache. A interface da estratégia não deve crescer por causa de um caso.</p>
+      <p class="pit"><b>Erro comum:</b> passar o <code>Checkout</code> inteiro para a estratégia "porque uma delas precisa de um dado".</p></details>
+    <details><summary>Injetei <code>List&lt;ShippingStrategy&gt;</code> no Spring e a política "primeira que atende" mudou de resultado depois de um deploy. Por quê?</summary>
+      <p>Sem <code>@Order</code>, a ordem da lista é a do registro dos beans, que depende do component scan. Um pacote novo ou uma classe renomeada muda a ordem, e com ela a escolha.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar?" Declare a ordem (<code>@Order</code>) ou, melhor, não dependa dela: torne a política de escolha explícita, como o <code>Comparator</code> do cenário 3.</p>
+      <p class="pit"><b>Erro comum:</b> corrigir com <code>@Order</code> numa estratégia só e deixar as outras sem ordem.</p></details>
+    <details><summary>A tabela do SEDEX mudou ontem. Um pedido de anteontem precisa ser reembolsado pelo frete. Que valor você usa?</summary>
+      <p>O valor gravado no pedido, nunca o recalculado. Se for preciso explicar o cálculo, a estratégia tem versão (<code>sedex-v3</code>) e a versão antiga continua disponível para leitura.</p>
+      <p class="fu"><b>Follow-up:</b> "Manter versões antigas para sempre?" Só enquanto houver prazo legal ou de disputa; depois, o valor gravado basta.</p>
+      <p class="pit"><b>Erro comum:</b> chamar <code>cost()</code> de novo no reembolso e devolver um valor diferente do que o cliente pagou.</p></details>
   </div>
 </section>
 
@@ -559,6 +556,7 @@ code, pre { font-variant-ligatures: none; }
     <li><b>Cenário 4</b>: a versão com record e lambdas, e o "frete grátis" como função que embrulha outra.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/strategy</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/behavioral/strategy/StrategyDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=01</code>.</p>
 </section>
 </main>
 

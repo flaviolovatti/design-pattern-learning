@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style><style>
 /* Complemento desta página: testes da regra, registro do que aconteceu e quem a regra conhece. */
 .runs td, .runs th { font-size: 0.8rem; }
@@ -623,10 +499,11 @@ Composição que a função permite: a mais barata de duas
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Inversão de dependência no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em Java, o mecanismo da inversão (injeção por construtor) é universal graças ao Spring. O que separa os times é onde a interface mora e quais detalhes ficam atrás dela: relógio, rede, fornecedores e configuração. O exemplo mostra os quatro; os casos abaixo são as formas mais comuns de errar e de acertar em cada um.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -638,18 +515,126 @@ Composição que a função permite: a mais barata de duas
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">java.time.Clock como dependência</span><h3>O relógio é um detalhe de infraestrutura</h3>
+      <p><b>Problema:</b> testes da regra "pago antes das 14 h" passam de manhã e falham à tarde.</p>
+      <p><b>Escolha:</b> um bean <code>Clock</code> injetado; o domínio usa <code>LocalDateTime.now(clock)</code>, e o teste passa <code>Clock.fixed</code>.</p>
+      <p><b>Por quê:</b> o tempo vira entrada, e a regra fica determinística.</p>
+      <p><b>Trade-off:</b> o Spring Boot não cria um <code>Clock</code> sozinho; cada projeto precisa declarar, e um <code>now()</code> esquecido em qualquer lugar fura a inversão.</p></div>
+    <div class="case"><span class="who">SLF4J · JDBC · DataSource</span><h3>A abstração mora longe do fornecedor</h3>
+      <p><b>Problema:</b> trocar o backend de log ou o banco sem mexer no código da aplicação.</p>
+      <p><b>Escolha:</b> o código depende de <code>org.slf4j.Logger</code> e de <code>DataSource</code>; Logback e o driver entram como implementação.</p>
+      <p><b>Por quê:</b> a interface é de quem usa (a aplicação), não do fornecedor.</p>
+      <p><b>Trade-off:</b> com dois backends no classpath, a escolha fica ambígua e é feita por ordem de carregamento.</p></div>
+    <div class="case"><span class="who">Spring · injeção por construtor</span><h3>A composition root é o contêiner</h3>
+      <p><b>Problema:</b> serviços com <code>@Autowired</code> em campos, difíceis de testar sem subir o contexto.</p>
+      <p><b>Escolha:</b> dependências pelo construtor, campos <code>final</code>, e classes de domínio sem anotação de framework.</p>
+      <p><b>Por quê:</b> o teste cria a classe com <code>new</code> e fakes, como a <code>CompositionRoot</code> do exemplo.</p>
+      <p><b>Trade-off:</b> construtores longos ficam visíveis, o que é um sinal útil de responsabilidades demais.</p></div>
+    <div class="case"><span class="who">Testes com contexto do Spring</span><h3>Trocar o adaptador só no teste</h3>
+      <p><b>Problema:</b> testes de integração chamando a transportadora real.</p>
+      <p><b>Escolha:</b> uma configuração de teste fornece o <code>FakeQuotes</code>, ou o bean é substituído por um mock só naquele contexto.</p>
+      <p><b>Por quê:</b> o domínio depende da porta, e o teste escolhe a implementação.</p>
+      <p><b>Trade-off:</b> cada combinação de beans substituídos cria um contexto novo, e a suíte fica lenta.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem como as dependências chegam ao domínio e o que acontece quando há mais de uma. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JDK</td><td class="param"><code>@Bean Clock clock() { return Clock.systemUTC(); }</code></td><td>o relógio como dependência</td><td>o Spring Boot não cria</td><td><code>Clock.systemDefaultZone()</code> e regras que mudam com o fuso do servidor</td></tr>
+      <tr><td>JDK</td><td class="param"><code>Clock.fixed(instant, zone)</code> · <code>Clock.offset</code></td><td>tempo controlado nos testes</td><td>—</td><td>fixar o instante e esquecer o fuso, e o teste passar só em UTC</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.main.allow-circular-references</code></td><td>permite ciclos entre beans</td><td><code>false</code></td><td>ligar para "resolver" um ciclo que indica dependência na direção errada</td></tr>
+      <tr><td>Spring</td><td class="param">injeção por campo (<code>@Autowired</code> em atributo)</td><td>dependência invisível no construtor</td><td>—</td><td>classes que só funcionam dentro do contêiner</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Primary</code> · <code>@Qualifier</code></td><td>escolhe entre duas implementações da mesma porta</td><td>—</td><td>erro de bean ambíguo ao acrescentar um segundo adaptador</td></tr>
+      <tr><td>Spring Test</td><td class="param"><code>@MockitoBean</code> (antigo <code>@MockBean</code>)</td><td>substitui um bean no contexto de teste</td><td>—</td><td>cada combinação diferente recria o contexto e deixa a suíte lenta</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Profile("test")</code></td><td>beans por ambiente</td><td>—</td><td><code>@Profile</code> em classe de domínio: o domínio passa a saber do ambiente</td></tr>
+      <tr><td>SLF4J 2</td><td class="param">um único provedor no classpath</td><td>define o backend de log</td><td>sem provedor: nenhum log</td><td>dois provedores: aviso na subida e escolha por ordem do classpath</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="clock-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="clock-h">Relógio e transportadora como dependências, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ShippingConfig.java · a composition root no Spring</span>
+<pre><span class="k">@Configuration</span>
+<span class="k">class</span> ShippingConfig {
+<span class="hl">  <span class="k">@Bean</span> Clock clock() { <span class="k">return</span> Clock.system(ZoneId.of(<span class="c">"America/Sao_Paulo"</span>)); }</span>
+
+  <span class="k">@Bean</span> ShippingQuotes quotes(CorreiosHttpClient http) {
+    <span class="k">return new</span> CorreiosQuotes(http);   <span class="c">// adaptador da porta do domínio</span>
+  }
+
+  <span class="k">@Bean</span> ShippingPolicy policy(ShippingQuotes q, Clock c, ShippingRules r) {
+<span class="hl">    <span class="k">return new</span> ShippingPolicy(q, c, r);   <span class="c">// domínio sem anotações</span></span>
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">ShippingPolicyTest.java · sem rede, sem relógio da máquina</span>
+<pre><span class="hl">Clock antesDasDuas = Clock.fixed(</span>
+<span class="hl">    Instant.parse(<span class="c">"2026-12-21T16:30:00Z"</span>), ZoneId.of(<span class="c">"America/Sao_Paulo"</span>));</span>
+
+<span class="k">var</span> policy = <span class="k">new</span> ShippingPolicy(FakeQuotes.down(), antesDasDuas, rules);
+Promise p = policy.promise(cart);
+
+assertThat(p.shipsToday()).isTrue();        <span class="c">// 13h30 em São Paulo</span>
+assertThat(p.source()).isEqualTo(FIXED_TABLE);</pre>
+      <p class="hint">O mesmo teste roda a qualquer hora, em qualquer fuso de máquina, com a transportadora "fora do ar" por um fake. O fuso da regra é o da loja, decidido na configuração, não no servidor.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Proíba <code>now()</code> sem relógio no domínio</h3><p>Uma regra de lint ou ArchUnit contra <code>LocalDateTime.now()</code> sem argumento nos pacotes de domínio impede a dependência escondida do relógio.</p></div>
+    <div class="note"><h3>Fuso explícito</h3><p>Servidores em UTC e regras no horário da loja: o fuso entra pela configuração do relógio. "Antes das 14 h" sem fuso é um bug esperando a mudança de região do servidor.</p></div>
+    <div class="note"><h3>Fallback no adaptador, regra no domínio</h3><p>Timeout e retentativa ficam no adaptador da transportadora; "se não responder, use a tabela fixa" é regra, e fica no domínio, testada com um fake que falha.</p></div>
+    <div class="note"><h3>Ciclos de beans são sinal</h3><p>Um erro de dependência circular na subida quase sempre indica uma seta apontando para fora do domínio. Corrija a direção em vez de liberar ciclos.</p></div>
+    <div class="note"><h3>Suíte de teste rápida</h3><p>Meça quantos contextos do Spring a suíte cria. Testes de regra com <code>new</code> e fakes rodam em milissegundos e não precisam de contexto nenhum.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que diz o princípio da inversão de dependência?</summary><p>Duas coisas: módulos de alto nível não dependem de módulos de baixo nível, os dois dependem de abstrações; e as abstrações não dependem de detalhes, os detalhes é que dependem delas. Na prática: a regra de negócio declara a interface de que precisa, e a infraestrutura a implementa.</p></details>
     <details><summary>Qual a diferença entre DIP, injeção de dependência e IoC?</summary><p>DIP é um princípio de design sobre a direção das dependências. Injeção de dependência é a técnica de receber as dependências de fora. IoC (ou um contêiner como o Spring) é um mecanismo que automatiza a criação e a injeção. Dá para ter DI sem DIP (injetar uma classe concreta) e DIP sem contêiner (montar com <code>new</code> na composition root).</p></details>
+    <details><summary>Toda classe precisa de uma interface?</summary><p>Não. Interfaces valem onde há um detalhe volátil (rede, relógio, banco, fornecedor) ou mais de uma implementação real, incluindo a de teste. Value objects, entidades e utilitários puros podem ser usados direto.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Onde deve ficar a interface?</summary><p>No módulo de quem a usa, com o vocabulário de quem a usa. Se a interface fica junto da implementação e espelha a API do fornecedor, o domínio continua dependendo do pacote da infraestrutura, e nada foi invertido.</p></details>
     <details><summary>Como testar código que usa <code>LocalDateTime.now()</code>?</summary><p>Não testando: troque por <code>LocalDateTime.now(clock)</code> com um <code>java.time.Clock</code> recebido pelo construtor. Em produção, <code>Clock.system(zona)</code>; no teste, <code>Clock.fixed(instante, zona)</code>. O teste das 14 h deixa de depender da hora em que o CI roda.</p></details>
-    <details><summary>Toda classe precisa de uma interface?</summary><p>Não. Interfaces valem onde há um detalhe volátil (rede, relógio, banco, fornecedor) ou mais de uma implementação real, incluindo a de teste. Value objects, entidades e utilitários puros podem ser usados direto.</p></details>
     <details><summary>Como o DIP se relaciona com a arquitetura hexagonal e a Clean Architecture?</summary><p>As duas são o DIP aplicado em escala: a "regra de dependência" diz que o código-fonte só aponta para dentro, em direção ao domínio. Portas são as interfaces do núcleo; adaptadores são os detalhes que as implementam.</p></details>
+    <details><summary>Por que injeção por construtor é preferida à injeção por campo?</summary>
+      <p>Porque as dependências ficam explícitas e obrigatórias: a classe não existe sem elas, os campos podem ser <code>final</code>, e o teste cria o objeto com <code>new</code>, sem contêiner.</p>
+      <p>Na injeção por campo, a classe compila e roda sem as dependências até o primeiro <code>NullPointerException</code>, e só o contêiner sabe montá-la.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Os testes do prazo de entrega falham só depois das 14 h, e só no CI. Por quê?</summary>
+      <p>A regra lê o relógio da máquina (<code>now()</code>) e o fuso do servidor. O CI roda em UTC, então "14 h" chega três horas antes do esperado.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir de vez?" <code>Clock</code> injetado com o fuso da loja, e testes com <code>Clock.fixed</code>.</p>
+      <p class="pit"><b>Erro comum:</b> mudar o fuso do CI.</p></details>
+    <details><summary>A interface <code>ShippingQuotes</code> tem os parâmetros exatos da API dos Correios. Trocar pela Jadlog exigiu mudar a regra. O que estava errado?</summary>
+      <p>A interface foi desenhada pelo fornecedor, não por quem a usa. A inversão estava só no nome: o domínio continuava falando a língua dos Correios.</p>
+      <p class="fu"><b>Follow-up:</b> "Como desenhar?" Pela pergunta do domínio ("quanto custa e quando chega este carrinho neste CEP?"), com tipos do domínio; cada adaptador traduz.</p>
+      <p class="pit"><b>Erro comum:</b> criar uma segunda interface só para a Jadlog.</p></details>
+    <details><summary>Alguém propôs um <code>if (ambiente == "teste")</code> na regra para não chamar a transportadora. O que você diria?</summary>
+      <p>Que o domínio passaria a conhecer o ambiente, e o caminho de produção ficaria sem teste. A escolha da implementação é da composition root.</p>
+      <p class="fu"><b>Follow-up:</b> "E nos testes de integração?" Uma configuração de teste fornece o fake, ou um servidor HTTP simulado atende o adaptador real.</p>
+      <p class="pit"><b>Erro comum:</b> usar <code>@Profile</code> dentro do domínio, que é o mesmo <code>if</code> com anotação.</p></details>
   </div>
 </section>
 
@@ -664,6 +649,7 @@ Composição que a função permite: a mais barata de duas
     <li><b>Cenário 4</b>: <code>Deps</code> como record, a cotação selada, testes com lambdas e a combinação "a mais barata" de duas transportadoras.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/principles/dip</code>, com os subpacotes <code>before</code>, <code>after</code> (<code>domain</code>, <code>infra</code>, <code>testing</code>) e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/principles/dip/DipDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=37</code>.</p>
 </section>
 </main>
 

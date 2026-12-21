@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento rosa para os modernos (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: log de respostas, indicadores e o formulário. */
@@ -598,10 +474,11 @@ erro novo cairia no default, em produção.</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Results no ecossistema</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em Java, Result aparece como biblioteca (Vavr), como tipo selado próprio (o pacote <code>modern</code>) ou como convenção de borda: o serviço devolve um desfecho e o controller o traduz para HTTP. As linguagens mais novas puseram a ideia na biblioteca padrão. Em todas, o cuidado é o mesmo: o que é erro de negócio vira valor, o que é falha de infraestrutura continua exceção.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -614,18 +491,125 @@ erro novo cairia no default, em produção.</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Vavr · Either, Try, Validation</span><h3>O Result pronto em Java</h3>
+      <p><b>Problema:</b> serviços de checkout com exceções de negócio decidindo a resposta num <code>catch</code> genérico.</p>
+      <p><b>Escolha:</b> <code>Either&lt;CheckoutError, Order&gt;</code> no serviço, <code>Try</code> na borda com SDKs e <code>Validation</code> para acumular erros de formulário.</p>
+      <p><b>Por quê:</b> as três ideias do exemplo, testadas e documentadas.</p>
+      <p><b>Trade-off:</b> sem exaustividade do compilador sobre os erros, a menos que o erro seja um tipo selado; e o time inteiro precisa aprender o estilo.</p></div>
+    <div class="case"><span class="who">Spring · ProblemDetail (RFC 9457)</span><h3>O destino do Result na borda HTTP</h3>
+      <p><b>Problema:</b> cada endpoint inventa um formato de erro, e o app trata cada um de um jeito.</p>
+      <p><b>Escolha:</b> o controller traduz cada caso do erro selado para um <code>ProblemDetail</code> com status, tipo e campos próprios.</p>
+      <p><b>Por quê:</b> o switch exaustivo garante que todo erro de negócio tem resposta, e o formato é padrão.</p>
+      <p><b>Trade-off:</b> o tipo de cada problema (<code>type</code>) vira contrato público e precisa ser estável.</p></div>
+    <div class="case"><span class="who">gRPC · códigos de status e detalhes</span><h3>Erro tipado entre serviços</h3>
+      <p><b>Problema:</b> o serviço de pagamento responde "erro" e o checkout não sabe se pode retentar.</p>
+      <p><b>Escolha:</b> códigos padronizados (<code>INVALID_ARGUMENT</code>, <code>FAILED_PRECONDITION</code>, <code>UNAVAILABLE</code>) com detalhes estruturados.</p>
+      <p><b>Por quê:</b> separa recusa de negócio (não retentar) de falha transitória (retentar), como o exemplo separa <code>CheckoutError</code> de <code>InfraException</code>.</p>
+      <p><b>Trade-off:</b> escolher o código errado (recusa como <code>UNAVAILABLE</code>) faz o cliente retentar uma cobrança recusada.</p></div>
+    <div class="case"><span class="who">Kotlin · Rust</span><h3>A ideia na linguagem</h3>
+      <p><b>Problema:</b> erros esperados escondidos em exceções que ninguém declara.</p>
+      <p><b>Escolha:</b> em Rust, <code>Result&lt;T, E&gt;</code> com o operador <code>?</code>; em Kotlin, <code>sealed class</code> para erros de domínio e <code>Result</code> para falhas genéricas.</p>
+      <p><b>Por quê:</b> a sintaxe reduz o custo de encadear, que é a principal objeção em Java.</p>
+      <p><b>Trade-off:</b> em Kotlin, <code>runCatching</code> também captura cancelamento de corrotinas, e engoli-lo quebra a concorrência estruturada.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem o que acontece com a transação, com a resposta e com exceções que não deveriam virar valor. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring</td><td class="param"><code>TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()</code></td><td>marca rollback sem lançar exceção</td><td>devolver <code>Err</code> confirma a transação</td><td>reserva de estoque gravada mesmo com o cartão recusado</td></tr>
+      <tr><td>Spring</td><td class="param"><code>TransactionTemplate.execute(status -&gt; ...)</code></td><td>transação programática, com <code>status.setRollbackOnly()</code></td><td>—</td><td>misturar com <code>@Transactional</code> no mesmo método e não saber quem decide</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.mvc.problemdetails.enabled</code></td><td>erros do framework no formato RFC 9457</td><td><code>false</code></td><td>erros de negócio num formato e erros do framework em outro</td></tr>
+      <tr><td>Java 21</td><td class="param"><code>switch</code> sobre erro selado, sem <code>default</code></td><td>compilador exige um caso por erro</td><td>—</td><td>um <code>default -&gt; 500</code> que engole erros de negócio novos</td></tr>
+      <tr><td>Vavr</td><td class="param"><code>Try.of(...)</code></td><td>captura exceções e devolve <code>Failure</code></td><td>relança só erros fatais da JVM</td><td>envolver toda a cadeia em <code>Try</code> e transformar banco fora do ar em erro de negócio</td></tr>
+      <tr><td>Vavr</td><td class="param"><code>Validation.combine(...).ap(...)</code></td><td>acumula erros de campos independentes</td><td>—</td><td>usar <code>Either</code> e mostrar ao usuário só o primeiro erro do formulário</td></tr>
+      <tr><td>gRPC</td><td class="param"><code>Status.FAILED_PRECONDITION</code> × <code>UNAVAILABLE</code></td><td>recusa de negócio × falha transitória</td><td>—</td><td>política de retentativa do cliente que retenta recusas</td></tr>
+      <tr><td>HTTP</td><td class="param"><code>422</code> × <code>409</code> × <code>400</code></td><td>regra violada, conflito de estado, formato inválido</td><td>—</td><td>tudo como 400 ou, pior, como 500</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="borda-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="borda-h">Result com transação e resposta HTTP, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">CheckoutService.java · Err também desfaz a reserva</span>
+<pre><span class="k">@Transactional</span>
+<span class="k">public</span> Result&lt;Order, CheckoutError&gt; checkout(CheckoutRequest req) {
+  Result&lt;Order, CheckoutError&gt; r = validate(req)
+      .flatMap(<span class="k">this</span>::reserve)
+      .flatMap(<span class="k">this</span>::charge);
+<span class="hl">  <span class="k">if</span> (r <span class="k">instanceof</span> Err&lt;?, ?&gt;) {</span>
+<span class="hl">    TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();</span>
+  }
+  <span class="k">return</span> r;   <span class="c">// banco fora do ar continua exceção: rollback e 503</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">CheckoutController.java · um caso, uma resposta</span>
+<pre><span class="k">return switch</span> (service.checkout(req)) {
+  <span class="k">case</span> Ok(Order o) -&gt; ResponseEntity.status(201).body(OrderDto.of(o));
+  <span class="k">case</span> Err(CheckoutError e) -&gt; <span class="k">switch</span> (e) {
+<span class="hl">    <span class="k">case</span> InvalidAddress a -&gt; problem(422, <span class="c">"invalid-address"</span>, a.fields());</span>
+    <span class="k">case</span> OutOfStock s     -&gt; problem(409, <span class="c">"out-of-stock"</span>, s.skus());
+    <span class="k">case</span> CardDeclined d   -&gt; problem(402, <span class="c">"card-declined"</span>, d.reason());
+<span class="hl">    <span class="c">// sem default: um erro novo não compila sem resposta</span></span>
+  };
+};</pre>
+      <p class="hint">O <code>Err</code> não lança, então a transação não sabe que deu errado: a marcação explícita desfaz a reserva. O switch aninhado transforma cada erro de negócio num <code>ProblemDetail</code> com tipo estável.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Métricas por tipo de erro</h3><p>Conte cada caso do erro selado separado (CEP inválido, sem estoque, cartão recusado). Um salto de recusas indica fraude ou gateway; um salto de CEP inválido indica uma tela quebrada.</p></div>
+    <div class="note"><h3>Erros de negócio não são alertas</h3><p>Cartão recusado é fluxo normal e não deve acordar ninguém. Alerte sobre exceções de infraestrutura e sobre mudanças bruscas na taxa de cada erro de negócio.</p></div>
+    <div class="note"><h3>Log sem stack trace para erros esperados</h3><p>Erros de negócio são logados como evento estruturado, sem pilha. A pilha fica para exceções, onde ela ajuda a achar o bug.</p></div>
+    <div class="note"><h3>Rollback testado para cada Err</h3><p>Um teste por caso de erro confere que nada ficou gravado. É o que pega o <code>Err</code> que confirmou uma reserva.</p></div>
+    <div class="note"><h3>Tipos de problema como contrato</h3><p>Os identificadores de erro (<code>out-of-stock</code>) entram na documentação da API e não mudam. O app decide a tela por eles, não pela mensagem.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Quando usar Result e quando usar exceção?</summary><p>Result para erros esperados do negócio, que quem chama precisa tratar caso a caso (cartão recusado, esgotado, entrada inválida). Exceção para o que ninguém no meio do caminho vai tratar: falha de infraestrutura, bug, invariante quebrada. A pergunta útil é "quem chama tem uma decisão a tomar com isso?".</p></details>
-    <details><summary>Exceção checada não resolve o mesmo problema?</summary><p>Em parte: ela também põe o erro na assinatura. Mas não compõe com lambdas e streams, não acumula erros, e no dia a dia acaba embrulhada numa <code>RuntimeException</code>, como no "antes". O Result é um valor comum: dá para guardar, passar adiante, mapear e combinar.</p></details>
     <details><summary>Por que não usar Optional?</summary><p>Porque <code>Optional</code> só diz que não tem valor, sem o motivo. Para "o cliente não tem endereço cadastrado" ele serve; para "o cartão foi recusado por saldo insuficiente", o controller precisa saber qual erro aconteceu para responder 402 com a mensagem certa.</p></details>
-    <details><summary>Qual a diferença entre parar no primeiro erro e acumular?</summary><p><code>flatMap</code> para no primeiro (fail-fast), e é o certo entre passos dependentes: não se cobra sem reservar. Validação de campos independentes deve acumular (a variante <code>Validation</code>), para o formulário voltar com todos os problemas de uma vez.</p></details>
     <details><summary>O que é o flatMap, sem jargão?</summary><p>"Se deu certo até aqui, rode o próximo passo, que também pode falhar; se já falhou, passe a falha adiante sem rodar nada." É o que tira os <code>if (erro) return</code> de cada linha. O <code>map</code> é o mesmo para um passo que não pode falhar.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Exceção checada não resolve o mesmo problema?</summary><p>Em parte: ela também põe o erro na assinatura. Mas não compõe com lambdas e streams, não acumula erros, e no dia a dia acaba embrulhada numa <code>RuntimeException</code>, como no "antes". O Result é um valor comum: dá para guardar, passar adiante, mapear e combinar.</p></details>
+    <details><summary>Qual a diferença entre parar no primeiro erro e acumular?</summary><p><code>flatMap</code> para no primeiro (fail-fast), e é o certo entre passos dependentes: não se cobra sem reservar. Validação de campos independentes deve acumular (a variante <code>Validation</code>), para o formulário voltar com todos os problemas de uma vez.</p></details>
     <details><summary>Result funciona com @Transactional?</summary><p>Não sozinho. O Spring faz rollback quando uma exceção não checada atravessa o método; um <code>Err</code> devolvido normalmente faz commit do que já foi gravado. É preciso marcar o rollback (<code>setRollbackOnly</code>), compensar, ou deixar a gravação para depois da decisão.</p></details>
+    <details><summary>Como decidir o status HTTP de cada erro de negócio?</summary>
+      <p>Pela pergunta "o que o cliente pode fazer?": formato inválido (400) corrige e reenvia; regra violada com dados bem formados (422) muda os dados; conflito de estado (409) recarrega e tenta de novo; recusa de pagamento (402) troca o meio.</p>
+      <p>O que importa mais que o número é a estabilidade: o tipo do problema no corpo é o que o app usa para decidir a tela.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de trocar exceções por Result, itens passaram a ficar reservados para pedidos com cartão recusado. Por quê?</summary>
+      <p>O <code>@Transactional</code> só faz rollback quando uma exceção atravessa o método. Com o <code>Err</code> devolvido como valor, a transação confirmou a reserva.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a correção?" Marcar rollback explicitamente para <code>Err</code>, ou compensar a reserva na própria cadeia, e testar cada caso de erro.</p>
+      <p class="pit"><b>Erro comum:</b> voltar a lançar exceção só para o rollback e perder o tipo do erro.</p></details>
+    <details><summary>O app passou a mostrar "erro inesperado" para cartões recusados depois de uma mudança no serviço. O que você procuraria?</summary>
+      <p>Um erro de negócio novo ou renomeado que caiu num caminho genérico: um <code>default</code> no switch do controller, ou uma exceção do SDK que não foi convertida na borda.</p>
+      <p class="fu"><b>Follow-up:</b> "Como garantir pelo compilador?" Erros selados e switch sem <code>default</code>; a borda com o SDK converte todas as exceções conhecidas num lugar só.</p>
+      <p class="pit"><b>Erro comum:</b> tratar pela mensagem da exceção no controller.</p></details>
+    <details><summary>O time envolveu todo o serviço num <code>Try</code> do Vavr. O banco caiu e os clientes receberam "dados inválidos". Por quê?</summary>
+      <p>O <code>Try</code> converteu a falha de infraestrutura em valor, e o código tratou toda falha como erro de negócio. O cliente corrigiu dados que estavam certos.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a fronteira certa?" <code>Try</code> só na borda com o SDK, convertendo exceções conhecidas de negócio em erros tipados; as demais continuam exceção até o tratador global (503).</p>
+      <p class="pit"><b>Erro comum:</b> acrescentar um caso "erro desconhecido" ao erro de negócio.</p></details>
   </div>
 </section>
 
@@ -640,6 +624,7 @@ erro novo cairia no default, em produção.</pre>
     <li><b>Cenário 4</b>: Result e erros selados, o switch com record patterns sem default e o erro real do javac para um <code>CouponExpired</code> novo.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/idioms/result</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>. O cenário 4 compila código em memória e precisa de um JDK (com <code>./mvnw</code> já é o caso).</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/idioms/result/ResultDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=40</code>.</p>
 </section>
 </main>
 

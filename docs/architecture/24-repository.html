@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: pedidos, log de SQL, quem conhece a tabela e o par de atendentes. */
@@ -545,10 +421,11 @@ Em conflito: reler e reaplicar a intenção
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Repositórios no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em Java, "repositório" quase sempre quer dizer Spring Data sobre JPA. A ferramenta gera a implementação, mas não decide o que o domínio deve enxergar: o mercado aprendeu, com N+1 e atualizações perdidas, que a interface precisa ser desenhada por agregado e que carregamento e concorrência são decisões explícitas.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -560,18 +437,127 @@ Em conflito: reler e reaplicar a intenção
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring Data JPA · repositório por agregado</span><h3>Expor menos do que a ferramenta oferece</h3>
+      <p><b>Problema:</b> <code>JpaRepository</code> expõe <code>findAll</code>, <code>deleteAll</code> e dezenas de métodos que ninguém deveria chamar no histórico de pedidos.</p>
+      <p><b>Escolha:</b> estender <code>Repository&lt;Order, String&gt;</code> e declarar só os métodos com nome de negócio.</p>
+      <p><b>Por quê:</b> a interface volta a ser do domínio, e a implementação continua gerada.</p>
+      <p><b>Trade-off:</b> cada consulta nova é um método declarado, o que é justamente o controle desejado.</p></div>
+    <div class="case"><span class="who">Hibernate · N+1</span><h3>O defeito de desempenho mais comum com ORM</h3>
+      <p><b>Problema:</b> a tela "meus pedidos" faz 1 consulta para os pedidos e 50 para os itens.</p>
+      <p><b>Escolha:</b> <code>@EntityGraph</code> ou <code>JOIN FETCH</code> nos métodos que precisam dos itens, e carregamento em lote (<code>default_batch_fetch_size</code>) como rede de proteção.</p>
+      <p><b>Por quê:</b> o carregamento em lote do <code>DbOrderRepository</code>, configurado em vez de escrito à mão.</p>
+      <p><b>Trade-off:</b> <code>JOIN FETCH</code> de coleção com paginação faz o Hibernate paginar em memória, trazendo todas as linhas do banco.</p></div>
+    <div class="case"><span class="who">JPA · @Version</span><h3>Atualização perdida resolvida pela ferramenta</h3>
+      <p><b>Problema:</b> atendimento e faturamento alteram o mesmo pedido ao mesmo tempo, e o último a salvar apaga a mudança do outro.</p>
+      <p><b>Escolha:</b> um campo <code>@Version</code>; o <code>UPDATE</code> leva a versão lida e falha se ela mudou.</p>
+      <p><b>Por quê:</b> é o <code>save</code> que pode dizer não do pacote <code>modern</code>.</p>
+      <p><b>Trade-off:</b> a falha chega como exceção a quem salvou; alguém precisa decidir entre retentar, mesclar ou avisar o usuário.</p></div>
+    <div class="case"><span class="who">jOOQ · JdbcClient</span><h3>Repositório sem ORM</h3>
+      <p><b>Problema:</b> consultas complexas e controle fino do SQL, sem contexto de persistência.</p>
+      <p><b>Escolha:</b> o repositório é uma classe que monta o SQL (tipado no jOOQ) e converte linhas em agregados.</p>
+      <p><b>Por quê:</b> o domínio continua sem ver coluna, e o SQL que roda é o que está escrito.</p>
+      <p><b>Trade-off:</b> não há rastreamento automático de mudanças; o repositório decide o que gravar, inclusive a checagem de versão.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>Quase todos os problemas de repositório em produção vêm de carregamento e de transação. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.jpa.open-in-view</code></td><td>mantém a sessão aberta até o fim da renderização</td><td><code>true</code>, com aviso na subida</td><td>carregamento preguiçoso na view esconde N+1 e segura conexões durante a resposta</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.default_batch_fetch_size</code></td><td>carrega associações preguiçosas em lotes com <code>IN (...)</code></td><td>sem lote</td><td>esperar que resolva tudo: continua havendo uma consulta por lote</td></tr>
+      <tr><td>Spring Data</td><td class="param"><code>@EntityGraph(attributePaths = "lines")</code></td><td>carrega a associação junto, por método</td><td>—</td><td>pôr o grafo no método paginado de lista e paginar em memória</td></tr>
+      <tr><td>Hibernate 6</td><td class="param"><code>hibernate.query.fail_on_pagination_over_collection_fetch</code></td><td>falha em vez de paginar em memória</td><td><code>false</code>: só um aviso no log</td><td>ignorar o aviso até a tabela crescer</td></tr>
+      <tr><td>JPA</td><td class="param"><code>@Version</code></td><td>trava otimista no <code>UPDATE</code></td><td>sem versão</td><td>copiar a entidade para um DTO e de volta sem levar a versão</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.jdbc.batch_size</code></td><td>agrupa inserts e updates em lote</td><td>sem lote</td><td>ids <code>IDENTITY</code> desligam o lote de inserts</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Transactional(readOnly = true)</code></td><td>sem flush e com dica de leitura ao driver</td><td><code>false</code></td><td>esquecer nos métodos de leitura e pagar verificação de mudanças em cada entidade</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.generate_statistics</code></td><td>conta consultas e carregamentos por sessão</td><td><code>false</code></td><td>só descobrir o N+1 em produção; ligue em testes e conte consultas</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="sdata-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="sdata-h">Um repositório do Spring Data com contrato, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">OrderRepository.java · só o que o domínio precisa</span>
+<pre><span class="hl"><span class="k">interface</span> OrderRepository <span class="k">extends</span> Repository&lt;Order, String&gt; {</span>
+
+<span class="hl">  <span class="k">@EntityGraph</span>(attributePaths = <span class="c">"lines"</span>)</span>
+  Optional&lt;Order&gt; findById(String id);
+
+  List&lt;Order&gt; findTop20ByCustomerIdOrderByPlacedAtDesc(String customer);
+
+  Order save(Order order);   <span class="c">// @Version na entidade</span>
+}
+<span class="c">// sem findAll, sem deleteAll: não fazem parte do histórico de pedidos</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">o mesmo contrato para memória e para banco</span>
+<pre><span class="k">abstract class</span> OrderRepositoryContract {
+  <span class="k">abstract</span> OrderRepository repo();
+
+<span class="hl">  <span class="k">@Test void</span> segundoSaveComVersaoVelhaFalha() {</span>
+    <span class="k">var</span> a = repo().findById(<span class="c">"P-1003"</span>).orElseThrow();
+    <span class="k">var</span> b = repo().findById(<span class="c">"P-1003"</span>).orElseThrow();
+    repo().save(a.cancel());
+    assertThrows(OptimisticLockingFailureException.<span class="k">class</span>,
+        () -&gt; repo().save(b.addNote(<span class="c">"x"</span>)));
+  }
+}</pre>
+      <p class="hint">Uma subclasse roda o contrato contra a implementação em memória, outra contra o Postgres num container. É o <code>RepositoryContract</code> do exemplo: o fake só é útil se se comportar como o banco.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Conte consultas nos testes</h3><p>Um teste da tela "meus pedidos" que falha acima de N consultas pega o N+1 antes do deploy. Estatísticas do Hibernate ou um proxy de <code>DataSource</code> servem para contar.</p></div>
+    <div class="note"><h3>Desligue o open-in-view</h3><p>Com ele desligado, um carregamento preguiçoso fora da transação falha em desenvolvimento, em vez de virar consultas escondidas em produção.</p></div>
+    <div class="note"><h3>Conflito de versão é resposta, não erro 500</h3><p>Traduza a falha da trava otimista para 409 ou para uma mensagem "o pedido foi alterado, recarregue". Monitore a taxa: alta demais indica agregado grande demais.</p></div>
+    <div class="note"><h3>Leitura fora do agregado</h3><p>Relatórios e listas grandes consultam direto para DTOs (projeções), sem carregar agregados. O repositório fica para casos de uso que alteram estado.</p></div>
+    <div class="note"><h3>Logs de SQL lento por método</h3><p>Associe consultas lentas ao método do repositório (nome da consulta, comentário no SQL). "Qual código gerou esta consulta?" precisa ter resposta rápida.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Repository e DAO?</summary><p>O DAO abstrai o acesso a uma tabela e trabalha com linhas ou entidades anêmicas. O repositório abstrai uma coleção de agregados, com consultas na língua do domínio, e devolve objetos inteiros com regras. Na prática, o DAO fica mais perto do banco, e o repositório mais perto do domínio.</p></details>
     <details><summary>Onde fica a interface do repositório?</summary><p>No domínio, junto do agregado. A implementação fica na infraestrutura. Assim a dependência aponta para o domínio (inversão de dependência), e o domínio compila sem banco.</p></details>
     <details><summary>Um repositório por tabela?</summary><p>Não: um por agregado. <code>order_items</code> não tem repositório próprio, porque item só existe dentro do pedido e é salvo com ele.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como evitar N+1 com repositórios?</summary><p>Carregando em lote dentro da implementação (<code>IN</code> com os ids, <code>JOIN FETCH</code>, <code>@EntityGraph</code>) e não expondo métodos que obriguem quem chama a percorrer e buscar filho por filho.</p></details>
     <details><summary>O que é atualização perdida e como evitar?</summary><p>Duas pessoas leem o mesmo registro, as duas salvam, e a segunda sobrescreve a primeira sem saber. A trava otimista guarda a versão lida e faz o UPDATE só se ela não mudou; se mudou, devolve conflito e a aplicação relê.</p></details>
     <details><summary>Como testar código que usa repositório?</summary><p>Com uma implementação em memória que guarda cópias, e um teste de contrato que roda contra ela e contra a de banco. Assim os testes de serviço ficam rápidos e confiáveis.</p></details>
+    <details><summary>Por que o open-in-view do Spring Boot é considerado uma armadilha?</summary>
+      <p>Porque mantém a sessão do ORM aberta até a resposta ser gerada. Qualquer acesso preguiçoso no controller ou no serializador JSON dispara consultas fora do caso de uso, sem ninguém ver, e a conexão fica presa durante toda a resposta.</p>
+      <p>Desligado, o caso de uso precisa carregar o que a resposta usa (grafo de entidade, projeção), e o carregamento vira decisão explícita do repositório.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>A tela "meus pedidos" ficou lenta para clientes antigos, mas os testes passam. O que você procuraria?</summary>
+      <p>N+1: os testes usam clientes com dois pedidos; os antigos têm centenas, e cada um carrega itens com uma consulta. Ou um <code>JOIN FETCH</code> paginado em memória.</p>
+      <p class="fu"><b>Follow-up:</b> "Como confirmar?" Log de SQL ou estatísticas da sessão para um cliente real, contando as consultas por requisição.</p>
+      <p class="pit"><b>Erro comum:</b> colocar cache na frente do repositório.</p></details>
+    <details><summary>Um cancelamento feito pelo atendimento sumiu: o pedido voltou a "pago" minutos depois. Por quê?</summary>
+      <p>Atualização perdida: o faturamento leu o pedido antes do cancelamento e salvou a versão antiga depois. Sem checagem de versão, o último a gravar vence.</p>
+      <p class="fu"><b>Follow-up:</b> "O <code>@Version</code> está lá. Como ainda aconteceu?" A tela ou a API copiou o pedido para um DTO sem a versão, e o <code>save</code> recriou a entidade com a versão atual do banco.</p>
+      <p class="pit"><b>Erro comum:</b> trocar para trava pessimista em todas as leituras.</p></details>
+    <details><summary>O time quer um <code>Repository&lt;T, ID&gt;</code> genérico com <code>findAll(Predicate)</code> para todos os agregados. O que você diria?</summary>
+      <p>Que o controle das consultas volta para quem chama: cada serviço filtra do seu jeito, em memória ou com consultas que o repositório não otimiza, e o N+1 volta.</p>
+      <p class="fu"><b>Follow-up:</b> "E para não repetir código?" Uma base de implementação genérica é aceitável; a interface pública continua específica por agregado. Para consultas combináveis, especificações (25).</p>
+      <p class="pit"><b>Erro comum:</b> confundir reaproveitar implementação com padronizar a interface.</p></details>
   </div>
 </section>
 
@@ -586,6 +572,7 @@ Em conflito: reler e reaplicar a intenção
     <li><b>Cenário 4</b>: a atualização perdida do clássico e a trava otimista com <code>Saved | Conflict</code>.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/repository</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/repository/RepositoryDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=24</code>.</p>
 </section>
 </main>
 

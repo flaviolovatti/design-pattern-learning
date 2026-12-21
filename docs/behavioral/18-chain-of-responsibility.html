@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento teal para os patterns comportamentais (âmbar para os estruturais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #101B1A;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: a corrente do simulador (elos em fila, com o caminho do pedido) e os presets de clientes. */
@@ -600,10 +476,11 @@ Chain store = Chain.guarded(approveUpTo("gerente da loja", 30_000),
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Correntes em toda parte</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>A corrente aparece em todo pipeline de requisição (filtros, interceptors, middlewares) e em regras de negócio que mudam por canal (alçadas, antifraude, triagem). Em produção, os defeitos são quase sempre de <em>ordem</em> (quem vem primeiro) e de <em>continuidade</em> (um elo que esquece de chamar o próximo, ou chama duas vezes).</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -617,18 +494,127 @@ Chain store = Chain.guarded(approveUpTo("gerente da loja", 30_000),
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring Security · SecurityFilterChain</span><h3>Duas correntes, a primeira que casa vence</h3>
+      <p><b>Problema:</b> a API usa token, o painel administrativo usa sessão e formulário, e os endpoints públicos não exigem nada.</p>
+      <p><b>Escolha:</b> várias <code>SecurityFilterChain</code>, cada uma com um <code>securityMatcher</code> e uma ordem; dentro de cada uma, uma corrente de filtros (autenticação, CSRF, autorização).</p>
+      <p><b>Por quê:</b> é a corrente do app e a do balcão do exemplo, cada canal com os seus elos.</p>
+      <p><b>Trade-off:</b> uma corrente genérica com ordem baixa casa antes das específicas e aplica a regra errada a todo o tráfego.</p></div>
+    <div class="case"><span class="who">Servlet · Filter e FilterChain</span><h3>O elo decide se continua</h3>
+      <p><b>Problema:</b> log, autenticação, compressão e limite de taxa antes de qualquer controller.</p>
+      <p><b>Escolha:</b> cada filtro recebe a corrente e chama <code>chain.doFilter</code> para seguir, ou escreve a resposta e para (401, 429).</p>
+      <p><b>Por quê:</b> interromper no meio é normal, como o antifraude que decide sozinho.</p>
+      <p><b>Trade-off:</b> um filtro que esquece de chamar <code>doFilter</code> devolve resposta vazia com 200, sem erro nenhum no log.</p></div>
+    <div class="case"><span class="who">Netty · ChannelPipeline</span><h3>A corrente no caminho de cada byte</h3>
+      <p><b>Problema:</b> decodificar, autenticar, comprimir e tratar mensagens de rede em alto volume.</p>
+      <p><b>Escolha:</b> handlers em sequência; cada um trata e chama <code>ctx.fireChannelRead</code> para passar adiante.</p>
+      <p><b>Por quê:</b> cada protocolo é um conjunto de elos montado por canal.</p>
+      <p><b>Trade-off:</b> um handler que consome a mensagem e não a repassa nem libera o buffer vaza memória fora do heap.</p></div>
+    <div class="case"><span class="who">Aprovação e antifraude</span><h3>Regras de negócio como elos</h3>
+      <p><b>Problema:</b> reembolsos, crédito e descontos com alçadas que mudam por canal, por valor e por cliente.</p>
+      <p><b>Escolha:</b> uma lista de regras avaliadas em ordem, a mais barata e mais seletiva primeiro, com o caminho percorrido registrado em cada decisão.</p>
+      <p><b>Por quê:</b> o negócio muda as alçadas sem mudar o código das regras, e cada regra é testada sozinha.</p>
+      <p><b>Trade-off:</b> com regras configuráveis por quem não programa, a ordem vira dado, e precisa de validação ("antifraude sempre primeiro") antes de entrar em produção.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>Quase todas as configurações abaixo são a ordem dos elos ou a regra de continuar. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Security</td><td class="param"><code>@Order</code> em cada <code>SecurityFilterChain</code> · <code>securityMatcher</code></td><td>qual corrente atende cada requisição: a primeira que casa</td><td>sem matcher: casa tudo</td><td>a corrente sem matcher com ordem menor intercepta as outras</td></tr>
+      <tr><td>Spring Security</td><td class="param"><code>addFilterBefore(f, UsernamePasswordAuthenticationFilter.class)</code></td><td>posição de um filtro próprio na corrente</td><td>—</td><td>colocar o filtro de token depois da autorização: a requisição é negada antes de ser autenticada</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.security.filter.order</code></td><td>posição da corrente de segurança entre os filtros do servlet</td><td>-100</td><td>um filtro de log com ordem maior não vê as requisições que a segurança rejeitou</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>FilterRegistrationBean.setOrder</code> · <code>setUrlPatterns</code></td><td>ordem e alcance de um filtro do servlet</td><td>menor precedência</td><td>registrar o filtro como <code>@Component</code> e com <code>FilterRegistrationBean</code>: ele roda duas vezes</td></tr>
+      <tr><td>Spring MVC</td><td class="param"><code>HandlerInterceptor.preHandle</code> devolvendo <code>false</code></td><td>interrompe antes do controller</td><td>—</td><td>devolver <code>false</code> sem escrever a resposta: o cliente recebe 200 vazio</td></tr>
+      <tr><td>Servlet</td><td class="param"><code>chain.doFilter(req, res)</code></td><td>passa ao próximo elo</td><td>—</td><td>chamar dentro de um <code>if</code> esquecido, ou duas vezes, e processar a requisição em dobro</td></tr>
+      <tr><td>OkHttp</td><td class="param"><code>chain.proceed(request)</code> em interceptors</td><td>continua a corrente do cliente HTTP</td><td>—</td><td>um application interceptor que chama <code>proceed</code> duas vezes faz duas chamadas de rede</td></tr>
+      <tr><td>Netty</td><td class="param"><code>ctx.fireChannelRead(msg)</code> · <code>ReferenceCountUtil.release(msg)</code></td><td>passa a mensagem adiante ou libera o buffer</td><td>—</td><td>nem repassar nem liberar: vazamento de memória direta, detectado pelo <code>ResourceLeakDetector</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="sec-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="sec-h">Uma corrente por canal no Spring Security, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">SecurityConfig.java · a mais específica primeiro</span>
+<pre><span class="k">@Bean</span> <span class="hl"><span class="k">@Order</span>(1)</span>
+SecurityFilterChain api(HttpSecurity http) <span class="k">throws</span> Exception {
+  <span class="k">return</span> http
+<span class="hl">      .securityMatcher(<span class="c">"/api/**"</span>)</span>
+      .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()))
+      .authorizeHttpRequests(a -&gt; a.anyRequest().authenticated())
+      .build();
+}
+
+<span class="k">@Bean</span> <span class="hl"><span class="k">@Order</span>(2)</span>
+SecurityFilterChain web(HttpSecurity http) <span class="k">throws</span> Exception {
+  <span class="k">return</span> http                      <span class="c">// sem matcher: pega o resto</span>
+      .formLogin(Customizer.withDefaults())
+      .authorizeHttpRequests(a -&gt; a
+          .requestMatchers(<span class="c">"/admin/**"</span>).hasRole(<span class="c">"ADMIN"</span>)
+          .anyRequest().permitAll())
+      .build();
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">RefundChainTest.java · a ordem que importa, testada</span>
+<pre><span class="k">@Test</span>
+<span class="k">void</span> antifraudeVemAntesDeQualquerAprovacao() {
+  <span class="k">var</span> names = RefundChain.forChannel(APP).names();
+<span class="hl">  assertThat(names.get(0)).isEqualTo(<span class="c">"FraudGuard"</span>);</span>
+  assertThat(names.get(names.size() - 1)).isEqualTo(<span class="c">"Finance"</span>);  <span class="c">// sempre decide</span>
+}</pre>
+      <p class="hint">Inverter as ordens das correntes faz a <code>web</code>, sem matcher, atender também <code>/api/**</code> com login por formulário. O teste da corrente de reembolso é a garantia equivalente do lado do negócio.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Registre quem decidiu</h3><p>Logue o elo que decidiu e os que passaram, junto do id do pedido. "Por que este reembolso foi aprovado?" precisa ter resposta sem reproduzir a corrente.</p></div>
+    <div class="note"><h3>Imprima a corrente na subida</h3><p>O Spring Security lista os filtros de cada corrente no log de debug. Guarde essa lista por ambiente: uma dependência nova pode acrescentar um elo sem ninguém pedir.</p></div>
+    <div class="note"><h3>Elo final que sempre decide</h3><p>Uma corrente sem fim garantido deixa pedidos sem resposta. O último elo decide tudo, e "nenhum elo tratou" vira alerta, não <code>null</code>.</p></div>
+    <div class="note"><h3>Ordene por custo</h3><p>Regras que chamam APIs externas vão depois das regras baratas que já decidem a maioria dos casos. Meça a latência por elo e a fração de pedidos que cada um decide.</p></div>
+    <div class="note"><h3>Mudança de ordem é mudança de regra</h3><p>Trocar a posição de dois elos muda decisões de negócio. Revise como mudança de política, com teste da corrente montada, e não como refatoração.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Chain of Responsibility e Decorator?</summary><p>A estrutura é parecida: cada objeto guarda o próximo. No Decorator, todas as camadas agem e sempre repassam, e o resultado é a soma delas. Na corrente clássica, cada elo decide se trata; quando um trata, os seguintes nem são chamados. Filtros de servlet ficam no meio: todos podem agir, mas qualquer um pode interromper.</p></details>
     <details><summary>E se nenhum elo tratar o pedido?</summary><p>É o risco número um do pattern. Termine a corrente com um elo que sempre decide, e represente "sem decisão" como resultado explícito (um tipo, não <code>null</code>), para que quem chama seja obrigado a tratar.</p></details>
+    <details><summary>Corrente com <code>next</code> ou lista de regras?</summary><p>Lista, quando cada regra só responde "decido ou não": é imutável, componível e não tem a armadilha do <code>next</code>. <code>next</code>, quando o elo precisa controlar a continuação: alterar o pedido antes de repassar, medir o tempo do resto da corrente, ou tentar o próximo de novo.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como garantir que o antifraude venha primeiro?</summary><p>Não confie na montagem. Coloque a posição no código (uma fábrica como <code>guarded</code>, que sempre põe o guarda na frente) ou escreva um teste sobre a corrente real: "o primeiro elo do app é o antifraude".</p></details>
     <details><summary>Por que não compartilhar um elo entre duas correntes?</summary><p>Porque o <code>next</code> é estado do objeto. A segunda corrente sobrescreve o próximo da primeira, e o app passa a mandar pedidos para o gerente regional do balcão. A saída é instanciar elos por corrente, ou tirar o <code>next</code> do elo e deixar a corrente ser uma lista.</p></details>
-    <details><summary>Corrente com <code>next</code> ou lista de regras?</summary><p>Lista, quando cada regra só responde "decido ou não": é imutável, componível e não tem a armadilha do <code>next</code>. <code>next</code>, quando o elo precisa controlar a continuação: alterar o pedido antes de repassar, medir o tempo do resto da corrente, ou tentar o próximo de novo.</p></details>
     <details><summary>Como você testaria isso?</summary><p>Cada elo isolado, chamando <code>decide</code> com pedidos nos limites (R$ 500,00 e R$ 500,01). A corrente montada com uma tabela de casos: pedido → quem decidiu e o caminho. E um teste para a ordem que importa.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de adicionar um filtro de autenticação por token, todas as chamadas da API passaram a redirecionar para a tela de login. Por quê?</summary>
+      <p>A requisição caiu na corrente errada ou o filtro ficou na posição errada. Típico: a corrente da API não tem <code>securityMatcher</code>, ou tem ordem maior que a corrente web, e a web (com formulário) atende primeiro.</p>
+      <p class="fu"><b>Follow-up:</b> "Como diagnosticar rápido?" Log de debug do Spring Security mostra qual corrente casou e a lista de filtros executados.</p>
+      <p class="pit"><b>Erro comum:</b> desligar o <code>formLogin</code> globalmente e quebrar o painel administrativo.</p></details>
+    <details><summary>Um reembolso de R$ 9.000 foi aprovado automaticamente para um cliente VIP que era fraudador. A regra de antifraude existia. O que falhou?</summary>
+      <p>A ordem: a aprovação automática de VIP ficou antes do antifraude e decidiu primeiro; o antifraude nem foi chamado. É exatamente o risco da nota "a corrente não garante a ordem".</p>
+      <p class="fu"><b>Follow-up:</b> "Como garantir sem depender de quem monta a corrente?" Um elo marcado como guarda obrigatória que a montagem sempre põe no início, e um teste sobre cada corrente montada.</p>
+      <p class="pit"><b>Erro comum:</b> mover o elo para o lugar certo sem acrescentar o teste que impede a regressão.</p></details>
+    <details><summary>O serviço passou a responder 200 com corpo vazio para algumas rotas, sem nenhum erro no log. Onde olhar?</summary>
+      <p>Num elo que interrompe sem responder: um filtro que não chamou <code>chain.doFilter</code> num caminho do código, ou um interceptor que devolveu <code>false</code> sem escrever status e corpo.</p>
+      <p class="fu"><b>Follow-up:</b> "Como achar qual?" Um log de entrada e saída em cada elo (ou um filtro de diagnóstico no início e outro no fim) mostra onde a requisição parou.</p>
+      <p class="pit"><b>Erro comum:</b> procurar o problema no controller, que nunca foi chamado.</p></details>
   </div>
 </section>
 
@@ -643,6 +629,7 @@ Chain store = Chain.guarded(approveUpTo("gerente da loja", 30_000),
     <li><b>Cenário 4</b>: a corrente como lista imutável, <code>insertBefore</code> que devolve uma corrente nova, o mesmo elo no app e no balcão sem risco, e a decisão selada.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/behavioral/chainofresponsibility</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/behavioral/chainofresponsibility/ChainOfResponsibilityDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=18</code>.</p>
 </section>
 </main>
 

@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* ---------- Específico do Adapter: fronteira da tradução ---------- */
@@ -564,10 +440,11 @@ Executors.callable(runnable)        <span class="c">// Runnable → Callable</sp
   <p class="hint">Regra prática: Adapter é remédio para algo que já existe e não combina. Bridge é projeto, decidido antes de as duas partes existirem.</p>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Adaptadores que você já usa</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Todo sistema que integra com terceiros tem adaptadores, escritos à mão ou gerados. A diferença entre um adaptador saudável e uma fonte de incidentes está na tradução: unidades (centavos ou reais), erros (exceção, código, HTTP), idempotência e o que fazer com o que o terceiro devolve e o domínio não conhece.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Adaptador</th><th>De → para</th></tr></thead>
       <tbody>
@@ -583,18 +460,124 @@ Executors.callable(runnable)        <span class="c">// Runnable → Callable</sp
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Gateways de pagamento</span><h3>A mesma cobrança, em línguas diferentes</h3>
+      <p><b>Problema:</b> cada provedor tem unidade de valor, códigos de recusa, modelo de idempotência e formato de erro próprios.</p>
+      <p><b>Escolha:</b> uma porta do domínio (<code>PaymentGateway</code>) e um adaptador por provedor, que traduz valor, chave de idempotência e resposta para tipos do domínio.</p>
+      <p><b>Por quê:</b> trocar ou somar provedor vira uma classe nova, e o checkout continua falando a língua da loja.</p>
+      <p><b>Trade-off:</b> recursos que só um provedor tem (parcelamento com juros, 3-D Secure com desafio) forçam a porta a crescer ou o adaptador a esconder diferenças que importam.</p></div>
+    <div class="case"><span class="who">SLF4J · bridges</span><h3>Adaptadores para APIs antigas</h3>
+      <p><b>Problema:</b> dependências que logam com Commons Logging, Log4j 1 ou java.util.logging, numa aplicação que usa SLF4J com Logback.</p>
+      <p><b>Escolha:</b> jars de ponte (<code>jcl-over-slf4j</code>, <code>log4j-over-slf4j</code>, <code>jul-to-slf4j</code>) implementam a API antiga e repassam para o SLF4J.</p>
+      <p><b>Por quê:</b> a biblioteca não muda; o adaptador faz a API dela caber na sua.</p>
+      <p><b>Trade-off:</b> ponte num sentido e binding no sentido contrário (<code>log4j-over-slf4j</code> junto de <code>slf4j-reload4j</code>) formam um ciclo e estouram a pilha; e o <code>jul-to-slf4j</code> tem custo alto por mensagem se o nível não for filtrado antes.</p></div>
+    <div class="case"><span class="who">Spring MVC · HttpMessageConverter</span><h3>Adaptadores entre o protocolo e os tipos</h3>
+      <p><b>Problema:</b> o controller trabalha com objetos; a rede fala JSON, XML, formulário, bytes.</p>
+      <p><b>Escolha:</b> uma lista de conversores, cada um adaptando um media type para tipos Java; o <code>HandlerAdapter</code> faz o mesmo com os tipos de handler.</p>
+      <p><b>Por quê:</b> o controller não conhece o formato, como o checkout não conhece o SDK.</p>
+      <p><b>Trade-off:</b> com muitos conversores, o escolhido depende da ordem e do header <code>Accept</code>; um conversor a mais no classpath (XML) muda a resposta de quem não manda <code>Accept</code>.</p></div>
+    <div class="case"><span class="who">DDD · camada anticorrupção</span><h3>Adaptador como fronteira de modelo</h3>
+      <p><b>Problema:</b> um ERP legado com nomes, estados e regras que não fazem sentido no domínio novo.</p>
+      <p><b>Escolha:</b> um conjunto de adaptadores e tradutores que só deixa passar tipos do domínio novo.</p>
+      <p><b>Por quê:</b> é a nota "adaptador que vaza o adaptado" aplicada a um sistema inteiro (exemplo 43).</p>
+      <p><b>Trade-off:</b> a tradução tem custo de manutenção: cada mudança do legado precisa ser refletida no tradutor.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem como um adaptador lê o que o terceiro devolve e como traduz os erros. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Jackson</td><td class="param"><code>DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES</code></td><td>falha quando o terceiro manda um campo novo</td><td><code>true</code> (no Spring Boot, <code>false</code>)</td><td>com <code>true</code> num ObjectMapper próprio do adaptador, o provedor acrescenta um campo e a integração para</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE</code> + <code>@JsonEnumDefaultValue</code></td><td>status desconhecido vira um valor explícito em vez de exceção</td><td>desligado</td><td>mapear o desconhecido para "recusada" e esconder o incidente (nota "tradução com perda")</td></tr>
+      <tr><td>Spring</td><td class="param"><code>RestClient.builder().defaultStatusHandler(...)</code></td><td>traduz códigos HTTP do terceiro em exceções ou resultados do domínio</td><td>4xx e 5xx viram <code>RestClientResponseException</code></td><td>deixar a exceção do cliente HTTP subir até o domínio</td></tr>
+      <tr><td>OpenFeign</td><td class="param"><code>ErrorDecoder</code></td><td>converte respostas de erro numa exceção sua</td><td><code>FeignException</code></td><td>tratar 409 (já processado) como falha e retentar a cobrança</td></tr>
+      <tr><td>JDK</td><td class="param"><code>InputStreamReader(in, charset)</code></td><td>adapta bytes para caracteres com a codificação dada</td><td>UTF-8 desde o Java 18</td><td>em versões anteriores, o padrão era o da plataforma, e o mesmo arquivo lia diferente no Windows e no Linux</td></tr>
+      <tr><td>JDK</td><td class="param"><code>Arrays.asList(array)</code></td><td>visão de lista sobre o array</td><td>tamanho fixo</td><td><code>add</code> lança <code>UnsupportedOperationException</code>, e escrever na lista altera o array original</td></tr>
+      <tr><td>SLF4J</td><td class="param">pontes <code>*-over-slf4j</code> · <code>jul-to-slf4j</code> + <code>LevelChangePropagator</code></td><td>redirecionam APIs antigas de log para o SLF4J</td><td>—</td><td>ponte e binding da mesma API juntos: ciclo e <code>StackOverflowError</code>; sem o propagator, o JUL formata mensagens que serão descartadas</td></tr>
+      <tr><td>WireMock</td><td class="param">stubs por cenário do provedor</td><td>testa o adaptador contra respostas reais gravadas</td><td>—</td><td>testar só o caminho feliz e descobrir em produção como o provedor responde a timeout e a cartão recusado</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="test-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="test-h">Adaptador traduzido e testado, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">PagFacilAdapter.java · traduz valor, erro e desconhecido</span>
+<pre><span class="k">public</span> Result charge(ChargeRequest r) {
+  <span class="k">try</span> {
+    <span class="k">var</span> resp = sdk.cobrar(r.cents() / 100.0, r.idempotencyKey());
+<span class="hl">    <span class="k">return switch</span> (resp.codigo()) {</span>
+      <span class="k">case</span> <span class="c">"00"</span>       -&gt; <span class="k">new</span> Approved(resp.id());
+      <span class="k">case</span> <span class="c">"05"</span>, <span class="c">"51"</span> -&gt; <span class="k">new</span> Declined(<span class="c">"recusada (código "</span> + resp.codigo() + <span class="c">")"</span>);
+<span class="hl">      <span class="k">default</span>         -&gt; <span class="k">new</span> Unavailable(<span class="c">"código inesperado "</span> + resp.codigo());</span>
+    };
+  } <span class="k">catch</span> (PagFacilTimeout e) {
+    <span class="k">return new</span> Unknown(r.idempotencyKey());  <span class="c">// pode ter cobrado</span>
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">PagFacilAdapterTest.java · o provedor simulado</span>
+<pre><span class="k">@Test</span>
+<span class="k">void</span> codigoNovoDoProvedorNaoViraRecusa() {
+  wireMock.stubFor(post(<span class="c">"/cobrancas"</span>)
+<span class="hl">      .willReturn(okJson(<span class="c">"{\"codigo\":\"99\",\"id\":\"x\"}"</span>)));</span>
+
+  Result r = adapter.charge(request(1990));
+
+  assertThat(r).isInstanceOf(Unavailable.<span class="k">class</span>);
+}</pre>
+      <p class="hint">O timeout vira <code>Unknown</code>, não <code>Declined</code>: a cobrança pode ter acontecido do outro lado, e o checkout consulta pela chave de idempotência antes de tentar de novo.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Logue a resposta crua na fronteira</h3><p>O adaptador é o último lugar onde o código e a mensagem originais do terceiro existem. Registre-os (sem dados sensíveis) junto do resultado traduzido: é o que o suporte do provedor vai pedir.</p></div>
+    <div class="note"><h3>Métrica por provedor e por resultado</h3><p>Taxa de aprovação, recusa e "desconhecido" por adaptador. Um código novo do provedor aparece primeiro como pico de <code>Unavailable</code>.</p></div>
+    <div class="note"><h3>Timeout não é recusa</h3><p>Uma chamada que não respondeu pode ter sido processada. O adaptador devolve "desconhecido" e o fluxo reconcilia pela chave de idempotência, em vez de cobrar de novo ou dizer ao cliente que falhou.</p></div>
+    <div class="note"><h3>Versão do SDK é dependência de produção</h3><p>Atualizar o SDK do provedor muda o adaptado. Rode a suíte de contrato do adaptador antes de subir, e fixe a versão no build.</p></div>
+    <div class="note"><h3>Unidades explícitas</h3><p>Centavos no domínio, reais no SDK, milésimos em outro: a conversão fica num lugar só, com teste de arredondamento. Valor em <code>double</code> nunca atravessa a fronteira para o domínio.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Adaptador de objeto ou de classe?</summary><p>De objeto: implementa o alvo e guarda o adaptado por composição. Funciona com qualquer subclasse do adaptado, com classes <code>final</code> e não expõe a API do terceiro. O de classe herda do adaptado; em Java só serve quando o alvo é interface, o adaptado não é <code>final</code> e você aceita que os métodos dele vazem para o cliente.</p></details>
     <details><summary>Qual a diferença entre Adapter e Facade?</summary><p>Adapter converte uma interface em <em>outra já definida</em> (o alvo existe antes). Facade cria uma interface <em>nova e mais simples</em> sobre vários objetos. Um adapter costuma embrulhar um objeto; uma facade, um subsistema.</p></details>
     <details><summary>E Adapter × Decorator × Proxy?</summary><p>Os três embrulham um objeto. O decorator e o proxy mantêm a mesma interface (acrescentam comportamento ou controlam acesso). O adapter muda a interface. Se o cliente pudesse usar o objeto embrulhado direto, não é adapter.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>O que é uma camada anticorrupção?</summary><p>É o Adapter em escala de sistema, do DDD: um módulo que traduz o modelo de um sistema externo (ou legado) para o modelo do seu domínio, para que os conceitos do outro lado não "corrompam" os seus. Inclui adaptadores, tradutores de modelo e, às vezes, uma facade na frente.</p></details>
     <details><summary>Como testar adaptadores?</summary><p>Um teste de contrato único, parametrizado por implementação do alvo, mais testes específicos da tradução de cada adaptador (unidade, códigos, exceções) contra um duble do SDK. No exemplo, os 10.000 valores de centavos são um desses testes específicos.</p></details>
     <details><summary>O que é um adaptador bidirecional?</summary><p>Um objeto que implementa as duas interfaces e traduz nos dois sentidos, para que código novo e código antigo enxerguem o mesmo objeto cada um na sua língua. Útil em migrações graduais; perigoso se virar permanente, porque mantém os dois modelos vivos.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>O provedor de pagamento passou a devolver um código de recusa novo e o checkout começou a cobrar duas vezes. Como?</summary>
+      <p>O adaptador mapeava todo código desconhecido para "falha temporária", e o checkout retentava falhas temporárias. O código novo significava "aprovada com análise", e cada retry criou uma nova cobrança porque a chave de idempotência não era repetida.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual das duas correções primeiro?" A chave de idempotência estável por pedido: ela torna o retry seguro mesmo com tradução errada.</p>
+      <p class="pit"><b>Erro comum:</b> gerar uma chave de idempotência nova a cada tentativa.</p></details>
+    <details><summary>Como você troca de provedor de pagamento sem parar as vendas?</summary>
+      <p>Com dois adaptadores atrás da mesma porta e um roteador por configuração: uma porcentagem das cobranças novas vai para o provedor novo, e cada pedido fica no provedor onde começou (estorno e captura precisam ir para o mesmo).</p>
+      <p class="fu"><b>Follow-up:</b> "E se o novo tiver taxa de aprovação menor?" A métrica por provedor mostra em horas; o roteador volta a porcentagem para zero sem deploy.</p>
+      <p class="pit"><b>Erro comum:</b> mandar o estorno de um pedido antigo para o provedor novo.</p></details>
+    <details><summary>Depois de adicionar uma dependência, os logs passaram a estourar a pilha na subida. O que procurar?</summary>
+      <p>Um ciclo de adaptadores de log: uma ponte que leva a API X para o SLF4J e um binding que leva o SLF4J para X. Cada mensagem dá voltas até o <code>StackOverflowError</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar?" Excluir os bindings antigos nas dependências e verificar no build que só há um provedor de SLF4J.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o tamanho da pilha da JVM.</p></details>
   </div>
 </section>
 
@@ -609,6 +592,7 @@ Executors.callable(runnable)        <span class="c">// Runnable → Callable</sp
     <li><b>Cenário 4</b>: o adaptador como lambda para a transportadora, e os adaptadores do JDK (Supplier → Iterator, Enumeration → List).</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/structural/adapter</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/structural/adapter/AdapterDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=11</code>.</p>
 </section>
 </main>
 

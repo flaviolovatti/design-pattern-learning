@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento âmbar para os patterns estruturais (teal para os comportamentais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #1A150F;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style><style>
 /* Específico do 13: árvore do carrinho, painéis de totais. */
 button.solid { background: var(--fg); border-color: var(--fg); color: var(--surface); }
@@ -611,10 +487,11 @@ Imposto (operação nova, nenhum record alterado): R$ 210,96</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Árvores que tratam parte e todo do mesmo jeito</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Composite está em toda árvore que uma aplicação percorre: telas, JSON, sistemas de arquivos, organogramas, listas de materiais, kits de produtos. Em memória, o pattern resolve bem. Os problemas de produção aparecem em duas fronteiras: quando a árvore precisa ser <em>gravada</em> num banco relacional e quando ela fica <em>funda ou grande</em> demais para recursão ingênua.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Componente</th><th>Composto</th></tr></thead>
       <tbody>
@@ -629,17 +506,124 @@ Imposto (operação nova, nenhum record alterado): R$ 210,96</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Jackson · JsonNode</span><h3>A árvore de um documento qualquer</h3>
+      <p><b>Problema:</b> ler e alterar JSON sem uma classe para cada formato.</p>
+      <p><b>Escolha:</b> <code>JsonNode</code> é o componente; <code>ObjectNode</code> e <code>ArrayNode</code> são compostos, e os nós de valor são folhas. <code>at("/a/b")</code> e <code>findValues</code> descem a árvore.</p>
+      <p><b>Por quê:</b> quem pergunta não precisa saber se o nó é objeto, lista ou valor, como o carrinho com kits.</p>
+      <p><b>Trade-off:</b> um JSON hostil com milhares de níveis estoura a pilha; versões recentes do Jackson limitam a profundidade por padrão.</p></div>
+    <div class="case"><span class="who">ERP · lista de materiais (BOM)</span><h3>Custo de uma peça montada</h3>
+      <p><b>Problema:</b> o custo de uma bicicleta é a soma do quadro, das rodas (que têm aro, raios e cubo) e assim por diante, em profundidade variável.</p>
+      <p><b>Escolha:</b> cada item tem componentes com quantidade; custo, peso e prazo são calculados descendo a árvore.</p>
+      <p><b>Por quê:</b> é o <code>cents()</code> do kit, com multiplicação por quantidade.</p>
+      <p><b>Trade-off:</b> recalcular a árvore inteira a cada consulta é caro; ERPs guardam o custo "explodido" e recalculam quando um componente muda, exatamente a nota sobre agregados caros.</p></div>
+    <div class="case"><span class="who">PostgreSQL · árvores no banco</span><h3>A árvore gravada em tabelas</h3>
+      <p><b>Problema:</b> kits, categorias e organogramas vivem em linhas, não em objetos.</p>
+      <p><b>Escolha:</b> lista de adjacência (<code>parent_id</code>) lida com <code>WITH RECURSIVE</code>; ou a extensão <code>ltree</code> com o caminho materializado; ou uma closure table com todos os pares ancestral-descendente.</p>
+      <p><b>Por quê:</b> cada formato otimiza uma operação: inserir, ler uma subárvore inteira ou perguntar "quem são os ancestrais".</p>
+      <p><b>Trade-off:</b> com <code>parent_id</code>, um ciclo gravado por engano faz a consulta recursiva rodar sem fim, a menos que ela detecte ciclos.</p></div>
+    <div class="case"><span class="who">Spring · Composite*</span><h3>Vários tratados como um</h3>
+      <p><b>Problema:</b> combinar dois gerenciadores de cache (local e Redis) ou vários filtros como se fossem um só.</p>
+      <p><b>Escolha:</b> <code>CompositeCacheManager</code> pergunta a cada gerenciador em ordem; <code>CompositeFilter</code> encadeia filtros atrás da interface <code>Filter</code>.</p>
+      <p><b>Por quê:</b> o cliente vê um gerenciador e um filtro, com a mesma interface.</p>
+      <p><b>Trade-off:</b> se nenhum gerenciador conhece o cache pedido, o padrão é falhar; com <code>fallbackToNoOpCache</code>, o cache "funciona" sem guardar nada, e ninguém percebe.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem como a árvore é gravada, lida e percorrida sem estourar a pilha ou o banco. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>PostgreSQL</td><td class="param"><code>WITH RECURSIVE</code> · cláusula <code>CYCLE</code></td><td>lê a subárvore numa consulta; <code>CYCLE</code> marca e corta ciclos</td><td>sem detecção</td><td>sem <code>CYCLE</code> (ou um array de caminho), um kit que contém a si mesmo faz a consulta não terminar</td></tr>
+      <tr><td>PostgreSQL</td><td class="param">extensão <code>ltree</code> + índice GiST</td><td>caminho materializado (<code>loja.kits.home_office</code>) com busca de subárvore por índice</td><td>—</td><td>mover um nó exige atualizar o caminho de toda a subárvore</td></tr>
+      <tr><td>JPA / Hibernate</td><td class="param"><code>@OneToMany(mappedBy = "parent")</code> · <code>@BatchSize</code></td><td>filhos carregados sob demanda, em lote</td><td>uma consulta por nó</td><td>percorrer uma árvore de 5 níveis com lazy loading: uma consulta por kit</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>StreamReadConstraints.maxNestingDepth</code></td><td>profundidade máxima aceita ao ler JSON</td><td>1.000 (versões recentes)</td><td>versões antigas sem limite: um JSON malicioso derruba o serviço com <code>StackOverflowError</code></td></tr>
+      <tr><td>JDK</td><td class="param"><code>Files.walk(start, maxDepth, FOLLOW_LINKS)</code></td><td>percorre a árvore de arquivos</td><td>não segue links</td><td>seguir links simbólicos sem limite e cair em <code>FileSystemLoopException</code></td></tr>
+      <tr><td>JVM</td><td class="param"><code>-Xss</code></td><td>tamanho da pilha de cada thread</td><td>depende da plataforma (comum: 1 MB)</td><td>aumentar a pilha para árvores fundas, em vez de trocar a recursão por uma pilha explícita</td></tr>
+      <tr><td>Spring</td><td class="param"><code>CompositeCacheManager.setFallbackToNoOpCache</code></td><td>cache desconhecido vira um cache que não guarda nada</td><td><code>false</code></td><td>ligar para "parar o erro" e desativar o cache de uma área inteira em silêncio</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="sql-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="sql-h">O kit gravado no banco, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">schema.sql · lista de adjacência com quantidade</span>
+<pre><span class="k">create table</span> item (
+  id    bigint <span class="k">primary key</span>,
+  name  text   <span class="k">not null</span>,
+  cents bigint             <span class="c">-- só nas folhas</span>
+);
+<span class="k">create table</span> bundle_part (
+  bundle_id bigint <span class="k">references</span> item,
+  part_id   bigint <span class="k">references</span> item,
+  qty       int    <span class="k">not null default</span> 1,
+<span class="hl">  <span class="k">check</span> (bundle_id &lt;&gt; part_id),</span>
+  <span class="k">primary key</span> (bundle_id, part_id)
+);</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">preço de um kit · uma consulta, com proteção contra ciclo</span>
+<pre><span class="k">with recursive</span> tree(part_id, qty) <span class="k">as</span> (
+  <span class="k">select</span> part_id, qty <span class="k">from</span> bundle_part <span class="k">where</span> bundle_id = :kit
+  <span class="k">union all</span>
+  <span class="k">select</span> b.part_id, t.qty * b.qty
+  <span class="k">from</span> tree t <span class="k">join</span> bundle_part b <span class="k">on</span> b.bundle_id = t.part_id
+)
+<span class="hl"><span class="k">cycle</span> part_id <span class="k">set</span> is_cycle <span class="k">using</span> path</span>
+<span class="k">select</span> sum(i.cents * t.qty)
+<span class="k">from</span> tree t <span class="k">join</span> item i <span class="k">on</span> i.id = t.part_id
+<span class="k">where</span> i.cents <span class="k">is not null and not</span> t.is_cycle;</pre>
+      <p class="hint">O <code>check</code> só impede o kit de conter a si mesmo diretamente; ciclos de dois ou mais níveis precisam ser recusados pelo composto na hora do <code>add</code>, e a cláusula <code>cycle</code> é a rede de segurança na leitura.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Limite profundidade e tamanho</h3><p>Defina e valide um máximo de níveis e de nós por árvore. Kits com 50 níveis são quase sempre erro de cadastro, e um limite explícito evita a consulta que nunca termina.</p></div>
+    <div class="note"><h3>Ciclo é recusado na escrita</h3><p>O composto confere, no <code>add</code>, se o novo filho já é ancestral. Detectar na leitura é a rede de segurança, não a regra.</p></div>
+    <div class="note"><h3>Agregados guardados, invalidados para cima</h3><p>Se o preço de um kit é lido o tempo todo, guarde o total e recalcule quando um componente mudar. Monitore o tempo de recálculo: árvores largas fazem uma mudança numa folha atualizar muitos kits.</p></div>
+    <div class="note"><h3>Recursão sobre dados externos tem limite</h3><p>Árvores vindas de fora (JSON, XML, cadastro de parceiro) podem ser fundas de propósito. Configure os limites do parser e prefira percorrer com pilha explícita.</p></div>
+    <div class="note"><h3>Uma consulta por árvore, não por nó</h3><p>Ler a árvore com CTE recursiva ou caminho materializado, e montar os objetos em memória. Lazy loading nó a nó transforma um carrinho em dezenas de consultas.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Onde você coloca add() e remove(): na interface ou só no composto?</summary><p>É a escolha transparência × segurança do próprio GoF. Na interface, o cliente nunca precisa saber se tem folha ou composto, mas a folha lança exceção em runtime. Só no composto, o erro vira de compilação, e quem monta a árvore (normalmente um builder ou um parser) é que conhece os tipos concretos. Em Java, prefiro segurança: quem monta a árvore é pouco código; quem consulta é muito.</p></details>
-    <details><summary>Como evitar ciclos?</summary><p>Checando no <code>add()</code> se o item novo já contém o destino (busca na subárvore, O(tamanho)), como o <code>Bundle.add</code> deste exemplo. Ou tornando a árvore imutável: se um nó só recebe filhos já construídos, ele nunca pode ser filho de um descendente, porque o descendente ainda não existia quando ele foi criado. É o que a versão com records faz.</p></details>
     <details><summary>Composite e Decorator têm a mesma estrutura. Qual a diferença?</summary><p>Os dois implementam a interface e guardam filhos do mesmo tipo. O decorador tem um filho e altera o resultado dele (log, cache, desconto). O composto tem vários e agrega (soma, concatena, desenha todos). Dá até para combinar: um <code>GiftWrap</code> decorando um <code>Bundle</code> acrescenta R$ 10 à árvore inteira.</p></details>
-    <details><summary>E se a árvore tiver um milhão de nós?</summary><p>Recursão ingênua tem dois riscos: custo O(n) a cada pergunta e estouro de pilha em árvores muito profundas. Para o custo, cache do agregado no composto com invalidação ao subir (exige referência ao pai). Para a profundidade, percorrer com pilha explícita em vez de recursão, ou usar <code>Files.walkFileTree</code>, que já é iterativo.</p></details>
     <details><summary>Como você adicionaria imposto sem mexer em todas as classes?</summary><p>Com um Visitor, ou, em Java 21, com uma interface selada e uma função com <code>switch</code> sobre os tipos de nó, como <code>Item.taxCents</code>. A operação fica num lugar só. O custo aparece quando entra um tipo de nó novo, mas o compilador aponta todos os <code>switch</code> que precisam tratá-lo.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Como evitar ciclos?</summary><p>Checando no <code>add()</code> se o item novo já contém o destino (busca na subárvore, O(tamanho)), como o <code>Bundle.add</code> deste exemplo. Ou tornando a árvore imutável: se um nó só recebe filhos já construídos, ele nunca pode ser filho de um descendente, porque o descendente ainda não existia quando ele foi criado. É o que a versão com records faz.</p></details>
+    <details><summary>E se a árvore tiver um milhão de nós?</summary><p>Recursão ingênua tem dois riscos: custo O(n) a cada pergunta e estouro de pilha em árvores muito profundas. Para o custo, cache do agregado no composto com invalidação ao subir (exige referência ao pai). Para a profundidade, percorrer com pilha explícita em vez de recursão, ou usar <code>Files.walkFileTree</code>, que já é iterativo.</p></details>
+    <details><summary>Como você guardaria essa árvore num banco relacional?</summary><p>Três desenhos comuns. Lista de adjacência (<code>parent_id</code>): escrita simples, leitura com <code>WITH RECURSIVE</code>. Caminho materializado (<code>ltree</code>, ou uma string com o caminho): subárvore por prefixo e índice, mas mover um nó reescreve a subárvore. Closure table (todos os pares ancestral-descendente): leituras rápidas em qualquer direção, ao custo de muitas linhas por inserção.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>A página do carrinho travou o banco depois que um parceiro cadastrou um kit. O que pode ter acontecido?</summary>
+      <p>O kit tem um ciclo (A contém B, que contém A) e a consulta recursiva não detecta ciclos: ela gera linhas sem fim até esgotar memória ou tempo.</p>
+      <p class="fu"><b>Follow-up:</b> "Como impedir no cadastro?" Ao adicionar um filho, conferir se ele já é ancestral do kit (subindo pela árvore), dentro da mesma transação da escrita.</p>
+      <p class="pit"><b>Erro comum:</b> só colocar <code>check (bundle_id &lt;&gt; part_id)</code>, que pega o ciclo de um nível e deixa passar os outros.</p></details>
+    <details><summary>Um JSON de 300 KB derrubou o serviço com <code>StackOverflowError</code>. Era grande demais?</summary>
+      <p>Não pelo tamanho, pela profundidade: milhares de arrays aninhados. O parser (ou o código que percorre o <code>JsonNode</code>) desce recursivamente, um quadro de pilha por nível.</p>
+      <p class="fu"><b>Follow-up:</b> "Aumentar o <code>-Xss</code> resolve?" Adia. O certo é limitar a profundidade na leitura e recusar a requisição com 400.</p>
+      <p class="pit"><b>Erro comum:</b> tratar como bug do parser em vez de entrada não validada.</p></details>
+    <details><summary>O preço de um kit com 2 mil componentes leva 800 ms para ser calculado. Como você otimizaria?</summary>
+      <p>Primeiro, uma consulta só para a árvore, em vez de lazy loading. Depois, se ainda for caro, guardar o subtotal em cada kit e recalcular para cima quando um componente mudar de preço, de forma assíncrona.</p>
+      <p class="fu"><b>Follow-up:</b> "E se um componente estiver em mil kits?" A mudança de preço dele vira mil recálculos: fila, em lote, e o preço do kit pode ficar alguns segundos desatualizado.</p>
+      <p class="pit"><b>Erro comum:</b> cache sem invalidação, que mostra o preço velho até expirar.</p></details>
   </div>
 </section>
 
@@ -654,6 +638,7 @@ Imposto (operação nova, nenhum record alterado): R$ 210,96</pre>
     <li><b>Cenário 4</b>: a árvore com records selados; total, profundidade, folhas para a expedição e imposto por NCM como funções.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/structural/composite</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/structural/composite/CompositeDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=13</code>.</p>
 </section>
 </main>
 

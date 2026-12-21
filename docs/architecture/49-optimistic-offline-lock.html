@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: as duas telas de edição, a linha do banco e o log de SQL. */
@@ -661,10 +537,11 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Lock otimista no ecossistema</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O caderno de arquitetura (SA, exemplo 02) mostra o <code>@Version</code> dentro do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -677,18 +554,126 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">HTTP · ETag e If-Match</span><h3>A versão atravessa a API</h3>
+      <p><b>Problema:</b> o painel de produtos é uma SPA; a versão lida no GET precisa voltar no PUT.</p>
+      <p><b>Escolha:</b> o GET devolve <code>ETag</code> com a versão; o PUT exige <code>If-Match</code> e responde <code>412</code> se a versão mudou, ou <code>428</code> se o cabeçalho faltar.</p>
+      <p><b>Por quê:</b> o contrato padrão de requisições condicionais, entendido por proxies e bibliotecas.</p>
+      <p><b>Trade-off:</b> clientes que não mandam <code>If-Match</code> precisam ser recusados, senão o lock fica opcional.</p></div>
+    <div class="case"><span class="who">Kubernetes · resourceVersion</span><h3>Conflito como rotina</h3>
+      <p><b>Problema:</b> vários controllers atualizando o mesmo objeto.</p>
+      <p><b>Escolha:</b> todo update leva a versão lida; a API responde <code>409</code> se o objeto mudou; o controller relê e recalcula.</p>
+      <p><b>Por quê:</b> retentar é seguro porque o que o controller aplica é recalculado a partir do estado atual.</p>
+      <p><b>Trade-off:</b> funciona para escritas recalculáveis; para edições humanas, retentar automaticamente apaga a edição do outro.</p></div>
+    <div class="case"><span class="who">DynamoDB · Elasticsearch</span><h3>O compare-and-set do armazenamento</h3>
+      <p><b>Problema:</b> sem transações de banco relacional, como evitar a atualização perdida?</p>
+      <p><b>Escolha:</b> expressões condicionais (<code>version = :v</code>) no DynamoDB, com atributo de versão no cliente aprimorado; <code>if_seq_no</code> e <code>if_primary_term</code> no Elasticsearch.</p>
+      <p><b>Por quê:</b> o armazenamento confere e grava numa operação.</p>
+      <p><b>Trade-off:</b> cada um com o seu erro e a sua semântica; uma camada de repositório precisa traduzi-los para um conflito comum.</p></div>
+    <div class="case"><span class="who">Spring Data REST · @Version</span><h3>ETag a partir da versão, de graça</h3>
+      <p><b>Problema:</b> expor entidades versionadas com controle de concorrência sem escrever o protocolo à mão.</p>
+      <p><b>Escolha:</b> com <code>@Version</code> na entidade, a resposta leva <code>ETag</code> e um <code>If-Match</code> velho recebe <code>412</code>.</p>
+      <p><b>Por quê:</b> a versão do banco vira o contrato HTTP sem código.</p>
+      <p><b>Trade-off:</b> a API expõe a entidade direto; em APIs com DTOs, o mesmo contrato precisa ser feito no controller.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem se a versão é conferida em todo caminho de escrita. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JPA</td><td class="param"><code>@Version</code> (<code>long</code>, <code>int</code>, <code>Instant</code>)</td><td>versão no <code>WHERE</code> de todo <code>UPDATE</code> e <code>DELETE</code></td><td>sem versão</td><td>versão por data com resolução baixa: duas gravações no mesmo milissegundo não conflitam</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>UPDATE</code> em massa em JPQL/HQL</td><td>atualiza linhas sem passar pelas entidades</td><td>não incrementa a versão</td><td>job de reajuste que não sobe a versão; use <code>update versioned</code> no HQL ou incremente à mão</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>@OptimisticLock(excluded = true)</code></td><td>mudanças no campo não sobem a versão</td><td>todos os campos sobem</td><td>excluir um campo que outra tela edita e perder a proteção dele</td></tr>
+      <tr><td>Spring</td><td class="param"><code>ShallowEtagHeaderFilter</code></td><td>ETag calculado do corpo da resposta, para cache de GET</td><td>—</td><td>achar que ele confere <code>If-Match</code> no PUT: não confere</td></tr>
+      <tr><td>Spring MVC</td><td class="param"><code>ResponseEntity.eTag(...)</code> e <code>@RequestHeader("If-Match")</code></td><td>contrato condicional feito no controller</td><td>—</td><td>aceitar PUT sem <code>If-Match</code> e desligar o lock para esse cliente</td></tr>
+      <tr><td>Spring Retry</td><td class="param"><code>@Retryable(OptimisticLockingFailureException.class)</code></td><td>retenta depois de conflito</td><td>3 tentativas</td><td>retentar edição humana com os dados velhos, que é o last-writer-wins disfarçado</td></tr>
+      <tr><td>DynamoDB</td><td class="param"><code>@DynamoDbVersionAttribute</code></td><td>versão com expressão condicional automática</td><td>—</td><td>escritas por <code>UpdateItem</code> sem a condição, fora do cliente aprimorado</td></tr>
+      <tr><td>HTTP</td><td class="param"><code>412</code> × <code>409</code> × <code>428</code></td><td>versão velha, conflito de estado, condição exigida</td><td>—</td><td>responder 500 para conflito, e o cliente tratar como erro do servidor</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="etag-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="etag-h">A versão no contrato HTTP, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">ProductController.java · ETag no GET, If-Match no PUT</span>
+<pre><span class="k">@GetMapping</span>(<span class="c">"/products/{sku}"</span>)
+ResponseEntity&lt;ProductDto&gt; get(<span class="k">@PathVariable</span> String sku) {
+  Product p = catalog.get(sku);
+<span class="hl">  <span class="k">return</span> ResponseEntity.ok().eTag(<span class="c">"\""</span> + p.version() + <span class="c">"\""</span>).body(ProductDto.of(p));</span>
+}
+
+<span class="k">@PutMapping</span>(<span class="c">"/products/{sku}"</span>)
+ResponseEntity&lt;?&gt; put(<span class="k">@PathVariable</span> String sku,
+    <span class="hl"><span class="k">@RequestHeader</span>(name = <span class="c">"If-Match"</span>, required = <span class="k">false</span>) String ifMatch,</span>
+    <span class="k">@RequestBody</span> ProductEdit edit) {
+  <span class="k">if</span> (ifMatch == <span class="k">null</span>) <span class="k">return</span> ResponseEntity.status(428).build();
+  <span class="k">return switch</span> (catalog.save(sku, edit, parseVersion(ifMatch))) {
+    <span class="k">case</span> Saved s    -&gt; ResponseEntity.noContent().eTag(<span class="c">"\""</span> + s.version() + <span class="c">"\""</span>).build();
+<span class="hl">    <span class="k">case</span> Conflict c -&gt; ResponseEntity.status(412).body(ConflictDto.of(c));</span>
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">PriceAdjustJob.java · o caminho em massa também versiona</span>
+<pre><span class="k">@Modifying</span>
+<span class="hl"><span class="k">@Query</span>(<span class="c">"update versioned Product p set p.price = p.price * :f "</span> +</span>
+       <span class="c">"where p.category = :c"</span>)
+<span class="k">int</span> adjust(String c, BigDecimal f);</pre>
+      <p class="hint">A tela de Bruno recebe 412 com os valores atuais e decide (merge ou recarregar), em vez de apagar o preço de Ana. O job de reajuste sobe a versão: telas abertas antes dele também conflitam, em vez de gravar o preço antigo por cima.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Taxa de conflito por tela</h3><p>Conte 412 e conflitos por tela e por entidade. Taxa alta numa tela indica edição concorrente frequente, que pede merge por campo ou divisão do registro.</p></div>
+    <div class="note"><h3>Audite todo caminho de escrita</h3><p>Liste jobs, scripts e integrações que gravam na tabela. Cada um precisa incrementar a versão; um só que não incremente desliga o lock para todos.</p></div>
+    <div class="note"><h3>Sobrescrever com registro</h3><p>Quando a tela oferece "salvar mesmo assim", registre quem sobrescreveu, o quê e qual versão foi descartada. É a evidência no dia da reclamação.</p></div>
+    <div class="note"><h3>Exija a condição</h3><p>APIs que alteram recursos versionados respondem 428 sem <code>If-Match</code>. Monitore clientes que ainda não mandam e dê prazo para eles.</p></div>
+    <div class="note"><h3>Mensagem útil no conflito</h3><p>A resposta de conflito traz o que mudou e quem mudou. "Recarregue a página" sem contexto faz a pessoa refazer tudo e tentar de novo às cegas.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre lock otimista e pessimista?</summary><p>O pessimista impede o conflito: trava o registro ao abrir, e os outros esperam. O otimista deixa todo mundo editar e detecta o conflito no salvar, pela versão. O otimista é melhor quando conflitos são raros e esperar custa caro. O pessimista é melhor quando conflitos são frequentes e refazer a edição custa mais do que esperar.</p></details>
     <details><summary>Por que "offline"? O banco já não tem transações?</summary><p>Tem, mas uma tela de edição atravessa vários requests e dura minutos. Segurar uma transação de banco esse tempo todo prende conexões e locks e não sobrevive a um request sem estado. O lock offline vale para a transação de negócio, e a do banco fica curta: um <code>SELECT</code> num request, um <code>UPDATE</code> em outro.</p></details>
     <details><summary>Por que conferir a versão antes do UPDATE não basta?</summary><p>Porque são dois comandos, e outro salvar cabe entre eles. As duas conferências passam e o lost update volta. A conferência precisa estar no próprio <code>UPDATE</code> (<code>WHERE version = ?</code>), que o banco executa de forma atômica, e o sinal de conflito é a contagem de linhas igual a 0.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Como resolver um conflito sem fazer a pessoa refazer tudo?</summary><p>Com um merge de três vias: base (o que a tela carregou), minha edição e o estado atual. Um campo que só um lado mudou fica com esse lado, e um campo que os dois mudaram para valores diferentes vai para a pessoa decidir. Sem a base, não dá para saber quem mudou o quê.</p></details>
     <details><summary>Quando é seguro repetir automaticamente depois de um conflito?</summary><p>Quando a mudança pode ser recalculada sobre o estado novo: incrementos, deltas de estoque, um controller que reaplica a configuração desejada. Nunca para uma edição humana, que foi decidida olhando uma versão que não existe mais. Repetir essa edição é um lost update automático.</p></details>
     <details><summary>Como expor isso numa API REST?</summary><p>A versão sai como <code>ETag</code> no GET, e o PUT ou PATCH exige <code>If-Match</code> com ela. Versão velha dá 412 Precondition Failed, e falta de <code>If-Match</code> dá 428 Precondition Required. Algumas APIs, como a do Kubernetes, usam 409 Conflict com a versão no corpo. Os dois funcionam, desde que o cliente nunca consiga gravar sem dizer de qual versão partiu.</p></details>
+    <details><summary>Por que um <code>UPDATE</code> em massa pode desligar o lock otimista para todo mundo?</summary>
+      <p>Porque ele grava direto nas linhas, sem passar pelas entidades, e por padrão não incrementa a versão. Telas abertas antes dele ainda têm a versão "atual" e gravam por cima do que o job mudou, sem conflito.</p>
+      <p>A correção é incrementar a versão no próprio <code>UPDATE</code> (o <code>update versioned</code> do HQL, ou <code>version = version + 1</code> no SQL) e tratar todo caminho de escrita como parte do contrato.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>A API tem <code>@Version</code> nas entidades, mas edições continuam sumindo no painel. O que você conferiria?</summary>
+      <p>Se a versão vai e volta com a tela: o DTO pode não levar a versão, o PUT pode carregar a entidade atual e copiar os campos (usando a versão atual, não a lida), ou o cliente não manda <code>If-Match</code>.</p>
+      <p class="fu"><b>Follow-up:</b> "E o <code>ShallowEtagHeaderFilter</code> que está configurado?" Ele só calcula ETag para cache de GET; não confere nada no PUT.</p>
+      <p class="pit"><b>Erro comum:</b> concluir que o <code>@Version</code> "não funciona".</p></details>
+    <details><summary>Depois do reajuste noturno de preços, alguns produtos voltaram ao preço antigo pela manhã. Por quê?</summary>
+      <p>O reajuste foi um <code>UPDATE</code> em massa sem incrementar a versão. Telas de edição abertas na véspera salvaram de manhã com a mesma versão, sem conflito, e gravaram o preço antigo.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a correção?" Versionar o <code>UPDATE</code> em massa; as telas antigas passam a receber 412 e a mostrar o preço novo.</p>
+      <p class="pit"><b>Erro comum:</b> rodar o reajuste de novo.</p></details>
+    <details><summary>O time propôs retentar automaticamente toda gravação que der conflito. Quando isso é seguro?</summary>
+      <p>Quando a escrita pode ser recalculada a partir do estado atual (somar ao contador, aplicar um reajuste percentual, um controller do Kubernetes). Para edição humana, retentar com os dados da tela é sobrescrever o outro sem perguntar.</p>
+      <p class="fu"><b>Follow-up:</b> "E para edições humanas?" Merge de três vias quando os campos são diferentes, e decisão da pessoa quando são o mesmo.</p>
+      <p class="pit"><b>Erro comum:</b> <code>@Retryable</code> no método do controller.</p></details>
   </div>
 </section>
 
@@ -703,6 +688,7 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
     <li><b>Cenário 4</b>: record com versão, <code>Saved | Conflict</code>, <code>ETag</code>/<code>If-Match</code> com 200, 412 e 428, e o retry do ajuste de estoque em 2 tentativas.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/optimisticlock</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/optimisticlock/OptimisticLockDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=49</code>.</p>
 </section>
 </main>
 

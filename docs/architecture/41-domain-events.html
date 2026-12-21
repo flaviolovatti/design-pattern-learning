@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura,
    verde-oliva = princípios, rosa = modernos, índigo = concorrência).
@@ -35,131 +36,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: pedidos com os efeitos de cada um, o registro do que foi disparado e a auditoria. */
@@ -620,10 +496,11 @@ pagos: 3 · sem nota: 1 · sem e-mail: 1
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Eventos de domínio no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>No ecossistema Spring, eventos de domínio dentro de um serviço são o caminho padrão para desacoplar módulos, e o Spring Modulith os tornou a forma recomendada de integrar módulos de um monolito. Os incidentes conhecidos vêm das fases da transação: handler que roda antes do commit, que escreve depois dele sem transação, ou evento que nunca é publicado porque o agregado não passou pelo <code>save</code>.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -635,18 +512,125 @@ pagos: 3 · sem nota: 1 · sem e-mail: 1
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring Data · AbstractAggregateRoot</span><h3>O agregado registra, o repositório publica</h3>
+      <p><b>Problema:</b> casos de uso esquecendo de publicar o evento depois de pagar o pedido.</p>
+      <p><b>Escolha:</b> o agregado chama <code>registerEvent(new OrderPaid(...))</code>; o repositório publica os eventos ao executar <code>save</code>.</p>
+      <p><b>Por quê:</b> é o <code>pullEvents()</code> do exemplo: o fato nasce onde a regra está.</p>
+      <p><b>Trade-off:</b> os eventos só saem numa chamada explícita a <code>save</code>; mudar o agregado e confiar no dirty checking não publica nada.</p></div>
+    <div class="case"><span class="who">Spring Modulith · listeners de módulo</span><h3>Integração entre módulos por fatos</h3>
+      <p><b>Problema:</b> o módulo de pedidos chamando diretamente fidelidade, estoque e nota fiscal.</p>
+      <p><b>Escolha:</b> <code>@ApplicationModuleListener</code>: o handler roda depois do commit, de forma assíncrona e numa transação própria; a documentação gerada lista quem reage a cada evento.</p>
+      <p><b>Por quê:</b> responde "o que acontece quando um pedido é pago?" sem busca por <code>OrderPaid.class</code>.</p>
+      <p><b>Trade-off:</b> com entrega assíncrona, cada handler falha sozinho e precisa de retentativa própria, ou do registro de publicações (Outbox, 42).</p></div>
+    <div class="case"><span class="who">Spring · @TransactionalEventListener</span><h3>A fase decide o efeito</h3>
+      <p><b>Problema:</b> e-mail de confirmação enviado para pagamentos que fizeram rollback.</p>
+      <p><b>Escolha:</b> o handler escuta na fase <code>AFTER_COMMIT</code>; o efeito só acontece se o pagamento confirmou.</p>
+      <p><b>Por quê:</b> a regra de publicar depois do commit, sem código no caso de uso.</p>
+      <p><b>Trade-off:</b> depois do commit não há transação ativa; um handler que grava no banco precisa abrir uma nova, ou a gravação nunca é confirmada.</p></div>
+    <div class="case"><span class="who">Axon · event sourcing</span><h3>O evento como registro do estado</h3>
+      <p><b>Problema:</b> auditoria completa de cada mudança do pedido, e reconstrução do estado em qualquer data.</p>
+      <p><b>Escolha:</b> o agregado aplica eventos; o estado é derivado deles, e os eventos são gravados como fonte da verdade.</p>
+      <p><b>Por quê:</b> o mesmo fato que avisa os handlers é o histórico do agregado.</p>
+      <p><b>Trade-off:</b> eventos viram esquema permanente; mudar o formato exige versionamento e conversão de eventos antigos.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quando o handler roda, em que transação e o que acontece quando ele falha. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring</td><td class="param"><code>@EventListener</code></td><td>handler síncrono, na transação de quem publicou</td><td>—</td><td>exceção do handler faz rollback do pagamento</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@TransactionalEventListener(phase = ...)</code></td><td>roda numa fase da transação</td><td><code>AFTER_COMMIT</code></td><td>gravar no banco em <code>AFTER_COMMIT</code> sem <code>REQUIRES_NEW</code>: a escrita não é confirmada</td></tr>
+      <tr><td>Spring</td><td class="param"><code>fallbackExecution</code></td><td>roda o handler se não houver transação</td><td><code>false</code></td><td>evento publicado por um job sem transação é descartado em silêncio</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Async</code> no handler</td><td>roda em outra thread</td><td>executor do Spring Boot com fila sem limite</td><td>exceções do handler só aparecem no log do executor</td></tr>
+      <tr><td>Spring Data</td><td class="param"><code>AbstractAggregateRoot</code> · <code>@DomainEvents</code></td><td>eventos publicados no <code>save</code></td><td>—</td><td>alterar a entidade sem chamar <code>save</code> e não publicar</td></tr>
+      <tr><td>Spring Modulith</td><td class="param"><code>@ApplicationModuleListener</code></td><td>assíncrono, depois do commit, em transação nova</td><td>—</td><td>supor que o handler roda antes de a resposta HTTP sair</td></tr>
+      <tr><td>Spring Modulith</td><td class="param"><code>spring.modulith.events.republish-outstanding-events-on-restart</code></td><td>republica eventos incompletos ao reiniciar</td><td><code>false</code></td><td>registro ligado e eventos pendentes nunca reenviados</td></tr>
+      <tr><td>Spring</td><td class="param"><code>@Order</code> nos handlers</td><td>ordem entre handlers síncronos do mesmo evento</td><td>sem ordem garantida</td><td>um handler que depende de outro já ter rodado</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="events-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="events-h">O pagamento com eventos no Spring, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">Order.java · o agregado registra o fato</span>
+<pre><span class="k">@Entity</span>
+<span class="hl"><span class="k">class</span> Order <span class="k">extends</span> AbstractAggregateRoot&lt;Order&gt; {</span>
+  Order pay(Payment p) {
+    <span class="k">if</span> (status != PENDING) <span class="k">throw new</span> IllegalStateException(<span class="c">"não está pendente"</span>);
+    status = PAID;
+<span class="hl">    registerEvent(<span class="k">new</span> OrderPaid(id, customerId, total, p.method()));</span>
+    <span class="k">return this</span>;
+  }
+}
+
+<span class="c">// no caso de uso: os eventos saem neste save</span>
+orders.save(order.pay(payment));</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">CreditLoyaltyPoints.java · reage depois do commit</span>
+<pre><span class="k">@Component</span>
+<span class="k">class</span> CreditLoyaltyPoints {
+<span class="hl">  <span class="k">@ApplicationModuleListener</span>   <span class="c">// async + AFTER_COMMIT + transação nova</span></span>
+  <span class="k">void</span> on(OrderPaid e) {
+    loyalty.credit(e.customerId(), Points.of(e.total()), e.orderId());
+  }
+}</pre>
+      <p class="hint">O SMTP fora do ar não desfaz o pagamento nem impede os pontos: cada handler falha sozinho, como no cenário 2. O <code>orderId</code> no crédito torna o handler idempotente se ele for repetido.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Mapa de quem reage</h3><p>Gere ou mantenha a lista de handlers por evento (o Spring Modulith documenta isso). Revise em cada pull request que acrescenta um handler.</p></div>
+    <div class="note"><h3>Handlers idempotentes</h3><p>Retentativas e republicações repetem eventos. Cada handler usa o id do fato (pedido, evento) para não creditar pontos nem emitir nota duas vezes.</p></div>
+    <div class="note"><h3>Falha por handler</h3><p>Métricas e alertas por handler: e-mails falhando não é o mesmo incidente que nota fiscal falhando. Um handler crítico tem retentativa e fila de revisão.</p></div>
+    <div class="note"><h3>Efeito obrigatório vai para o Outbox</h3><p>Se a perda do evento numa queda não é aceitável (nota fiscal, estoque em outro serviço), grave a publicação na mesma transação e republique as pendentes.</p></div>
+    <div class="note"><h3>Eventos como contrato</h3><p>Campos de um evento são usados por vários handlers. Só acrescente; renomear ou remover exige revisar todos os que reagem.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre um evento de domínio e o Observer?</summary><p>O Observer é o mecanismo: alguém assina, alguém notifica. O evento de domínio é o que circula: um fato do negócio, com nome no passado, imutável, que pode ser guardado e reenviado. Dá para implementar eventos de domínio com Observer, com um broker ou com uma tabela.</p></details>
     <details><summary>Quem cria o evento: o agregado ou o serviço?</summary><p>O agregado, porque é ele que sabe que a mudança aconteceu e é válida. O serviço de aplicação só decide quando publicar, normalmente depois de salvar e confirmar.</p></details>
     <details><summary>Por que publicar depois do commit, e não antes?</summary><p>Porque um efeito externo (e-mail, nota, outro sistema) não volta num rollback. Publicar antes significa avisar o mundo de algo que pode não ter acontecido, como o "pedido pago!" do P-4003 no "antes".</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>E se o processo cair entre o commit e a publicação?</summary><p>O evento se perde, porque só existia em memória. A solução é gravá-lo numa tabela de saída na mesma transação e publicar a partir dela (Transactional Outbox), aceitando que um handler pode receber o mesmo evento duas vezes.</p></details>
     <details><summary>Um handler que falha deve desfazer o pagamento?</summary><p>Não. O pagamento é o fato; o e-mail é uma consequência. A falha do handler é registrada e refeita, sem tocar no pedido. Se uma consequência precisa ser atômica com a mudança, ela não é handler: faz parte do agregado ou da transação.</p></details>
     <details><summary>Evento de domínio e evento de integração são a mesma coisa?</summary><p>Não necessariamente. O de domínio é interno, pode carregar detalhes do modelo e mudar com ele. O de integração é um contrato público entre serviços, versionado e estável. É comum um handler traduzir um no outro.</p></details>
+    <details><summary>Por que um handler em <code>AFTER_COMMIT</code> que grava no banco "não grava nada"?</summary>
+      <p>Porque depois do commit a transação original terminou, mas o recurso ainda está associado à thread. A escrita entra numa transação que não será confirmada de novo, e se perde sem erro.</p>
+      <p>A saída é o handler abrir uma transação própria (<code>REQUIRES_NEW</code>), ou rodar de forma assíncrona com transação nova, que é o que o <code>@ApplicationModuleListener</code> faz.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>O e-mail de confirmação saiu para um pagamento que deu rollback. Como?</summary>
+      <p>O handler é um <code>@EventListener</code> síncrono: roda dentro da transação, antes do commit. O pagamento falhou depois, e o e-mail já tinha saído.</p>
+      <p class="fu"><b>Follow-up:</b> "Mudar para <code>AFTER_COMMIT</code> resolve tudo?" Resolve o falso positivo; numa queda depois do commit, o e-mail se perde. Para não perder, o registro de publicações.</p>
+      <p class="pit"><b>Erro comum:</b> publicar o evento no fim do método "porque é depois de tudo".</p></details>
+    <details><summary>Pagamentos feitos pelo job de conciliação nunca geram pontos, mas os do site sim. O código do agregado é o mesmo. Por quê?</summary>
+      <p>O job altera o pedido e confia no dirty checking, sem chamar <code>save</code>, então o repositório não publica os eventos registrados. Ou o job roda sem transação e o listener transacional descarta o evento.</p>
+      <p class="fu"><b>Follow-up:</b> "Como garantir?" O job usa o mesmo caso de uso do site, com <code>save</code> explícito e transação, e um teste do job verifica o evento publicado.</p>
+      <p class="pit"><b>Erro comum:</b> publicar o evento à mão no job.</p></details>
+    <details><summary>Com 12 handlers para <code>OrderPaid</code>, ninguém sabe mais o que acontece num pagamento. O que você faria?</summary>
+      <p>Torne o fluxo visível: documentação gerada dos handlers por evento, nomes que dizem o efeito e métricas por handler. Se alguns handlers formam um processo com ordem e compensação, eles pedem um orquestrador, não mais eventos.</p>
+      <p class="fu"><b>Follow-up:</b> "Quando eventos deixam de ser a escolha certa?" Quando um handler depende do resultado de outro: aí é um processo, e a coreografia esconde a ordem.</p>
+      <p class="pit"><b>Erro comum:</b> resolver dependências entre handlers com <code>@Order</code>.</p></details>
   </div>
 </section>
 
@@ -661,6 +645,7 @@ pagos: 3 · sem nota: 1 · sem e-mail: 1
     <li><b>Cenário 4</b>: eventos selados e agregado imutável, o estorno do cancelamento e o processo que cai entre o commit e a publicação.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/domainevents</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/domainevents/DomainEventsDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=41</code>.</p>
 </section>
 </main>
 

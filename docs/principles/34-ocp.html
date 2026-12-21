@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento verde-oliva para os princípios (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #151812;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: pedidos, banners, arquivos tocados e a tabela do expression problem. */
@@ -598,10 +474,11 @@ Comportamento novo continua sendo código
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Pontos de extensão no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>No mercado, o OCP aparece de três formas: implementações novas descobertas pelo contêiner ou pelo classpath, plugins e extensões de bibliotecas, e regras que viram dado configurável. O exemplo passa pelas três; a escolha entre elas depende do que chega com mais frequência: tipos novos, operações novas ou instâncias novas.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -613,18 +490,123 @@ Comportamento novo continua sendo código
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Spring · lista de beans injetada</span><h3>A campanha nova é um <code>@Component</code></h3>
+      <p><b>Problema:</b> cada campanha nova editava o motor de descontos que calcula todo pedido.</p>
+      <p><b>Escolha:</b> o motor recebe <code>List&lt;DiscountRule&gt;</code>; cada campanha é um bean, ordenado por <code>@Order</code> e ligado por configuração.</p>
+      <p><b>Por quê:</b> a campanha da Black Friday entra num arquivo novo, e o motor não muda.</p>
+      <p><b>Trade-off:</b> a lista de campanhas ativas deixa de estar escrita num lugar; é preciso um endpoint ou log que mostre quais beans entraram e em que ordem.</p></div>
+    <div class="case"><span class="who">JDK · ServiceLoader · drivers JDBC</span><h3>Extensão sem recompilar quem usa</h3>
+      <p><b>Problema:</b> suportar um banco novo sem mudar o código da aplicação.</p>
+      <p><b>Escolha:</b> o driver declara a implementação em <code>META-INF/services</code> (ou <code>provides</code> no módulo) e é descoberto em tempo de execução.</p>
+      <p><b>Por quê:</b> o ponto de extensão é a interface do JDK; o fornecedor entrega o resto.</p>
+      <p><b>Trade-off:</b> dois jars que fornecem a mesma interface entram os dois, e a escolha depende da ordem do classpath.</p></div>
+    <div class="case"><span class="who">Plataformas de e-commerce · regras como dado</span><h3>O marketing cria a campanha sem deploy</h3>
+      <p><b>Problema:</b> campanhas semanais esperando o ciclo de deploy.</p>
+      <p><b>Escolha:</b> tipos de desconto fixos no código (percentual, valor fixo, frete grátis, leve-pague) e instâncias configuradas no painel, com condições e datas.</p>
+      <p><b>Por quê:</b> é o cenário 4: o eixo que mais varia são instâncias, e para isso a configuração é o ponto de extensão.</p>
+      <p><b>Trade-off:</b> um tipo de desconto realmente novo ainda exige código, e combinações configuradas por quem não programa precisam de validação e simulação.</p></div>
+    <div class="case"><span class="who">JUnit 5 · Jackson · extensões</span><h3>Bibliotecas desenhadas para não serem editadas</h3>
+      <p><b>Problema:</b> times precisando de comportamento que a biblioteca não tem.</p>
+      <p><b>Escolha:</b> pontos de extensão públicos e estáveis (<code>Extension</code>, <code>Module</code>), versionados como API.</p>
+      <p><b>Por quê:</b> ninguém precisa fazer fork, e a biblioteca evolui sem quebrar as extensões.</p>
+      <p><b>Trade-off:</b> cada ponto de extensão publicado vira compromisso; removê-lo quebra quem o usa.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quais extensões entram, em que ordem e como ligá-las sem editar o núcleo. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring</td><td class="param"><code>@Order</code> · <code>Ordered</code> em beans de uma lista</td><td>ordem dos elementos em <code>List&lt;T&gt;</code> injetada</td><td>menor precedência; empates sem ordem garantida</td><td>campanhas que dependem da ordem (cumulativas ou não) sem <code>@Order</code></td></tr>
+      <tr><td>Spring</td><td class="param"><code>ObjectProvider&lt;T&gt;.orderedStream()</code></td><td>obtém as extensões ordenadas, sob demanda</td><td>—</td><td>usar <code>stream()</code>, que ignora a ordem</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>@ConditionalOnProperty("campaigns.blackfriday.enabled")</code></td><td>liga e desliga uma extensão por configuração</td><td><code>matchIfMissing = false</code></td><td>esquecer a propriedade num ambiente e a campanha não existir lá</td></tr>
+      <tr><td>JDK</td><td class="param"><code>META-INF/services/&lt;interface&gt;</code> · <code>provides ... with</code></td><td>declara implementações para o <code>ServiceLoader</code></td><td>—</td><td>declarar no arquivo de serviços e esquecer o <code>provides</code> num projeto modular</td></tr>
+      <tr><td>JUnit 5</td><td class="param"><code>junit.jupiter.extensions.autodetection.enabled</code></td><td>carrega extensões encontradas pelo <code>ServiceLoader</code></td><td><code>false</code></td><td>esperar que uma extensão no classpath seja aplicada sozinha</td></tr>
+      <tr><td>Java</td><td class="param"><code>sealed ... permits</code></td><td>fecha de propósito a hierarquia</td><td>—</td><td>selar um tipo que outras equipes precisariam estender</td></tr>
+      <tr><td>ArchUnit</td><td class="param">regra: o pacote do motor não depende das campanhas</td><td>impede o motor de conhecer implementações</td><td>—</td><td>um <code>instanceof BlackFriday</code> no motor "só desta vez"</td></tr>
+      <tr><td>Feature flags</td><td class="param">flag por campanha com data de expiração</td><td>liga a extensão sem deploy, com volta imediata</td><td>—</td><td>flags que nunca são removidas e viram ramos mortos</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="ext-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="ext-h">O motor de descontos fechado no Spring, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">DiscountEngine.java · não muda a cada campanha</span>
+<pre><span class="k">@Component</span>
+<span class="k">class</span> DiscountEngine {
+  <span class="k">private final</span> List&lt;DiscountRule&gt; rules;
+<span class="hl">  DiscountEngine(List&lt;DiscountRule&gt; rules) { <span class="k">this</span>.rules = rules; }  <span class="c">// já ordenada</span></span>
+
+  Quote quote(Cart cart) {
+    Quote q = Quote.of(cart);
+    <span class="k">for</span> (DiscountRule r : rules) q = r.apply(q);
+    <span class="k">return</span> q;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">BuyThreePayTwo.java · a extensão é um arquivo novo</span>
+<pre><span class="k">@Component</span>
+<span class="hl"><span class="k">@Order</span>(20)</span>
+<span class="hl"><span class="k">@ConditionalOnProperty</span>(<span class="c">"campaigns.leve3pague2.enabled"</span>)</span>
+<span class="k">class</span> BuyThreePayTwo <span class="k">implements</span> DiscountRule {
+  <span class="k">public</span> Quote apply(Quote q) { <span class="c">/* ... */</span> }
+}</pre>
+      <p class="hint">A campanha nova entra sem editar o motor nem as outras campanhas, e pode ser desligada por configuração. O que continua precisando de cuidado é a ordem, que agora mora nas anotações.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Mostre o que está ligado</h3><p>Logue na subida as extensões carregadas e a ordem delas, e exponha num endpoint interno. "Qual campanha está ativa agora?" precisa de resposta sem ler código.</p></div>
+    <div class="note"><h3>Teste de contrato para extensões</h3><p>Toda campanha passa pelo mesmo conjunto de testes: não deixa total negativo, não desconta frete duas vezes. A extensão só é segura se respeitar o contrato (LSP, 35).</p></div>
+    <div class="note"><h3>Desligar sem deploy</h3><p>Cada extensão de risco tem uma flag. Uma campanha que quebra o checkout na Black Friday é desligada em segundos.</p></div>
+    <div class="note"><h3>Simule antes de publicar</h3><p>Para regras configuradas, rode a campanha nova contra uma amostra de carrinhos reais e compare totais antes de ativar.</p></div>
+    <div class="note"><h3>Remova extensões mortas</h3><p>Campanhas encerradas viram código e flags sem uso. Agende a remoção junto com a data de fim.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>O que "aberto para extensão, fechado para modificação" quer dizer na prática?</summary><p>Que o comportamento novo entra como código novo (uma classe, um registro, uma linha de configuração), sem editar o código que já funciona e já foi testado. O motor de descontos não muda quando chega uma campanha; só ganha uma implementação a mais.</p></details>
     <details><summary>Todo switch viola o OCP?</summary><p>Não. Um switch num lugar só, sobre casos estáveis, é claro e barato. O sinal de problema é o mesmo switch sobre o mesmo tipo em vários arquivos, mudando a cada variação nova: aí cada variação é uma caça aos switches.</p></details>
+    <details><summary>Quando aplicar o OCP é exagero?</summary><p>Quando a abstração chega antes da segunda variação. Uma interface com uma implementação, criada "para o futuro", custa indireção hoje e geralmente aposta no eixo errado. Regra prática: na terceira vez que você edita o mesmo switch, extraia.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Sealed + switch não é justamente o que o OCP condena?</summary><p>Fecha a hierarquia para tipos novos, sim, de propósito, e em troca abre para operações novas. E troca o esquecimento em produção por um erro de compilação. É uma escolha de eixo, o expression problem, e não uma violação por descuido.</p></details>
     <details><summary>Como o OCP se relaciona com Strategy e com injeção de dependência?</summary><p>Strategy é o jeito mais comum de criar o ponto de extensão; a injeção (ou um registro) é o jeito de plugar as extensões sem que o motor as conheça pelo nome. No Spring, uma <code>List&lt;DiscountRule&gt;</code> injetada é o registro.</p></details>
-    <details><summary>Quando aplicar o OCP é exagero?</summary><p>Quando a abstração chega antes da segunda variação. Uma interface com uma implementação, criada "para o futuro", custa indireção hoje e geralmente aposta no eixo errado. Regra prática: na terceira vez que você edita o mesmo switch, extraia.</p></details>
     <details><summary>Qual a diferença entre a definição de Meyer e a de Martin?</summary><p>Meyer (1988) pensava em herança: a classe pronta fica fechada e você estende por subclasse. Martin reformulou com abstrações e polimorfismo: o cliente depende de uma interface e as implementações variam. A segunda é a que se usa hoje, e evita hierarquias profundas.</p></details>
+    <details><summary>Quando uma regra deve virar classe e quando deve virar configuração?</summary>
+      <p>Quando o que chega são comportamentos novos (uma lógica de desconto que nunca existiu), classe. Quando chegam instâncias de comportamentos conhecidos (outro percentual, outra categoria, outras datas), configuração.</p>
+      <p>A configuração tira o deploy do caminho, mas precisa de validação, simulação e auditoria, porque passa a ser alterada por quem não escreve testes.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de acrescentar uma campanha nova como bean, o desconto de duas campanhas antigas mudou. Ninguém editou as antigas. Por quê?</summary>
+      <p>A ordem: a nova entrou sem <code>@Order</code> (ou com a mesma ordem de outra), e a lista passou a aplicar as regras em outra sequência. Descontos percentuais e fixos não comutam.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar?" Ordem explícita em todas as regras, um teste que verifica a ordem da lista montada, e regras que declaram se são cumulativas.</p>
+      <p class="pit"><b>Erro comum:</b> concluir que a extensão "não funciona com Spring".</p></details>
+    <details><summary>A nota fiscal passou a exigir o desconto rateado por item. Quanto do desenho por extensão sobrevive?</summary>
+      <p>O ponto de extensão protegia o eixo "tipos de campanha", não o eixo "formato do resultado". O contrato da interface muda, e todas as campanhas precisam ser alteradas.</p>
+      <p class="fu"><b>Follow-up:</b> "Isso é falha do OCP?" Não: nenhum desenho fecha todos os eixos. A mudança é uma vez; depois dela, campanhas novas voltam a entrar sem editar as outras.</p>
+      <p class="pit"><b>Erro comum:</b> tentar prever todos os eixos com interfaces genéricas desde o início.</p></details>
+    <details><summary>O time criou interfaces para todo serviço "para respeitar o OCP". O que você diria?</summary>
+      <p>Que um ponto de extensão com uma implementação só é custo sem retorno. O eixo previsto raramente é o que chega; espere a segunda ou a terceira variação real.</p>
+      <p class="fu"><b>Follow-up:</b> "E se depois for caro mudar?" Extrair uma interface de uma classe com testes é uma refatoração local e barata.</p>
+      <p class="pit"><b>Erro comum:</b> confundir OCP com "toda classe atrás de uma interface".</p></details>
   </div>
 </section>
 
@@ -639,6 +621,7 @@ Comportamento novo continua sendo código
     <li><b>Cenário 4</b>: campanhas vindas da configuração, o tipo desconhecido recusado na carga e a mudança de contrato que nenhum desenho evita.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/principles/ocp</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/principles/ocp/OcpDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=34</code>.</p>
 </section>
 </main>
 

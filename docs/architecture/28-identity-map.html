@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: passos da requisição, objetos na memória, log do banco e indicadores. */
@@ -603,10 +479,11 @@ Depois do close()
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">Identity Map no ecossistema Java</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em Java, o Identity Map é o contexto de persistência do JPA, e quase ninguém o escreve. As decisões que aparecem em produção são de escopo (quanto tempo o mapa vive), de memória (quantos objetos ele guarda num job) e de confusão com cache (o mapa não sabe quando o banco muda).</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -618,18 +495,121 @@ Depois do close()
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">Hibernate · cache de primeiro nível</span><h3>Um objeto por id na transação</h3>
+      <p><b>Problema:</b> fidelidade, antifraude e pedido carregando a mesma cliente e cada um gravando a sua cópia.</p>
+      <p><b>Escolha:</b> todos usam o mesmo <code>EntityManager</code> na transação; o segundo <code>find</code> devolve a mesma instância sem SELECT.</p>
+      <p><b>Por quê:</b> é o mapa por requisição do exemplo, sem código.</p>
+      <p><b>Trade-off:</b> funciona só se todos os caminhos passam pelo mesmo contexto; uma consulta JDBC direta no meio enxerga outra versão.</p></div>
+    <div class="case"><span class="who">Spring Batch · jobs de lote</span><h3>O mapa que cresce sem parar</h3>
+      <p><b>Problema:</b> um job de recálculo de pontos lê 2 milhões de clientes numa transação e estoura a memória.</p>
+      <p><b>Escolha:</b> commit e limpeza do contexto a cada lote (o chunk do Spring Batch), ou <code>StatelessSession</code> sem mapa.</p>
+      <p><b>Por quê:</b> o mapa guarda cada objeto e o snapshot dele até o fim da sessão.</p>
+      <p><b>Trade-off:</b> depois de <code>clear()</code>, as entidades antigas ficam desanexadas; tocar numa associação preguiçosa delas falha.</p></div>
+    <div class="case"><span class="who">Hibernate · cache de segundo nível</span><h3>O cache de verdade, com outro nome</h3>
+      <p><b>Problema:</b> o catálogo é lido milhares de vezes por segundo e quase não muda.</p>
+      <p><b>Escolha:</b> cache compartilhado entre sessões, com provedor (Ehcache, Infinispan), regiões e estratégia de concorrência por entidade.</p>
+      <p><b>Por quê:</b> é o que o mapa estático do exemplo tentava ser, mas com invalidação e limite.</p>
+      <p><b>Trade-off:</b> atualizações feitas fora do Hibernate (outro serviço, SQL direto) não invalidam o cache.</p></div>
+    <div class="case"><span class="who">MyBatis · cache local</span><h3>O mapa por sessão em outro framework</h3>
+      <p><b>Problema:</b> a mesma consulta repetida dentro de uma sessão.</p>
+      <p><b>Escolha:</b> o cache local da sessão devolve o mesmo resultado; <code>localCacheScope=STATEMENT</code> o desliga na prática.</p>
+      <p><b>Por quê:</b> mesmo conceito, escopo configurável.</p>
+      <p><b>Trade-off:</b> diferente do JPA, não há dirty checking: a mesma instância não garante que a mudança será gravada.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem quanto tempo o mapa vive, quanto ele guarda e quando ele é sincronizado com o banco. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.jpa.open-in-view</code></td><td>o contexto vive a requisição inteira</td><td><code>true</code></td><td>mapa e conexão presos enquanto a resposta é serializada</td></tr>
+      <tr><td>JPA</td><td class="param"><code>FlushModeType</code></td><td>quando as mudanças em memória vão para o banco</td><td><code>AUTO</code>: antes de consultas que tocam as tabelas alteradas</td><td><code>COMMIT</code> e uma consulta que não vê a mudança ainda não gravada</td></tr>
+      <tr><td>JPA</td><td class="param"><code>em.clear()</code> · <code>em.detach(e)</code></td><td>esvazia o mapa ou remove um objeto</td><td>—</td><td>limpar antes do <code>flush</code> e perder as mudanças pendentes</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>StatelessSession</code></td><td>acesso sem mapa, sem snapshot e sem dirty checking</td><td>—</td><td>esperar que mudanças em objetos sejam gravadas sem chamar <code>update</code></td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>HINT_READONLY</code> · <code>setDefaultReadOnly(true)</code></td><td>não guarda snapshot para comparar</td><td><code>false</code></td><td>consultas só de leitura pagando memória de snapshot</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>hibernate.cache.use_second_level_cache</code> + região</td><td>cache compartilhado entre sessões</td><td>sem provedor configurado: inativo</td><td>confundir com o mapa e cachear entidades que outros sistemas alteram</td></tr>
+      <tr><td>JPA</td><td class="param"><code>em.refresh(e)</code></td><td>relê a linha e sobrescreve o objeto do mapa</td><td>—</td><td>chamar depois de alterar o objeto e perder a alteração</td></tr>
+      <tr><td>MyBatis</td><td class="param"><code>localCacheScope</code></td><td>escopo do cache local</td><td><code>SESSION</code></td><td>sessões longas devolvendo dados desatualizados</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="batch-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="batch-h">O mapa sob controle num job de lote, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">PointsRecalc.java · limpar a cada lote</span>
+<pre><span class="k">@Transactional</span>
+<span class="k">public void</span> recalcAll() {
+  <span class="k">int</span> i = 0;
+  <span class="k">try</span> (Stream&lt;Customer&gt; all = repo.streamAll()) {
+    <span class="k">for</span> (Customer c : (Iterable&lt;Customer&gt;) all::iterator) {
+      c.recalcPoints();
+      <span class="k">if</span> (++i % 500 == 0) {
+<span class="hl">        em.flush();   <span class="c">// grava o lote</span></span>
+<span class="hl">        em.clear();   <span class="c">// esvazia o mapa e os snapshots</span></span>
+      }
+    }
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">consulta de leitura sem snapshot</span>
+<pre><span class="hl"><span class="k">@QueryHints</span>(<span class="k">@QueryHint</span>(name = HibernateHints.HINT_READ_ONLY, value = <span class="c">"true"</span>))</span>
+List&lt;Customer&gt; findTop100ByTierOrderByPointsDesc(Tier tier);</pre>
+      <p class="hint">Sem o <code>clear</code>, o mapa guardaria 2 milhões de clientes e seus snapshots até o fim. O <code>flush</code> vem antes, ou as mudanças do lote se perdem. Para relatórios, a dica de somente leitura evita o snapshot.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Um contexto por operação</h3><p>Garanta que todos os serviços de uma operação usem o mesmo contexto (a mesma transação). Chamadas a outro bean com <code>REQUIRES_NEW</code> criam outro mapa, com outra cópia.</p></div>
+    <div class="note"><h3>Memória de jobs</h3><p>Monitore o heap de jobs de lote. Crescimento linear com o número de registros processados é o sintoma de um mapa nunca limpo.</p></div>
+    <div class="note"><h3>Nada estático</h3><p>Um mapa de entidades em campo estático ou singleton é cache sem invalidação e compartilhado entre threads. Reprove em revisão; se precisa de cache, use um de verdade.</p></div>
+    <div class="note"><h3>SQL direto invalida a premissa</h3><p>Atualizações em massa (<code>UPDATE ... WHERE</code>, JDBC) não atualizam os objetos já carregados. Depois delas, limpe o contexto ou recarregue.</p></div>
+    <div class="note"><h3>Conte entidades carregadas</h3><p>Estatísticas do Hibernate mostram entidades carregadas por sessão. Uma requisição que carrega 10 mil entidades para mostrar 20 linhas está pedindo uma projeção.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre Identity Map e cache?</summary><p>O Identity Map existe para garantir uma instância por registro dentro de uma sessão; economizar consultas é efeito colateral. Ele não tem expiração nem invalidação, e por isso precisa de escopo curto. Um cache existe para desempenho, vive entre requisições e precisa de TTL e invalidação.</p></details>
     <details><summary>Dois em.find do mesmo id na mesma transação: <code>a == b</code>?</summary><p>Sim. O persistence context devolve a mesma instância e faz um SELECT só. Em transações diferentes (contextos diferentes), são objetos diferentes.</p></details>
+    <details><summary>Qual o escopo certo?</summary><p>O de uma unidade de trabalho: a transação ou a requisição. Estático ou por aplicação vira cache sem invalidação, com dado velho e memória crescendo; compartilhado entre threads, ainda expõe objetos mutáveis a acesso concorrente.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
     <details><summary>Uma consulta JPQL devolve uma entidade que já foi carregada e alterada sem flush. Qual estado vence?</summary><p>O da memória. Para entidades já gerenciadas, o Hibernate devolve a instância do contexto e ignora os valores da linha. Para ver o banco, é preciso <code>em.refresh(entity)</code>. (Antes de rodar a consulta, o flush automático pode ter gravado a mudança.)</p></details>
     <details><summary>Como o Identity Map faz um grafo com ciclo terminar?</summary><p>O mapper registra o objeto no mapa antes de carregar as referências dele. Quando o carregamento volta ao mesmo id (cliente → pedidos → cliente), encontra o objeto no mapa e para.</p></details>
-    <details><summary>Qual o escopo certo?</summary><p>O de uma unidade de trabalho: a transação ou a requisição. Estático ou por aplicação vira cache sem invalidação, com dado velho e memória crescendo; compartilhado entre threads, ainda expõe objetos mutáveis a acesso concorrente.</p></details>
     <details><summary>Com objetos imutáveis ainda precisa de Identity Map?</summary><p>Menos. Cópias imutáveis não divergem por baixo de ninguém, então o risco que sobra é usar uma versão antiga. O mapa vira uma forma de deduplicar consultas e de guardar a versão atual de cada id. Muitos códigos com records simplesmente não usam, e tratam concorrência com versão no banco.</p></details>
+    <details><summary>O que acontece com os objetos carregados depois de um <code>UPDATE</code> em massa por JPQL?</summary>
+      <p>Nada: a consulta em massa vai direto ao banco e não passa pelo mapa. Os objetos já carregados continuam com os valores antigos, e um flush posterior pode até sobrescrever o que o <code>UPDATE</code> fez.</p>
+      <p>Por isso o Spring Data oferece <code>@Modifying(clearAutomatically = true, flushAutomatically = true)</code>: grava o que está pendente antes e limpa o mapa depois.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Os pontos da cliente somem às vezes, mesmo com JPA. Os três serviços usam o mesmo repositório. O que você procuraria?</summary>
+      <p>Se os três estão no mesmo contexto. Um deles pode rodar com <code>REQUIRES_NEW</code>, em outra thread (<code>@Async</code>) ou em outro serviço, carregando a sua cópia e gravando por cima.</p>
+      <p class="fu"><b>Follow-up:</b> "E se forem requisições diferentes?" Aí o mapa não ajuda: é atualização perdida, e a resposta é trava otimista com <code>@Version</code>.</p>
+      <p class="pit"><b>Erro comum:</b> recarregar a cliente antes de cada gravação "para garantir".</p></details>
+    <details><summary>Um job noturno começou a cair com <code>OutOfMemoryError</code> depois que a base de clientes dobrou. Por quê?</summary>
+      <p>O job percorre todos os clientes numa transação só, e o contexto guarda cada objeto e seu snapshot até o fim.</p>
+      <p class="fu"><b>Follow-up:</b> "O que muda?" <code>flush</code> e <code>clear</code> a cada lote, commit por lote, ou <code>StatelessSession</code> para trabalho que não precisa de dirty checking.</p>
+      <p class="pit"><b>Erro comum:</b> aumentar o heap.</p></details>
+    <details><summary>Alguém propôs um mapa estático de clientes "para economizar SELECTs". O que você responde?</summary>
+      <p>Que isso é um cache sem invalidação, sem limite de tamanho e compartilhado entre threads, com objetos mutáveis. Uma requisição vê a mudança não salva de outra, e o banco nunca é relido.</p>
+      <p class="fu"><b>Follow-up:</b> "E se o problema de desempenho for real?" Cache de segundo nível ou um cache de leitura com TTL para dados que mudam pouco, e medição antes.</p>
+      <p class="pit"><b>Erro comum:</b> aceitar porque "o teste de carga melhorou".</p></details>
   </div>
 </section>
 
@@ -644,6 +624,7 @@ Depois do close()
     <li><b>Cenário 4</b>: <code>Session</code> com chave tipada e try-with-resources, cliente como record e a sessão que recusa uso depois do <code>close()</code>.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/identitymap</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/identitymap/IdentityMapDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=28</code>.</p>
 </section>
 </main>
 

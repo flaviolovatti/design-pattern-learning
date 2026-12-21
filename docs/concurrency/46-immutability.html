@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
 <style>
 /* Layout: família visual do caderno, acento índigo para concorrência (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
    Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
@@ -34,131 +35,6 @@
   --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12141E;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 80px;
-}
-main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.1rem; font-weight: 500; }
-p { margin: 0; max-width: 68ch; }
-ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.lede { font-size: 1.1rem; color: var(--muted); }
-.hint { color: var(--muted); font-size: 0.92rem; }
-code { font-family: var(--font-mono); font-size: 0.88em; }
-p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
-.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.series a:hover { color: var(--fg); }
-.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
-
-/* ---------- Simulador ---------- */
-.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-button {
-  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--fg);
-}
-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
-.control { flex: 1 1 200px; min-width: 0; }
-.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
-.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.checks input { accent-color: var(--accent); }
-.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
-.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
-.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
-.quotes tr.best td { background: var(--accent-soft); }
-.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.quotes tr.off td { color: var(--muted); }
-.quotes tr.boom td { background: var(--bad-soft); }
-.quotes .why { font-size: 0.78rem; color: var(--muted); }
-.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
-.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
-.files li { display: flex; gap: 8px; align-items: baseline; }
-.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
-.files .tag.new { background: var(--ok-soft); color: var(--ok); }
-.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
-.files .tag.same { background: var(--code-bg); color: var(--muted); }
-.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
-.verdict.bad { background: var(--bad-soft); color: var(--bad); }
-.verdict.ok { background: var(--ok-soft); color: var(--ok); }
-
-/* ---------- Diagramas ---------- */
-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
-figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
-svg text { font-family: var(--font-body); fill: currentColor; }
-svg .t-title { font-weight: 600; font-size: 13.5px; }
-svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
-svg .t-small { font-size: 11.5px; fill: var(--muted); }
-svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
-svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
-svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
-svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
-svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
-svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
-svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
-svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
-svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
-svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
-svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
-svg .divider { stroke: var(--line); stroke-width: 1; }
-svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
-
-/* ---------- Código e tabelas ---------- */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
-@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
-.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-pre {
-  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
-  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
-}
-pre .c { color: var(--muted); font-style: italic; }
-pre .k { color: var(--accent); font-weight: 600; }
-pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
-pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
-.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.t tr:last-child td { border-bottom: none; }
-table.t td:first-child { font-weight: 500; white-space: nowrap; }
-table.t tr.us td { background: var(--accent-soft); }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
-.note h3 { font-size: 1rem; }
-.note p { font-size: 0.92rem; color: var(--muted); }
-details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-details + details { margin-top: 8px; }
-summary { cursor: pointer; font-weight: 500; }
-details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
-code, pre { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
 /* Complemento desta página: linha do tempo das threads, indicadores e o que protege cada desenho. */
@@ -601,10 +477,11 @@ DateTimeFormatter compartilhado: entrega em 27/11/2026</pre>
   </div>
 </section>
 
-<section aria-labelledby="where-h">
-  <span class="eyebrow">Onde aparece</span>
-  <h2 id="where-h">No JDK e no ecossistema</h2>
-  <div class="table-wrap">
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Em serviços com várias instâncias, a disputa pelo último console não acontece na memória: acontece no banco ou no cache. O mercado resolve o estoque com operações atômicas no armazenamento, reserva a imutabilidade e os atômicos do JDK para o estado dentro do processo, e testa concorrência com ferramentas que forçam as intercalações que testes comuns não encontram.</p>
+    <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
@@ -617,18 +494,123 @@ DateTimeFormatter compartilhado: entrega em 27/11/2026</pre>
       </tbody>
     </table>
   </div>
+  <div class="cases">
+    <div class="case"><span class="who">PostgreSQL · UPDATE condicional</span><h3>O compareAndSet do banco</h3>
+      <p><b>Problema:</b> várias instâncias do serviço vendendo a última unidade, cada uma com a sua cópia em memória.</p>
+      <p><b>Escolha:</b> <code>UPDATE stock SET units = units - 1 WHERE sku = ? AND units &gt; 0</code>, e conferir quantas linhas mudaram.</p>
+      <p><b>Por quê:</b> ler, decidir e gravar viram uma operação só, protegida pelo banco.</p>
+      <p><b>Trade-off:</b> o produto mais disputado vira uma linha quente; em vendas relâmpago, as transações fazem fila nela.</p></div>
+    <div class="case"><span class="who">Redis · DECR e scripts Lua</span><h3>Estoque de venda relâmpago em memória compartilhada</h3>
+      <p><b>Problema:</b> 50 mil pessoas disputando 500 unidades em segundos, mais do que o banco aguenta.</p>
+      <p><b>Escolha:</b> o contador fica no Redis; <code>DECR</code> é atômico, e um script Lua faz "verificar e decrementar" sem intercalação.</p>
+      <p><b>Por quê:</b> uma thread por instância do Redis executa comandos em ordem: o check-then-act deixa de ter janela.</p>
+      <p><b>Trade-off:</b> o contador precisa ser conciliado com o banco depois, e uma falha do Redis sem persistência perde o estado.</p></div>
+    <div class="case"><span class="who">Micrometer · contadores com LongAdder</span><h3>Contagem com muita disputa</h3>
+      <p><b>Problema:</b> milhares de threads incrementando o mesmo contador de requisições.</p>
+      <p><b>Escolha:</b> contadores baseados em <code>LongAdder</code>/<code>DoubleAdder</code>: cada thread soma numa célula, e a leitura soma as células.</p>
+      <p><b>Por quê:</b> menos disputa que um <code>AtomicLong</code> único.</p>
+      <p><b>Trade-off:</b> a leitura não é um instantâneo exato; serve para métricas, não para estoque.</p></div>
+    <div class="case"><span class="who">OpenJDK · jcstress</span><h3>Testar intercalações de verdade</h3>
+      <p><b>Problema:</b> testes de concorrência que passam mil vezes no notebook e falham em produção.</p>
+      <p><b>Escolha:</b> a ferramenta roda duas ou mais ações em paralelo milhões de vezes e classifica os resultados observados como aceitáveis ou proibidos.</p>
+      <p><b>Por quê:</b> é o simulador de intercalações do exemplo, contra a JVM real.</p>
+      <p><b>Trade-off:</b> exige uma configuração própria de build e testes pequenos, focados num trecho.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem se a operação é atômica onde o estado realmente mora. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>PostgreSQL</td><td class="param">nível de isolamento</td><td>o que uma transação vê das outras</td><td><code>READ COMMITTED</code></td><td>ler, calcular em Java e gravar: atualização perdida mesmo dentro de transação</td></tr>
+      <tr><td>PostgreSQL</td><td class="param"><code>SELECT ... FOR UPDATE</code></td><td>trava a linha até o fim da transação</td><td>—</td><td>transação longa com a linha do produto mais vendido travada</td></tr>
+      <tr><td>JPA</td><td class="param"><code>@Version</code></td><td>trava otimista: falha se outro gravou antes</td><td>sem versão</td><td>com muita disputa, quase toda tentativa falha e é retentada</td></tr>
+      <tr><td>Redis</td><td class="param"><code>DECR</code> · <code>EVAL</code> (Lua)</td><td>operações atômicas no servidor</td><td>—</td><td><code>GET</code> e depois <code>SET</code> no cliente, que reintroduz o check-then-act</td></tr>
+      <tr><td>JDK</td><td class="param"><code>ConcurrentHashMap.compute</code> · <code>merge</code></td><td>lê, decide e grava uma chave atomicamente</td><td>—</td><td>alterar outras chaves do mesmo mapa dentro da função</td></tr>
+      <tr><td>JDK</td><td class="param"><code>Collections.synchronizedMap</code></td><td>cada método sincronizado</td><td>—</td><td>iterar sem <code>synchronized (map)</code> e ter <code>ConcurrentModificationException</code></td></tr>
+      <tr><td>JDK</td><td class="param"><code>new ReentrantReadWriteLock(fair)</code></td><td>muitos leitores ou um escritor</td><td>não justo</td><td>escritor esperando para sempre com leitores contínuos</td></tr>
+      <tr><td>Error Prone</td><td class="param"><code>@Immutable</code> · verificação <code>Immutable</code></td><td>falha o build se a classe anotada tiver estado mutável</td><td>—</td><td>record com campo <code>List</code> mutável chamado de imutável</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="atomic-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="atomic-h">A última unidade no banco e a intercalação testada, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">StockRepository.java · decremento atômico</span>
+<pre><span class="k">@Modifying</span>
+<span class="hl"><span class="k">@Query</span>(<span class="c">"update Stock s set s.units = s.units - 1 "</span> +</span>
+<span class="hl">       <span class="c">"where s.sku = :sku and s.units &gt; 0"</span>)</span>
+<span class="k">int</span> takeOne(String sku);
+
+<span class="c">// no caso de uso</span>
+<span class="k">if</span> (stock.takeOne(<span class="c">"PS5"</span>) == 0) <span class="k">return</span> Outcome.soldOut();</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">LastUnitStress.java · jcstress força a disputa</span>
+<pre><span class="k">@JCStressTest</span>
+<span class="hl"><span class="k">@Outcome</span>(id = <span class="c">"1, 0"</span>, expect = ACCEPTABLE)</span>
+<span class="k">@Outcome</span>(id = <span class="c">"0, 1"</span>, expect = ACCEPTABLE)
+<span class="hl"><span class="k">@Outcome</span>(id = <span class="c">"1, 1"</span>, expect = FORBIDDEN, desc = <span class="c">"vendeu duas vezes"</span>)</span>
+<span class="k">@State</span>
+<span class="k">public class</span> LastUnitStress {
+  AtomicStock stock = <span class="k">new</span> AtomicStock(1);
+  <span class="k">@Actor public void</span> a(II_Result r) { r.r1 = stock.take() ? 1 : 0; }
+  <span class="k">@Actor public void</span> b(II_Result r) { r.r2 = stock.take() ? 1 : 0; }
+}</pre>
+      <p class="hint">Com várias instâncias, a regra mora no <code>WHERE</code>: o banco garante que só uma transação leva a última unidade. Dentro do processo, o jcstress roda as duas compras milhões de vezes e falha se aparecer "vendeu duas vezes".</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Estoque negativo é alarme</h3><p>Uma restrição <code>CHECK (units &gt;= 0)</code> no banco e um alerta quando ela é violada. É a última barreira contra o check-then-act que escapou.</p></div>
+    <div class="note"><h3>Linhas quentes</h3><p>Monitore espera por lock por tabela e por linha. Em vendas relâmpago, um produto concentra tudo; considere reservar em lotes ou mover o contador para um armazenamento atômico.</p></div>
+    <div class="note"><h3>Thread dumps em lentidão</h3><p>Lentidão sem CPU alta costuma ser threads esperando um lock. Dois ou três thread dumps seguidos mostram quem segura e quem espera.</p></div>
+    <div class="note"><h3>Estado global na memória</h3><p>Em revisão, todo campo estático mutável e todo singleton com coleção mutável precisa explicar como é protegido, e se vale para mais de uma instância do serviço.</p></div>
+    <div class="note"><h3>ThreadLocal limpo</h3><p>Em pools, todo <code>ThreadLocal.set</code> tem um <code>remove</code> num <code>finally</code>. Senão o valor de um cliente aparece na tarefa de outro.</p></div>
+  </div>
 </section>
 
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
-  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
   <div>
+    <h3 class="iv-group">Básicas</h3>
     <details><summary><code>volatile</code> resolve <code>contador++</code>?</summary><p>Não. <code>volatile</code> garante visibilidade e ordem das gravações, mas <code>++</code> é ler, somar e gravar: duas threads leem o mesmo valor e uma soma se perde. Use <code>AtomicInteger</code>, <code>LongAdder</code> ou um lock.</p></details>
     <details><summary>O que é uma condição de corrida do tipo check-then-act?</summary><p>Decidir com base num valor e agir depois, com um intervalo em que outra thread muda o valor. "Se tem estoque, baixa" vende a mesma unidade duas vezes. A checagem e a ação precisam estar na mesma operação atômica ou na mesma seção crítica.</p></details>
-    <details><summary>Como evitar deadlock?</summary><p>Travar sempre na mesma ordem global (por id, por nome), segurar locks pelo menor tempo possível, não chamar código desconhecido com lock na mão, e usar <code>tryLock</code> com timeout quando a ordem não dá para garantir. Melhor ainda: não precisar de dois locks, juntando o estado num valor só.</p></details>
     <details><summary>Por que objetos imutáveis são thread-safe?</summary><p>Porque não há escrita depois da construção: nenhuma thread vê um estado pela metade. Com campos <code>final</code>, o modelo de memória do Java garante que quem recebe a referência vê os valores do construtor, sem sincronização.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Como evitar deadlock?</summary><p>Travar sempre na mesma ordem global (por id, por nome), segurar locks pelo menor tempo possível, não chamar código desconhecido com lock na mão, e usar <code>tryLock</code> com timeout quando a ordem não dá para garantir. Melhor ainda: não precisar de dois locks, juntando o estado num valor só.</p></details>
     <details><summary>Quando usar <code>ReadWriteLock</code> em vez de <code>synchronized</code>?</summary><p>Quando há muito mais leitura que escrita e a leitura é demorada o bastante para valer a pena paralelizar. Para seções curtas, um lock simples costuma ser mais rápido; e se a estrutura puder ser imutável, copy-on-write dispensa os dois.</p></details>
     <details><summary>O que é confinamento, e onde o <code>ThreadLocal</code> entra?</summary><p>Garantir que um estado só seja tocado por uma thread: variáveis locais, um objeto por tarefa, uma fila que passa o dado adiante. <code>ThreadLocal</code> confina por thread, mas vaza em pools que reaproveitam threads e pesa com milhões de virtual threads; <code>ScopedValue</code> é a alternativa (preview no Java 21).</p></details>
+    <details><summary>O estoque está protegido com <code>AtomicInteger</code>. Por que ainda vendemos a mais com três instâncias do serviço?</summary>
+      <p>Porque o atômico protege a memória de um processo. Cada instância tem o seu contador; as três vendem a "última" unidade cada uma.</p>
+      <p>O estado compartilhado de verdade está no banco, e é lá que a operação precisa ser atômica: <code>UPDATE</code> condicional, trava otimista ou um armazenamento com operações atômicas.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Na Black Friday, o último console foi vendido duas vezes. O código faz <code>if (units &gt; 0) units--</code> dentro de uma transação. Por quê?</summary>
+      <p>Transação não é trava: com <code>READ COMMITTED</code>, as duas transações leem 1, decidem vender e gravam 0. É check-then-act no banco.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a correção mais simples?" O decremento condicional no próprio <code>UPDATE</code>, conferindo as linhas afetadas.</p>
+      <p class="pit"><b>Erro comum:</b> pôr <code>synchronized</code> no método, que não protege outras instâncias.</p></details>
+    <details><summary>As datas nos e-mails começaram a sair trocadas sob carga, sem mudança de código. O que você procuraria?</summary>
+      <p>Um <code>SimpleDateFormat</code> compartilhado num campo estático. Ele guarda estado interno durante a formatação, e duas threads ao mesmo tempo misturam os resultados.</p>
+      <p class="fu"><b>Follow-up:</b> "Qual a troca?" <code>DateTimeFormatter</code>, que é imutável e pode ser compartilhado.</p>
+      <p class="pit"><b>Erro comum:</b> sincronizar o formatador e criar um gargalo.</p></details>
+    <details><summary>O serviço trava de vez em quando, sem CPU alta, e volta depois de um restart. Por onde começar?</summary>
+      <p>Por thread dumps durante o travamento: a JVM detecta e mostra deadlocks entre locks Java, e mostra quem espera o quê.</p>
+      <p class="fu"><b>Follow-up:</b> "E como evitar deadlocks?" Uma ordem global de aquisição dos locks (por id do armazém, por exemplo), <code>tryLock</code> com prazo e, de preferência, menos locks.</p>
+      <p class="pit"><b>Erro comum:</b> automatizar o restart.</p></details>
   </div>
 </section>
 
@@ -644,6 +626,7 @@ DateTimeFormatter compartilhado: entrega em 27/11/2026</pre>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/concurrency/immutability</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.
     O escalonador simulado está em <code>Interleaving.java</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/concurrency/immutability/ImmutabilityDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=46</code>.</p>
 </section>
 </main>
 
