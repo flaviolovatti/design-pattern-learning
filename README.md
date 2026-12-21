@@ -4,7 +4,7 @@ Design patterns implementados em Java puro, sem dependências. Cada exemplo tem:
 
 - três versões do mesmo cenário, em subpacotes:
   - `before/`: o código sem o pattern, com o problema acontecendo;
-  - `after/`: o pattern clássico (GoF; nos de arquitetura, Fowler e Evans);
+  - `after/`: o pattern clássico (GoF; nos de arquitetura, Fowler e Evans; nos princípios, o princípio aplicado);
   - `modern/`: a mesma ideia com Java atual (records, sealed, pattern matching, lambdas);
 - uma **demo executável** (`XxxDemo.java`) que roda os cenários lado a lado e imprime o que acontece;
 - uma **página em `docs/`** com simulador, diagramas de classe e de sequência, trade-offs, patterns vizinhos e perguntas de entrevista.
@@ -60,6 +60,27 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 24 | Repository       | Arquitetura    | Histórico de pedidos de uma loja | `architecture/repository` | [docs](docs/architecture/24-repository.html) |
 | 25 | Specification    | Arquitetura    | Política de devolução da loja | `architecture/specification` | [docs](docs/architecture/25-specification.html) |
 | 26 | Ports & Adapters | Arquitetura    | Checkout da loja e troca de gateway | `architecture/ports` | [docs](docs/architecture/26-ports-and-adapters.html) |
+| 27 | Data Mapper      | Arquitetura    | Catálogo de produtos e migração de esquema | `architecture/datamapper` | [docs](docs/architecture/27-data-mapper.html) |
+| 28 | Identity Map     | Arquitetura    | Cliente carregada três vezes no checkout | `architecture/identitymap` | [docs](docs/architecture/28-identity-map.html) |
+| 29 | Unit of Work     | Arquitetura    | Fechamento de pedido em quatro tabelas | `architecture/unitofwork` | [docs](docs/architecture/29-unit-of-work.html) |
+| 30 | Service Layer    | Arquitetura    | Cancelamento de pedido por app, job e atendimento | `architecture/servicelayer` | [docs](docs/architecture/30-service-layer.html) |
+| 31 | DTO              | Arquitetura    | API de pedidos consumida pelo app | `architecture/dto` | [docs](docs/architecture/31-dto.html) |
+| 32 | Pipes and Filters | Arquitetura    | Importação do arquivo de pedidos de um marketplace | `architecture/pipes` | [docs](docs/architecture/32-pipes-and-filters.html) |
+| 33 | SRP              | Princípios     | Fechamento de pedidos com três equipes no mesmo arquivo | `principles/srp` | [docs](docs/principles/33-srp.html) |
+| 34 | OCP              | Princípios     | Motor de descontos do checkout na Black Friday | `principles/ocp` | [docs](docs/principles/34-ocp.html) |
+| 35 | LSP              | Princípios     | Carrinho com e-book, vale-presente e pré-venda | `principles/lsp` | [docs](docs/principles/35-lsp.html) |
+| 36 | ISP              | Princípios     | Integrações da loja com marketplaces | `principles/isp` | [docs](docs/principles/36-isp.html) |
+| 37 | DIP              | Princípios     | Regra de prazo e frete do checkout | `principles/dip` | [docs](docs/principles/37-dip.html) |
+| 38 | Value Object     | Moderno        | Dinheiro, CEP e quantidade no checkout | `idioms/valueobject` | [docs](docs/idioms/38-value-object.html) |
+| 39 | Null Object      | Moderno        | Checkout com cupom, visitante e fidelidade opcionais | `idioms/nullobject` | [docs](docs/idioms/39-null-object.html) |
+| 40 | Result (Either)  | Moderno        | Finalização de compra com erros esperados | `idioms/result` | [docs](docs/idioms/40-result.html) |
+| 41 | Domain Events    | Arquitetura    | Pedido pago e seus efeitos por três canais | `architecture/domainevents` | [docs](docs/architecture/41-domain-events.html) |
+| 42 | Transactional Outbox | Arquitetura    | Pedido pago avisando o estoque pelo broker | `architecture/outbox` | [docs](docs/architecture/42-outbox.html) |
+| 43 | ACL + Strangler Fig | Arquitetura    | Migração de um ERP legado por etapas | `architecture/acl` | [docs](docs/architecture/43-anti-corruption-layer.html) |
+| 44 | Producer-Consumer | Concorrência   | Trabalhos assíncronos do checkout na Black Friday | `concurrency/producerconsumer` | [docs](docs/concurrency/44-producer-consumer.html) |
+| 45 | CompletableFuture | Concorrência   | Página de produto com quatro serviços em paralelo | `concurrency/futures` | [docs](docs/concurrency/45-completable-future.html) |
+| 46 | Imutabilidade e locks | Concorrência   | Estoque, tabela de preços e depósitos na Black Friday | `concurrency/immutability` | [docs](docs/concurrency/46-immutability.html) |
+| 47 | Execute Around   | Moderno        | Pool de conexões, transação e relatório fluente | `idioms/executearound` | [docs](docs/idioms/47-execute-around.html) |
 
 ## Estrutura
 
@@ -70,13 +91,19 @@ src/main/java/designpatterns/
 ├── behavioral/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── structural/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── creational/<pattern>/{before,after,modern}/ + XxxDemo.java
-└── architecture/<pattern>/{before,after,modern}/ + XxxDemo.java
+├── architecture/<pattern>/{before,after,modern}/ + XxxDemo.java
+├── principles/<princípio>/{before,after,modern}/ + XxxDemo.java
+├── idioms/<pattern>/{before,after,modern}/ + XxxDemo.java   (grupo "Modernos")
+└── concurrency/<pattern>/{before,after,modern}/ + XxxDemo.java
 docs/
 ├── index.html
 ├── behavioral/NN-<pattern>.html
 ├── structural/NN-<pattern>.html
 ├── creational/NN-<pattern>.html
-└── architecture/NN-<pattern>.html
+├── architecture/NN-<pattern>.html
+├── principles/NN-<princípio>.html
+├── idioms/NN-<pattern>.html
+└── concurrency/NN-<pattern>.html
 ```
 
 Para adicionar um exemplo: crie o pacote com os três subpacotes e a `XxxDemo`, registre uma linha em `Launcher.EXAMPLES`, crie a página em `docs/` e adicione a entrada em `docs/index.html` e nesta tabela.
