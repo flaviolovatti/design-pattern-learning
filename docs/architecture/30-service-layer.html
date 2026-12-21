@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Service Layer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html" aria-current="page">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">30 · Arquitetura · PoEAA</span>
+  <h1>Service Layer</h1>
+  <p class="lede">Um Service Layer define as operações que a aplicação oferece, cada uma com a sua transação e a sua checagem de permissão, e é por ele que
+    todo canal entra. O exemplo é o cancelamento de pedido, que chega pelo app, pelo job que expira pedidos não pagos e pela ferramenta do atendimento,
+    cada um com a sua cópia dos passos.</p>
+</header>
+<style>
+/* Complemento desta página: pedidos, canais, passos de cada canal e o log da última ação. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.orders td.bad { color: var(--bad); font-weight: 600; }
+.orders td.ok { color: var(--ok); }
+.actions { display: flex; flex-direction: column; gap: 6px; }
+.actions .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.actions .who { font: 600 0.7rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; min-width: 5.5em; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 17em; overflow: auto; }
+.log li { overflow-wrap: anywhere; }
+.log li.app { color: var(--accent); font-weight: 600; }
+.log li.bad { color: var(--bad); font-weight: 600; }
+.log li.ok { color: var(--ok); font-weight: 600; }
+.steps { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.steps th, .steps td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: center; }
+.steps th:first-child, .steps td:first-child { text-align: left; }
+.steps th { font: 600 0.66rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.steps td.y { color: var(--ok); font-weight: 600; } .steps td.n { color: var(--bad); font-weight: 600; background: var(--bad-soft); }
+.steps th.cur, .steps td.cur { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+</style>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Cancele o mesmo tipo de pedido por quatro portas diferentes</h2>
+  <p class="hint">Roteiro: no "antes", rode as quatro ações na ordem e olhe os indicadores (cobrança de cancelado, estoque preso, enviado cancelado, e-mail que mente).
+    Repita no Service Layer e no moderno. Depois marque "gateway fora do ar" e cancele o P-2004 nos três desenhos.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: cada canal cancela do seu jeito</button>
+          <button type="button" data-impl="after" aria-pressed="true">Service Layer</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: comando + resultado selado</button>
+        </div>
+      </div>
+      <div class="checks"><label><input type="checkbox" id="outage"> gateway fora do ar no próximo estorno</label></div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Pedidos <span>cobrado = dinheiro ainda com a loja</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>pedido</th><th>cliente</th><th>status</th><th>cobrado</th><th>reserva</th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <div class="row"><span class="who">app</span><button type="button" data-act="app">ana cancela o P-2001</button></div>
+          <div class="row"><span class="who">job</span><button type="button" data-act="job">expirar sem pagamento há &gt; 24 h</button></div>
+          <div class="row"><span class="who">cli</span><button type="button" data-act="cliLeo">léo (estagiário) cancela o P-2003</button><button type="button" data-act="cliMarta3">marta cancela o P-2003</button><button type="button" data-act="cliMarta4">marta cancela o P-2004</button></div>
+          <div class="row"><span class="who">webhook</span><button type="button" data-act="hook">marketplace cancela o P-2005</button></div>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-charged"><span>cobrado de cancelados</span><b id="charged">—</b></div>
+          <div class="kpi" id="k-stuck"><span>unidades presas</span><b id="stuck">0</b></div>
+          <div class="kpi" id="k-shipped"><span>enviados cancelados</span><b id="shipped">0</b></div>
+          <div class="kpi" id="k-lying"><span>e-mails que mentem</span><b id="lying">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que aconteceu <span id="who-last"></span></h3>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <h3>Quem faz o quê</h3>
+        <div class="table-wrap"><table class="steps" id="steps"></table></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada ponto de entrada tem a sua cópia do cancelamento</h2>
+  <p>Cancelar um pedido são seis passos: checar quem pede, recusar o que já foi enviado, estornar se foi pago, liberar a reserva de estoque, auditar e avisar o cliente,
+    numa transação. O app, o job de expiração e a ferramenta do atendimento foram escritos em épocas diferentes, por times diferentes, e cada um copiou os passos de que lembrou.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">servicelayer/before/AppCancelController.java</span>
+<pre>shop.begin();
+shop.updateStatus(orderId, Status.CANCELADO);
+shop.releaseReservation(orderId);
+shop.audit(orderId + " cancelado por " + actor.name());
+shop.commit();
+<span class="bad"><span class="c">// falta o estorno: quem escreveu achou que o financeiro estornava sozinho</span></span>
+shop.email(o.customer, "Pedido " + orderId + " cancelado");</pre>
+      <span class="file-tag">servicelayer/before/ExpireUnpaidJob.java</span>
+<pre><span class="k">if</span> (o.status == AGUARDANDO_PAGAMENTO &amp;&amp; o.hoursOld &gt; 24) {
+  shop.updateStatus(o.id, Status.CANCELADO);
+<span class="bad">  <span class="c">// falta liberar a reserva, a auditoria e a transação</span></span>
+  shop.email(o.customer, "... cancelado por falta de pagamento");
+}</pre>
+      <span class="file-tag">servicelayer/before/SupportCli.java</span>
+<pre><span class="bad"><span class="c">// ninguém pergunta se actor pode cancelar, nem se já foi enviado</span>
+shop.email(o.customer, "Pedido " + orderId + " cancelado pelo atendimento");</span>
+<span class="k">try</span> { <span class="k">if</span> (shop.isCharged(orderId)) shop.refund(orderId); }
+<span class="k">catch</span> (Shop.GatewayDown e) { <span class="k">return</span> "erro: " + ...; }  <span class="c">// o e-mail já foi</span>
+shop.updateStatus(orderId, Status.CANCELADO);
+...</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>App: a ana cancela o P-2001 (PAGO, R$ 459,80)
+  → 200 cancelado
+<span class="bad">  💥 Cobrança de pedido cancelado: R$ 459,80</span>
+
+Job: expira pedidos sem pagamento há mais de 24 h
+  → [P-2002 expirado]
+<span class="bad">  💥 3 unidades do P-2002 continuam reservadas</span>
+
+CLI: o estagiário léo cancela o P-2003 (ENVIADO, R$ 899,00)
+  → ok, cancelado
+<span class="bad">  💥 o monitor está a caminho e o dinheiro já voltou</span>
+
+CLI: a marta cancela o P-2004 com o gateway fora do ar
+  → erro: gateway de pagamento fora do ar ao estornar P-2004
+      e-mail para davi: "Pedido P-2004 cancelado pelo atendimento"
+<span class="bad">  💥 o P-2004 continua PAGO e cobrado</span>
+
+passo                              app    job    cli
+checa permissão                    ✓      —      ✗
+recusa pedido enviado              ✓      —      ✗
+estorna se pago                    ✗      —      ✓
+libera a reserva de estoque        ✓      ✗      ✓
+grava auditoria                    ✓      ✗      ✓
+usa transação                      ✓      ✗      ✗
+avisa o cliente depois de gravar   ✓      ✓      ✗</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Cada canal, um subconjunto</h3><p>Nenhum dos três faz os seis passos. O app esquece o estorno, o job esquece o estoque, a CLI esquece a permissão e o status. Cada um parece certo lido sozinho.</p></div>
+    <div class="note bad"><h3>Sem fronteira de transação</h3><p>A CLI manda o e-mail, tenta estornar e falha: o cliente lê "cancelado" num pedido que continua pago. Ninguém decidiu onde começa e termina a operação.</p></div>
+    <div class="note bad"><h3>Toda regra nova vira caça</h3><p>"Todo cancelamento precisa de motivo" significa achar e mudar três (logo quatro) lugares, e torcer para não haver um quinto.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Uma camada com as operações da aplicação, entre os canais e o domínio</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: AppCancelController, ExpireUnpaidJob, SupportCli e MarketplaceWebhook chamam OrderService; OrderService usa o agregado Order para a regra e as portas OrderRepository, Payments, Inventory, Notifier, AuditLog e Transactions; ShopAdapters implementa as portas</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="20" y="28" class="t-accent">PONTOS DE ENTRADA · traduzem</text>
+        <rect x="20" y="44" width="190" height="40" rx="6" class="box"/><text x="115" y="69" text-anchor="middle" class="t-mono">AppCancelController</text>
+        <rect x="20" y="96" width="190" height="40" rx="6" class="box"/><text x="115" y="121" text-anchor="middle" class="t-mono">ExpireUnpaidJob</text>
+        <rect x="20" y="148" width="190" height="40" rx="6" class="box"/><text x="115" y="173" text-anchor="middle" class="t-mono">SupportCli</text>
+        <rect x="20" y="200" width="190" height="40" rx="6" class="box-ok"/><text x="115" y="225" text-anchor="middle" class="t-mono">MarketplaceWebhook</text>
+        <text x="20" y="262" class="t-small">HTTP, cron, terminal, webhook:</text>
+        <text x="20" y="278" class="t-small">ler a entrada, mostrar o resultado</text>
+        <path d="M210 64 H300 V120 H318" class="edge" marker-end="url(#arr)"/>
+        <path d="M210 116 H318" class="edge" marker-end="url(#arr)"/>
+        <path d="M210 168 H300 V132 H318" class="edge"/>
+        <path d="M210 220 H300 V168" class="edge"/>
+
+        <rect x="320" y="60" width="270" height="140" rx="8" class="box-accent"/>
+        <text x="455" y="80" text-anchor="middle" class="t-stereo">«service layer»</text>
+        <text x="455" y="98" text-anchor="middle" class="t-title">OrderService</text>
+        <text x="332" y="122" class="t-mono">cancel(orderId, reason, actor)</text>
+        <text x="332" y="140" class="t-mono">expiredUnpaid(maxHours)</text>
+        <text x="332" y="164" class="t-small">transação · permissão · motivo</text>
+        <text x="332" y="182" class="t-small">ordem dos passos · e-mail após COMMIT</text>
+
+        <rect x="650" y="40" width="230" height="100" rx="8" class="box"/>
+        <text x="765" y="60" text-anchor="middle" class="t-stereo">agregado</text>
+        <text x="765" y="78" text-anchor="middle" class="t-title">Order</text>
+        <text x="662" y="100" class="t-mono">cancel() · isPaid()</text>
+        <text x="662" y="118" class="t-mono">takeReservation()</text>
+        <text x="662" y="134" class="t-small">"enviado não cancela" mora aqui</text>
+        <path d="M590 100 H648" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="320" y="250" width="560" height="74" rx="8" class="box-soft"/>
+        <text x="334" y="270" class="t-accent">PORTAS · interfaces que o serviço pede</text>
+        <text x="334" y="292" class="t-mono">OrderRepository · Payments · Inventory</text>
+        <text x="334" y="310" class="t-mono">Notifier · AuditLog · Transactions</text>
+        <path d="M455 200 V248" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="520" y="348" width="200" height="38" rx="6" class="box"/><text x="620" y="372" text-anchor="middle" class="t-mono">ShopAdapters</text>
+        <path d="M620 348 V326" class="edge-dash" marker-end="url(#tri)"/>
+        <text x="740" y="366" class="t-small">banco, gateway, SMTP</text>
+        <text x="740" y="382" class="t-small">(na demo, o Shop)</text>
+      </svg>
+    </div>
+    <figcaption>Fowler (PoEAA) define o Service Layer como a fronteira da aplicação: o conjunto de operações disponíveis, cada uma coordenando a resposta e
+      <b>controlando a transação</b>. O serviço sabe <i>a ordem</i> dos passos e quem pode pedir; o agregado sabe <i>se</i> o pedido pode ser cancelado.
+      Os quatro pontos de entrada não sabem nenhuma das duas coisas.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Cancelar o P-2004 com o gateway fora: rollback, e nenhum e-mail</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: SupportCli chama OrderService.cancel; o serviço abre a transação, carrega o pedido, autoriza, chama Order.cancel, pede o estorno a Payments, que falha com timeout; o serviço faz rollback e a exceção volta para a CLI, que mostra não cancelado; o Notifier não é chamado</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="120" height="40" rx="6" class="box"/><text x="80" y="41" text-anchor="middle" class="t-title">SupportCli</text>
+        <rect x="190" y="16" width="140" height="40" rx="6" class="box-accent"/><text x="260" y="41" text-anchor="middle" class="t-title">OrderService</text>
+        <rect x="380" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="445" y="41" text-anchor="middle" class="t-title">Transactions</text>
+        <rect x="560" y="16" width="130" height="40" rx="6" class="box"/><text x="625" y="41" text-anchor="middle" class="t-title">P-2004 : Order</text>
+        <rect x="740" y="16" width="140" height="40" rx="6" class="box-bad"/><text x="810" y="41" text-anchor="middle" class="t-title">Payments</text>
+        <line x1="80" y1="56" x2="80" y2="320" class="life"/><line x1="260" y1="56" x2="260" y2="320" class="life"/>
+        <line x1="445" y1="56" x2="445" y2="320" class="life"/><line x1="625" y1="56" x2="625" y2="320" class="life"/><line x1="810" y1="56" x2="810" y2="320" class="life"/>
+        <path d="M80 82 H258" class="edge" marker-end="url(#a2)"/><text x="170" y="76" text-anchor="middle" class="t-mono">cancel("P-2004", motivo, marta)</text>
+        <path d="M260 106 H443" class="edge" marker-end="url(#a2)"/><text x="352" y="100" text-anchor="middle" class="t-mono">BEGIN</text>
+        <text x="270" y="128" class="t-small">findById · authorize(marta) ✓</text>
+        <path d="M260 150 H623" class="edge" marker-end="url(#a2)"/><text x="442" y="144" text-anchor="middle" class="t-mono">cancel()</text>
+        <path d="M625 166 H262" class="edge-dash" marker-end="url(#a2)"/><text x="442" y="180" text-anchor="middle" class="t-small">ok: PAGO → CANCELADO (em memória)</text>
+        <path d="M260 204 H808" class="edge" marker-end="url(#a2)"/><text x="534" y="198" text-anchor="middle" class="t-mono">refund("P-2004")</text>
+        <path d="M810 222 H262" class="edge-dash" marker-end="url(#a2)"/><text x="534" y="236" text-anchor="middle" class="t-bad">GatewayDown: timeout</text>
+        <path d="M260 258 H443" class="edge" marker-end="url(#a2)"/><text x="352" y="252" text-anchor="middle" class="t-mono">ROLLBACK</text>
+        <path d="M260 284 H82" class="edge-dash" marker-end="url(#a2)"/><text x="170" y="300" text-anchor="middle" class="t-small">exceção → "não cancelado: gateway..."</text>
+        <text x="470" y="300" class="t-ok">Notifier não é chamado: o e-mail só sai depois do COMMIT</text>
+      </svg>
+    </div>
+    <figcaption>O serviço abre a transação antes de tocar no pedido e só avisa o cliente depois de confirmar. Se o gateway falha, nada foi salvo e nada foi dito:
+      o pedido continua <code>PAGO</code> e a atendente tenta de novo. O estorno é o único efeito externo dentro da transação, e por isso ele vem antes de salvar.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Um serviço com os passos, pontos de entrada que só traduzem</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">servicelayer/after/OrderService.java</span>
+<pre><span class="k">public</span> CancelReceipt cancel(String orderId, String reason, Actor actor) {
+  <span class="k">if</span> (reason == <span class="k">null</span> || reason.isBlank()) <span class="k">throw new</span> IllegalArgumentException(...);
+<span class="hl">  CancelReceipt receipt = tx.inTransaction(() -&gt; {</span>
+    Order order = orders.findById(orderId).orElseThrow(() -&gt; <span class="k">new</span> NotFound(orderId));
+    authorize(actor, order);
+    <span class="k">boolean</span> paid = order.isPaid();
+<span class="hl">    order.cancel();                                   <span class="c">// a regra: no domínio</span></span>
+    <span class="k">long</span> refunded = paid ? payments.refund(order.id()) : 0;
+    <span class="k">int</span> units = order.takeReservation();
+    inventory.release(order.id(), order.sku(), units);
+    orders.save(order);
+    audit.record(orderId + " cancelado por " + actor.name() + ": " + reason);
+    <span class="k">return new</span> CancelReceipt(orderId, order.customer(), refunded, units);
+  });
+<span class="hl">  notifier.send(receipt.customer(), "Pedido " + orderId + " cancelado" + ...);  <span class="c">// depois do commit</span></span>
+  <span class="k">return</span> receipt;
+}</pre>
+      <span class="file-tag">servicelayer/after/Order.java</span>
+<pre><span class="k">public void</span> cancel() {
+  <span class="k">switch</span> (status) {
+    <span class="k">case</span> ENVIADO -&gt; <span class="k">throw new</span> IllegalStateException(id + " já foi enviado: abra uma devolução");
+    <span class="k">case</span> CANCELADO -&gt; <span class="k">throw new</span> IllegalStateException(id + " já está cancelado");
+    <span class="k">default</span> -&gt; status = Status.CANCELADO;
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">servicelayer/after/AppCancelController.java</span>
+<pre><span class="k">try</span> {
+  <span class="k">var</span> r = service.cancel(orderId, "pedido pelo app", actor);
+  <span class="k">return</span> "200 cancelado" + ...;
+} <span class="k">catch</span> (OrderService.NotFound e)   { <span class="k">return</span> "404 " + ...; }
+  <span class="k">catch</span> (OrderService.NotAllowed e) { <span class="k">return</span> "403 " + ...; }
+  <span class="k">catch</span> (IllegalStateException e)  { <span class="k">return</span> "409 " + ...; }
+  <span class="k">catch</span> (Shop.GatewayDown e)        { <span class="k">return</span> "503 tente de novo em instantes"; }</pre>
+      <span class="file-tag">saída do cenário 2</span>
+<pre>App: a ana cancela o P-2001
+  → 200 cancelado, estorno de R$ 459,80
+Job
+  → P-2002 expirado, 3 unidade(s) de volta ao estoque
+CLI: o estagiário léo tenta o P-2003; depois a marta tenta
+  léo   → não cancelado: léo (estagiário) não pode cancelar P-2003
+  marta → não cancelado: P-2003 já foi enviado: abra uma devolução
+CLI: a marta cancela o P-2004 com o gateway fora do ar
+  1ª → não cancelado: gateway de pagamento fora do ar ao estornar P-2004
+      BEGIN
+      SELECT * FROM orders WHERE id = 'P-2004'
+      gateway: estorno de P-2004 → timeout
+      ROLLBACK
+  status do P-2004: PAGO · e-mails para o davi: 0
+  2ª → ok: P-2004 cancelado, estorno R$ 129,90, 1 unidade(s) liberada(s)
+<span class="hl">Resultado: R$ 0,00 cobrados de pedidos cancelados, 0 unidades presas,
+0 pedido enviado cancelado, 0 e-mail mentindo.</span></pre>
+    </div>
+  </div>
+  <p>O cenário 3 mostra o ganho que não aparece num canal só: o <code>MarketplaceWebhook</code>, chegado depois, tem uma chamada ao serviço e herda tudo;
+    e a regra "todo cancelamento precisa de motivo" entrou num lugar (<code>OrderService.cancel</code>) e passou a valer nos quatro canais.</p>
+  <div class="notes">
+    <div class="note warn"><h3>O anti-pattern ao lado: modelo anêmico</h3><p>Se o <code>if (status == ENVIADO)</code> morasse no serviço, o <code>Order</code> viraria um saco de getters e setters,
+      e o próximo serviço que muda status (devolução, troca) teria de lembrar da regra. Serviço coordena; agregado decide.</p></div>
+    <div class="note ok"><h3>Não é um Facade</h3><p>O <a href="../structural/14-facade.html">Facade (14)</a> simplifica o uso de subsistemas. O Service Layer define <i>quais operações a aplicação tem</i>,
+      com a transação e a segurança de cada uma. Ele pode usar fachadas por baixo.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Comandos como records, resultado selado, tradução exaustiva</h2>
+  <p>No clássico, o caminho esperado (pedido enviado, sem permissão, gateway fora) volta como exceção, e cada canal precisa lembrar de cada <code>catch</code>.
+    No moderno, a operação recebe um comando validado no construtor e devolve um valor de um tipo selado. Cada ponto de entrada traduz com um <code>switch</code>
+    que o compilador obriga a ser completo.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">servicelayer/modern/Cancellations.java</span>
+<pre><span class="k">public sealed interface</span> Command <span class="k">permits</span> CancelOrder, ExpireOrder { }
+<span class="k">public record</span> CancelOrder(String orderId, String reason, Actor actor) <span class="k">implements</span> Command {
+  <span class="k">public</span> CancelOrder { <span class="k">if</span> (reason == <span class="k">null</span> || reason.isBlank()) <span class="k">throw</span> ...; }
+}
+<span class="k">public record</span> ExpireOrder(String orderId) <span class="k">implements</span> Command { }
+
+<span class="k">public sealed interface</span> Outcome { String orderId(); }
+<span class="k">record</span> Cancelled(String orderId, <span class="k">long</span> refundedCents, <span class="k">int</span> releasedUnits) ...
+<span class="k">record</span> Rejected(String orderId, String reason) ...
+<span class="k">record</span> Forbidden(String orderId, Actor actor) ...
+<span class="k">record</span> NotFound(String orderId) ...
+<span class="k">record</span> Unavailable(String orderId, String what) ...
+
+<span class="k">public</span> Outcome handle(Command command) {
+<span class="hl">  <span class="k">return switch</span> (command) {
+    <span class="k">case</span> CancelOrder(<span class="k">var</span> id, <span class="k">var</span> reason, <span class="k">var</span> actor) -&gt; ...;
+    <span class="k">case</span> ExpireOrder(<span class="k">var</span> id) -&gt; ...;
+  };</span>
+}</pre>
+      <span class="file-tag">servicelayer/modern/EntryPoints.java</span>
+<pre><span class="k">public static</span> String http(Outcome o) {
+  <span class="k">return switch</span> (o) {
+    <span class="k">case</span> Cancelled c   -&gt; "200 estorno " + brl(c.refundedCents());
+    <span class="k">case</span> Rejected r    -&gt; "409 " + r.reason();
+    <span class="k">case</span> Forbidden f   -&gt; "403";
+    <span class="k">case</span> NotFound n    -&gt; "404";
+    <span class="k">case</span> Unavailable u -&gt; "503 Retry-After: 30";
+  };
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4 (comando e resultado)</span>
+<pre>CancelOrder(P-2001, ana)     Cancelled(estorno R$ 459,80, 2 un.)
+ExpireOrder(P-2002)          Cancelled(estorno R$ 0,00, 3 un.)
+ExpireOrder(P-2005)          Rejected(tem 2 h, o prazo é 24 h)
+CancelOrder(P-2003, léo)     Forbidden(léo)
+CancelOrder(P-2003, marta)   Rejected(já foi enviado: abra uma devolução)
+<span class="hl">CancelOrder(P-2004, marta)   Unavailable(gateway de pagamento)</span>
+CancelOrder(P-9999, marta)   NotFound</pre>
+      <span class="file-tag">o mesmo Unavailable em cada canal: app · job · cli</span>
+<pre>503 Retry-After: 30 · falhou, retenta · gateway fora, tente já já</pre>
+      <span class="file-tag">e o comando inválido</span>
+<pre>new CancelOrder("P-2004", "", marta) → informe o motivo do cancelamento
+  (o comando inválido nem chega a existir)</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Onde estão os passos</th><th>Transação</th><th>Canal novo</th><th>Caso novo (ex.: aprovação pendente)</th></tr></thead>
+      <tbody>
+        <tr><td>Cópias nos canais (before)</td><td>em cada canal, cada um com um subconjunto</td><td>quem lembrou</td><td>copia de algum canal, com os furos dele</td><td>caça em todos os canais</td></tr>
+        <tr class="us"><td>Service Layer (after)</td><td>no <code>OrderService</code>, uma vez</td><td>no serviço, e-mail após o commit</td><td>uma chamada ao serviço</td><td>exceção nova; canal que não a captura vira 500</td></tr>
+        <tr class="us"><td>Comando + Outcome selado (modern)</td><td>no handler, uma vez</td><td>idem</td><td>uma chamada + um <code>switch</code></td><td>não compila até todos os canais decidirem</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Um canal só, operações simples</h3><p>Uma aplicação com um controller e CRUD sem regras não precisa da camada: o serviço vira repasse fino, uma classe a mais em cada mudança.</p></div>
+    <div class="note warn"><h3>Serviço gordo</h3><p>Com o tempo, regras escorregam para o serviço porque "é ali que está tudo". Cada <code>if</code> sobre o estado do agregado é candidato a voltar para o agregado.</p></div>
+    <div class="note warn"><h3>Efeitos externos na transação</h3><p>O estorno não volta com o rollback. Se um passo depois dele falhar, o dinheiro saiu e o pedido não mudou. Para isso: idempotência, Outbox ou Saga, não só a transação do banco.</p></div>
+    <div class="note warn"><h3>Serviço chamando serviço</h3><p><code>OrderService</code> chamando <code>PaymentService</code> chamando <code>OrderService</code> embaralha as fronteiras de transação. Operações de aplicação chamam domínio e portas, não umas às outras.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>A mesma operação chega por mais de um canal (app, job, admin, integração), ou ela precisa de transação e checagem de permissão que nenhum canal deveria decidir sozinho.</p></div>
+    <div class="note ok"><h3>Granularidade</h3><p>Uma operação por intenção do usuário (<code>cancel</code>, <code>expire</code>), não por tabela. O nome do método é o que aparece na auditoria e no requisito.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Service Layer e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Service Layer</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../structural/14-facade.html">Facade (14)</a></td><td>Parecem iguais por fora (uma classe na frente de várias). O Facade simplifica subsistemas; o Service Layer define as operações da aplicação, com transação e segurança.</td></tr>
+        <tr><td><a href="26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>O <code>OrderService</code> é uma porta de entrada (um caso de uso); controller, job, CLI e webhook são adaptadores de entrada; as interfaces de <code>Ports</code> são portas de saída.</td></tr>
+        <tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>O moderno transforma cada operação num comando (record). Com comandos, dá para enfileirar, registrar e repetir operações da aplicação.</td></tr>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29)</a></td><td>O serviço decide onde a transação começa e termina; o Unit of Work registra o que mudou dentro dela e grava tudo de uma vez no fim.</td></tr>
+        <tr><td><a href="31-dto.html">DTO (31)</a></td><td>O que entra e sai do serviço para canais remotos: o <code>CancelReceipt</code> é um DTO pequeno, e o serviço não devolve o agregado para o controller serializar.</td></tr>
+        <tr><td><a href="24-repository.html">Repository (24)</a></td><td>O serviço usa o repositório para carregar e salvar o agregado; o repositório não sabe de transação nem de permissão.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Service Layer no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Spring</td><td><code>@Service</code> + <code>@Transactional</code></td><td>A anotação é a fronteira de transação do serviço. Cuidado: chamada interna (<code>this.cancel()</code>) não passa pelo proxy (veja o <a href="../structural/12-proxy.html">Proxy, 12</a>).</td></tr>
+        <tr><td>Spring Security</td><td><code>@PreAuthorize("hasRole('ATENDENTE')")</code></td><td>A checagem de permissão no método do serviço, não no controller, vale para todos os canais.</td></tr>
+        <tr><td>Spring</td><td><code>@TransactionalEventListener(phase = AFTER_COMMIT)</code></td><td>O "e-mail depois do commit" do exemplo, pronto.</td></tr>
+        <tr><td>DDD</td><td>application services</td><td>Evans separa serviços de aplicação (coordenam, transação) de serviços de domínio (regra que não cabe num agregado só).</td></tr>
+        <tr><td>Clean Architecture</td><td>use cases / interactors</td><td>Uma classe por caso de uso (<code>CancelOrderUseCase</code>), com entrada e saída próprias: o moderno deste exemplo.</td></tr>
+        <tr><td>Jakarta EE</td><td><code>@Stateless</code> EJB, CDI + <code>@Transactional</code></td><td>Mesma ideia, com o contêiner abrindo e fechando a transação.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que vai no Service Layer e o que vai no domínio?</summary><p>No serviço: a ordem dos passos, a transação, a checagem de permissão, chamadas a portas (pagamento, e-mail, auditoria). No domínio: as regras sobre o estado do objeto ("enviado não cancela"). Se o serviço tem um <code>if</code> sobre o estado do agregado, a regra provavelmente está no lugar errado.</p></details>
+    <details><summary>Qual a diferença entre Service Layer e Facade?</summary><p>O Facade é estrutural: esconde a complexidade de subsistemas atrás de uma interface simples. O Service Layer é arquitetural: define a fronteira da aplicação, com uma operação por intenção do usuário, e cada operação é dona da sua transação e da sua segurança.</p></details>
+    <details><summary>Onde fica o @Transactional: no controller, no serviço ou no repositório?</summary><p>No serviço. O controller é um canal entre vários (o job não passa por ele), e o repositório é pequeno demais: uma operação salva vários agregados e chama portas. A transação tem o tamanho da operação de aplicação.</p></details>
+    <details><summary>O que é modelo anêmico e por que ele aparece junto com Service Layer?</summary><p>É o domínio feito só de dados (getters e setters), com toda a regra nos serviços. Aparece porque o serviço é o lugar mais fácil de pôr código. O custo: a regra se repete em cada serviço que mexe no mesmo objeto, e um esquecimento basta para contorná-la.</p></details>
+    <details><summary>Por que mandar o e-mail depois do commit?</summary><p>Porque o e-mail não volta com o rollback. Se ele sai antes e algo falha, o cliente lê uma coisa que o banco desfez. Depois do commit, o pior caso é o e-mail não sair (e aí entra Outbox ou retentativa), nunca mentir.</p></details>
+    <details><summary>Exceções ou resultado tipado para os casos esperados?</summary><p>Exceção é boa para o que é raro e inesperado. Recusa, falta de permissão e recurso inexistente são parte do fluxo, e cada canal precisa tratar. Com um resultado selado, o compilador garante que todos os canais tratam todos os casos, inclusive os que forem criados depois.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=service-layer</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: app, job e CLI com cópias do cancelamento; R$ 459,80 cobrados de pedido cancelado, 3 unidades presas, um pedido enviado cancelado e um e-mail mentindo, e a tabela de quem faz o quê.</li>
+    <li><b>Cenário 2</b>: o <code>OrderService</code> com os pontos de entrada finos; permissão, recusa do enviado e rollback sem e-mail quando o gateway cai.</li>
+    <li><b>Cenário 3</b>: um quarto canal (webhook do marketplace) que herda tudo, a regra "motivo obrigatório" num lugar só, e onde mora cada coisa.</li>
+    <li><b>Cenário 4</b>: comandos como records, <code>Outcome</code> selado e a tradução exaustiva para HTTP, log do job e CLI.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/servicelayer</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ROLE = { CLIENTE: "cliente", ATENDENTE: "atendente", ESTAGIARIO: "estagiário", SISTEMA: "sistema" };
+  const ANA = { name: "ana", role: "CLIENTE" }, LEO = { name: "léo", role: "ESTAGIARIO" }, MARTA = { name: "marta", role: "ATENDENTE" };
+  const SYSTEM = { name: "sistema", role: "SISTEMA" }, MARKET = { name: "marketplace", role: "SISTEMA" };
+  const who = a => a.name + " (" + ROLE[a.role] + ")";
+
+  // ---------- Sample.java ----------
+  function seed() {
+    const o = (id, customer, sku, total, hours, status, reserved) => ({ id, customer, sku, total, hours, status, reserved, shipped: status === "ENVIADO" });
+    return {
+      orders: [o("P-2001", "ana", "SKU-TECLADO", 45980, 3, "PAGO", 2), o("P-2002", "bruno", "SKU-CABO", 18970, 30, "AGUARDANDO_PAGAMENTO", 3),
+        o("P-2003", "carla", "SKU-MONITOR", 89900, 50, "ENVIADO", 0), o("P-2004", "davi", "SKU-MOUSE", 12990, 5, "PAGO", 1),
+        o("P-2005", "ana", "SKU-HUB", 7990, 2, "AGUARDANDO_PAGAMENTO", 1)],
+      charges: { "P-2001": 45980, "P-2003": 89900, "P-2004": 12990 }, refunds: {}, emails: [], audit: []
+    };
+  }
+
+  let impl = "after", s, log, last, snap;
+  // ---------- Shop.java ----------
+  const tr = t => log.push({ c: "", t });
+  const say = (t, c) => log.push({ c: c === undefined ? "app" : c, t });
+  const ord = id => s.orders.find(o => o.id === id);
+  const updateStatus = (id, st) => { tr("UPDATE orders SET status = '" + st + "' WHERE id = '" + id + "'"); ord(id).status = st; };
+  const release = id => { const o = ord(id), n = o.reserved; tr("UPDATE stock SET reserved = reserved - " + n + " WHERE sku = '" + o.sku + "'"); o.reserved = 0; return n; };
+  const audit = l => { tr("INSERT INTO audit (" + l + ")"); s.audit.push(l); };
+  const begin = () => { tr("BEGIN"); snap = { orders: s.orders.map(o => ({ ...o })), audit: s.audit.length }; };
+  const commit = () => { tr("COMMIT"); snap = null; };
+  const rollback = () => { tr("ROLLBACK"); s.orders = snap.orders; s.audit.length = snap.audit; snap = null; };
+  const email = (c, t) => { tr("e-mail para " + c + ": \"" + t + "\""); s.emails.push({ c, t }); };
+  function refund(id) {
+    if ($("outage").checked) { $("outage").checked = false; tr("gateway: estorno de " + id + " → timeout"); throw { kind: "gateway", msg: "gateway de pagamento fora do ar ao estornar " + id }; }
+    const c = s.charges[id]; delete s.charges[id]; s.refunds[id] = c; tr("gateway: estorno de " + brl(c) + " para " + id); return c;
+  }
+  const chargedForCancelled = () => s.orders.filter(o => o.status === "CANCELADO").reduce((a, o) => a + (s.charges[o.id] || 0), 0);
+  const stuck = () => s.orders.filter(o => o.status === "CANCELADO").reduce((a, o) => a + o.reserved, 0);
+  const shippedCancelled = () => s.orders.filter(o => o.shipped && o.status === "CANCELADO").length;
+  const lying = () => s.emails.filter(e => /cancelado/.test(e.t) && s.orders.some(o => e.t.includes(o.id) && o.status !== "CANCELADO")).length;
+
+  // ---------- before/ ----------
+  const before = {
+    app(id, actor) {
+      const o = ord(id);
+      if (!o) return "404 pedido não encontrado";
+      if (o.customer !== actor.name) return "403 o pedido não é seu";
+      if (o.status === "ENVIADO") return "409 já foi enviado: abra uma devolução";
+      begin(); updateStatus(id, "CANCELADO"); release(id); audit(id + " cancelado por " + actor.name); commit();
+      email(o.customer, "Pedido " + id + " cancelado");
+      return "200 cancelado";
+    },
+    job() {
+      const out = [];
+      s.orders.forEach(o => { if (o.status === "AGUARDANDO_PAGAMENTO" && o.hours > 24) { updateStatus(o.id, "CANCELADO"); email(o.customer, "Pedido " + o.id + " cancelado por falta de pagamento"); out.push(o.id + " expirado"); } });
+      return "[" + out.join(", ") + "]";
+    },
+    cli(id, actor) {
+      const o = ord(id);
+      if (!o) return "pedido não encontrado";
+      email(o.customer, "Pedido " + id + " cancelado pelo atendimento");
+      try { if (s.charges[id]) refund(id); } catch (e) { return "erro: " + e.msg; }
+      updateStatus(id, "CANCELADO"); release(id); audit(id + " cancelado por " + actor.name);
+      return "ok, cancelado";
+    },
+    // não existe no Java: é o que um time faria copiando o controller do app (sem a checagem de dono)
+    hook(id, actor) {
+      const o = ord(id);
+      if (o.status === "ENVIADO") return "409";
+      begin(); updateStatus(id, "CANCELADO"); release(id); audit(id + " cancelado por " + actor.name); commit();
+      email(o.customer, "Pedido " + id + " cancelado");
+      return "204";
+    }
+  };
+
+  // ---------- after/OrderService.java ----------
+  const allows = (a, o) => a.role === "CLIENTE" ? o.customer === a.name : a.role !== "ESTAGIARIO";
+  function cancel(id, reason, actor) {
+    if (!reason || !reason.trim()) throw { kind: "arg", msg: "informe o motivo do cancelamento" };
+    begin();
+    try {
+      tr("SELECT * FROM orders WHERE id = '" + id + "'");
+      const o = ord(id);
+      if (!o) throw { kind: "404", msg: id + " não existe" };
+      if (!allows(actor, o)) throw { kind: "403", msg: who(actor) + " não pode cancelar " + id };
+      if (o.status === "ENVIADO") throw { kind: "409", msg: id + " já foi enviado: abra uma devolução" };
+      if (o.status === "CANCELADO") throw { kind: "409", msg: id + " já está cancelado" };
+      const paid = o.status === "PAGO";
+      const refunded = paid ? refund(id) : 0;
+      const units = release(id);
+      updateStatus(id, "CANCELADO");
+      audit(id + " cancelado por " + actor.name + ": " + reason);
+      commit();
+      email(o.customer, "Pedido " + id + " cancelado" + (refunded > 0 ? ", estorno de " + brl(refunded) : ""));
+      return { id, refunded, units };
+    } catch (e) { if (snap) rollback(); throw e; }
+  }
+  const after = {
+    app(id, actor) {
+      try { const r = cancel(id, "pedido pelo app", actor); return "200 cancelado" + (r.refunded > 0 ? ", estorno de " + brl(r.refunded) : ""); }
+      catch (e) { return e.kind === "gateway" ? "503 tente de novo em instantes" : e.kind + " " + e.msg; }
+    },
+    job() {
+      tr("SELECT * FROM orders WHERE status = 'AGUARDANDO_PAGAMENTO'");
+      const ids = s.orders.filter(o => o.status === "AGUARDANDO_PAGAMENTO" && o.hours > 24).map(o => o.id);
+      return ids.map(id => { try { const r = cancel(id, "sem pagamento em 24 h", SYSTEM); return id + " expirado, " + r.units + " unidade(s) de volta ao estoque"; } catch (e) { return id + " falhou: " + e.msg; } }).join(" · ") || "nada a expirar";
+    },
+    cli(id, actor) {
+      try { const r = cancel(id, "cliente pediu", actor); return "ok: " + id + " cancelado, estorno " + brl(r.refunded) + ", " + r.units + " unidade(s) liberada(s)"; }
+      catch (e) { return "não cancelado: " + e.msg; }
+    },
+    hook(id, actor) {
+      try { cancel(id, "comprador desistiu no marketplace", actor); return "204"; } catch (e) { return "422 " + e.msg; }
+    }
+  };
+
+  // ---------- modern/Cancellations.java + EntryPoints.java ----------
+  function handle(cmd) {
+    tr("SELECT * FROM orders WHERE id = '" + cmd.id + "'");
+    const o = ord(cmd.id);
+    if (!o) return { k: "NotFound" };
+    let actor = cmd.actor, reason = cmd.reason;
+    if (cmd.type === "ExpireOrder") {
+      if (o.status !== "AGUARDANDO_PAGAMENTO") return { k: "Rejected", why: "não está aguardando pagamento" };
+      if (o.hours <= 24) return { k: "Rejected", why: "tem " + o.hours + " h, o prazo é 24 h" };
+      actor = SYSTEM; reason = "sem pagamento em 24 h";
+    } else {
+      if (!allows(actor, o)) return { k: "Forbidden", actor };
+      if (o.status === "ENVIADO") return { k: "Rejected", why: "já foi enviado: abra uma devolução" };
+      if (o.status === "CANCELADO") return { k: "Rejected", why: "já está cancelado" };
+    }
+    begin();
+    try {
+      const refunded = o.status === "PAGO" ? refund(o.id) : 0;
+      const units = release(o.id); updateStatus(o.id, "CANCELADO"); audit(o.id + " cancelado por " + actor.name + ": " + reason); commit();
+      email(o.customer, "Pedido " + o.id + " cancelado" + (refunded > 0 ? ", estorno de " + brl(refunded) : ""));
+      return { k: "Cancelled", refunded, units };
+    } catch (e) { rollback(); return { k: "Unavailable", what: "gateway de pagamento" }; }
+  }
+  const showO = o => ({ Cancelled: () => "Cancelled(estorno " + brl(o.refunded) + ", " + o.units + " un.)", Rejected: () => "Rejected(" + o.why + ")",
+    Forbidden: () => "Forbidden(" + o.actor.name + ")", NotFound: () => "NotFound", Unavailable: () => "Unavailable(" + o.what + ")" })[o.k]();
+  const http = o => ({ Cancelled: () => "200 estorno " + brl(o.refunded), Rejected: () => "409 " + o.why, Forbidden: () => "403", NotFound: () => "404", Unavailable: () => "503 Retry-After: 30" })[o.k]();
+  const jobLine = o => ({ Cancelled: () => "expirado, " + o.units + " un. liberadas", Rejected: () => "pulado", Forbidden: () => "ERRO de configuração", NotFound: () => "sumiu, ignorado", Unavailable: () => "falhou, retenta" })[o.k]();
+  const cliMsg = o => ({ Cancelled: () => "ok, " + o.units + " un. liberadas", Rejected: () => "recusado", Forbidden: () => "sem permissão", NotFound: () => "não existe", Unavailable: () => "gateway fora, tente já já" })[o.k]();
+  const modern = {
+    app(id, actor) { const o = handle({ type: "CancelOrder", id, reason: "pedido pelo app", actor }); say("CancelOrder(" + id + ", " + actor.name + ") → " + showO(o), ""); return http(o); },
+    job() {
+      return s.orders.filter(o => o.status === "AGUARDANDO_PAGAMENTO").map(o => o.id)
+        .map(id => { const r = handle({ type: "ExpireOrder", id }); say("ExpireOrder(" + id + ") → " + showO(r), ""); return id + ": " + jobLine(r); }).join(" · ") || "nada a expirar";
+    },
+    cli(id, actor) { const o = handle({ type: "CancelOrder", id, reason: "cliente pediu", actor }); say("CancelOrder(" + id + ", " + actor.name + ") → " + showO(o), ""); return cliMsg(o); },
+    hook(id, actor) { const o = handle({ type: "CancelOrder", id, reason: "comprador desistiu no marketplace", actor }); say("CancelOrder(" + id + ", " + actor.name + ") → " + showO(o), ""); return o.k === "Cancelled" ? "204" : "422 " + showO(o); }
+  };
+
+  // ---------- ações ----------
+  const ACTS = {
+    app: { ch: "app", label: "app · ana cancela o P-2001", run: m => m.app("P-2001", ANA) },
+    job: { ch: "job", label: "job · expirar sem pagamento há > 24 h", run: m => m.job() },
+    cliLeo: { ch: "cli", label: "cli · léo (estagiário) cancela o P-2003", run: m => m.cli("P-2003", LEO) },
+    cliMarta3: { ch: "cli", label: "cli · marta cancela o P-2003", run: m => m.cli("P-2003", MARTA) },
+    cliMarta4: { ch: "cli", label: "cli · marta cancela o P-2004", run: m => m.cli("P-2004", MARTA) },
+    hook: { ch: "webhook", label: "webhook · marketplace cancela o P-2005", run: m => m.hook("P-2005", MARKET) }
+  };
+  function act(key) {
+    const a = ACTS[key]; log = [];
+    const k0 = { charged: chargedForCancelled(), stuck: stuck(), shipped: shippedCancelled(), lying: lying() };
+    const outage = $("outage").checked;
+    say(a.label);
+    if (impl === "before" && key === "hook") say("(no antes não há webhook: o time copiou o controller do app e tirou a checagem de dono)", "");
+    const out = a.run({ before, after, modern }[impl]);
+    say("→ " + out, "");
+    const k1 = { charged: chargedForCancelled(), stuck: stuck(), shipped: shippedCancelled(), lying: lying() };
+    last = { key, ch: a.ch, out, outage, worse: Object.keys(k1).filter(k => k1[k] > k0[k]) };
+    if (last.worse.length) say("💥 " + last.worse.map(k => ({ charged: "cobrança de pedido cancelado", stuck: "unidades presas", shipped: "pedido enviado cancelado", lying: "e-mail que mente" })[k]).join(", "), "bad");
+    else if (impl !== "before" && outage && key === "cliMarta4") say("ROLLBACK: nada foi salvo, nada foi dito ao cliente", "ok");
+    render();
+  }
+  function reset() { s = seed(); log = []; last = null; $("outage").checked = false; render(); }
+
+  // ---------- tela ----------
+  const STEPS = ["checa permissão", "recusa pedido enviado", "estorna se pago", "libera a reserva", "grava auditoria", "usa transação", "e-mail depois de gravar"];
+  // a tabela "quem faz o quê" do cenário 1; o webhook do antes é a cópia do controller do app
+  const BEFORE = { app: "✓✓✗✓✓✓✓", job: "———✗✗✗✓", cli: "✗✗✓✓✓✗✗", webhook: "—✓✗✓✓✓✓" };
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const tb = $("orders"); tb.replaceChildren();
+    s.orders.forEach(o => {
+      const r = document.createElement("tr");
+      const td = (t, cls) => { const d = document.createElement("td"); d.textContent = t; if (cls) d.className = cls; r.append(d); };
+      const cancelled = o.status === "CANCELADO";
+      td(o.id, "mono"); td(o.customer);
+      td(o.status + (o.shipped && cancelled ? " (estava ENVIADO)" : ""), "mono" + (o.shipped && cancelled ? " bad" : cancelled ? " ok" : ""));
+      const ch = s.charges[o.id];
+      td(ch ? brl(ch) : s.refunds[o.id] ? "estornado" : "—", "mono" + (ch && cancelled ? " bad" : ""));
+      td(String(o.reserved), "mono" + (o.reserved && cancelled ? " bad" : ""));
+      tb.append(r);
+    });
+    const k = (id, v, bad) => { $(id).textContent = v; $("k-" + id).className = "kpi" + (bad ? " bad" : last ? " ok" : ""); };
+    k("charged", brl(chargedForCancelled()), chargedForCancelled() > 0); k("stuck", String(stuck()), stuck() > 0);
+    k("shipped", String(shippedCancelled()), shippedCancelled() > 0); k("lying", String(lying()), lying() > 0);
+
+    const lg = $("log"); lg.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; lg.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = (l.c === "" ? "  " : "") + l.t; lg.append(li); });
+    $("who-last").textContent = last ? last.ch : "";
+
+    const st = $("steps"); st.replaceChildren();
+    const cols = ["app", "job", "cli", "webhook"];
+    const head = document.createElement("tr");
+    ["passo", ...cols].forEach((c, i) => { const th = document.createElement("th"); th.textContent = c; if (last && cols[i - 1] === last.ch) th.className = "cur"; head.append(th); });
+    st.append(head);
+    STEPS.forEach((name, i) => {
+      const row = document.createElement("tr");
+      const t0 = document.createElement("td"); t0.textContent = name; row.append(t0);
+      cols.forEach(c => {
+        const v = impl === "before" ? [...BEFORE[c]][i] : "✓";
+        const d = document.createElement("td"); d.textContent = v;
+        d.className = (v === "✓" ? "y" : v === "✗" ? "n" : "") + (last && last.ch === c ? " cur" : "");
+        row.append(d);
+      });
+      st.append(row);
+    });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set("", impl === "before" ? "Quatro canais, quatro cópias do cancelamento. Rode as ações em ordem e veja a tabela: nenhuma coluna está toda verde."
+      : impl === "after" ? "Todos os canais chamam OrderService.cancel. Rode as mesmas ações e tente o P-2004 com o gateway fora do ar."
+      : "Cada canal monta um comando (record) e traduz um Outcome selado. Os passos são os mesmos do Service Layer.");
+    else if (impl === "before") {
+      const w = last.worse;
+      if (w.includes("charged")) set("bad", "💥 O controller do app cancela e não estorna: a cliente pagou por um pedido que não vai receber.");
+      else if (w.includes("stuck")) set("bad", "💥 O job cancela e não libera a reserva: as unidades somem da vitrine até alguém rodar um script.");
+      else if (w.includes("shipped")) set("bad", "💥 A CLI não checa permissão nem status: um pedido que está no caminhão foi cancelado e estornado, por quem quer que tenha pedido.");
+      else if (w.includes("lying")) set("bad", "💥 A CLI avisou o cliente antes de estornar; o estorno falhou e o pedido segue pago. O e-mail mente.");
+      else if (last.ch === "app") set("", "O app recusou: é o único canal que checa dono e status. Os outros não copiaram essa parte.");
+      else set("", "Desta vez nada quebrou, mas a cópia carrega os furos de quem foi copiado. Veja a tabela: nenhuma coluna está toda verde.");
+    } else if (last.outage && last.key === "cliMarta4") set("ok", "O gateway falhou dentro da transação: ROLLBACK, o pedido segue PAGO e nenhum e-mail saiu. Desmarque e tente de novo.");
+    else if (/403|permiss|não pode/.test(last.out)) set("ok", "A permissão é checada no serviço, uma vez, para todos os canais: o estagiário não cancela por nenhuma porta.");
+    else if (/enviado|Rejected|recusado|já está/.test(last.out)) set("ok", "Quem recusou foi o domínio (Order.cancel / whyNotCancellable). O serviço só pediu.");
+    else if (impl === "modern") set("ok", "Mesmos passos do Service Layer; o resultado é um valor selado, e cada canal escolhe como mostrar (HTTP, log, mensagem).");
+    else set("ok", "Mesma sequência para qualquer canal: carregar, autorizar, Order.cancel(), estornar, liberar, salvar, auditar, COMMIT, e-mail.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => act(b.dataset.act)));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

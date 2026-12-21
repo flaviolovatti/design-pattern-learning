@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unit of Work</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: estado das tabelas, log de SQL, o que a unidade sabe e os indicadores. */
+.state td, .state th { font-size: 0.8rem; }
+.state td.mono { font-family: var(--font-mono); font-size: 0.76rem; }
+.state td.bad { color: var(--bad); font-weight: 600; }
+.state td.ok { color: var(--ok); font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.sql { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 17em; overflow: auto; }
+.sql li { overflow-wrap: anywhere; }
+.sql li.sel { color: var(--muted); }
+.sql li.app { color: var(--accent); font-weight: 600; }
+.sql li.tx { color: var(--ok); font-weight: 600; }
+.sql li.bad { color: var(--bad); font-weight: 600; }
+.sql li.mail { color: var(--warn); font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html" aria-current="page">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">29 · Arquitetura · PoEAA</span>
+  <h1>Unit of Work</h1>
+  <p class="lede">Uma unidade de trabalho guarda o que uma operação de negócio criou, alterou e removeu, e escreve tudo de uma vez no fim, numa transação.
+    Ou tudo vai para o banco, ou nada vai. O exemplo é o fechamento de um pedido: gravar o pedido e os itens, baixar o estoque, creditar os pontos de fidelidade e apagar o carrinho.
+    São quatro tabelas, e hoje cada repositório grava a sua na hora.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Feche o P-2001 e derrube o UPDATE de pontos</h2>
+  <p class="hint">Roteiro: no "antes", feche o pedido e conte as escritas. Ligue a falha nos pontos e feche de novo: veja o que ficou no banco e o e-mail que saiu.
+    Marque "itens antes do pedido". Repita na UnitOfWork (que manda o e-mail antes do commit, como no cenário 4) e no moderno. Cada fechamento começa do banco inicial.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: grava na hora</button>
+          <button type="button" data-impl="after" aria-pressed="false">UnitOfWork</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: Change + afterCommit</button>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="fail"> UPDATE de pontos falha (lock wait timeout)</label>
+        <label><input type="checkbox" id="first"> itens antes do pedido (importação)</label>
+      </div>
+      <button type="button" id="run">fechar o P-2001</button>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>O banco depois do fechamento <span>P-2001 · 3 itens · R$ 1.728,70</span></h3>
+        <div class="table-wrap">
+          <table class="t state">
+            <thead><tr><th>tabela</th><th>antes</th><th>depois</th></tr></thead>
+            <tbody id="state"></tbody>
+          </table>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-w"><span>escritas tentadas</span><b id="w">0</b></div>
+          <div class="kpi" id="k-kept"><span>escritas que ficaram</span><b id="kept">0</b></div>
+          <div class="kpi" id="k-mail"><span>e-mails enviados</span><b id="mailn">0</b></div>
+          <div class="kpi" id="k-cons"><span>tudo ou nada?</span><b id="cons">—</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que foi ao banco</h3>
+        <ul class="sql" id="sql" aria-live="polite"></ul>
+        <h3>O que a unidade sabe antes de escrever</h3>
+        <ul class="sql" id="reg"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: cada repositório grava na hora, e ninguém desfaz</h2>
+  <p>O <code>CheckoutService</code> chama cinco repositórios, e cada chamada é uma escrita com o próprio commit (autocommit). Quando o quarto passo falha,
+    os três primeiros já estão no banco. Não há nada a desfazer, porque não houve transação. De quebra, o mesmo pedido é escrito cinco vezes,
+    e a ordem das escritas é a ordem em que o código chamou.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">unitofwork/before/CheckoutService.java</span>
+<pre><span class="k">public void</span> close(String customer, String orderId, List&lt;Line&gt; lines) {
+  orders.insert(orderId, customer);
+  <span class="k">long</span> total = 0;
+  <span class="k">for</span> (Line line : lines) {
+    items.insert(orderId, line);
+    total += line.subtotal();
+<span class="bad">    orders.updateTotal(orderId, total);   <span class="c">// o mesmo pedido, de novo</span></span>
+  }
+  <span class="k">for</span> (Line line : lines) stock.decrement(line.sku(), line.qty());
+  orders.updateStatus(orderId, "FECHADO");
+  mailer.send(customer, "Pedido " + orderId + " confirmado");
+<span class="bad">  loyalty.credit(customer, (<span class="k">int</span>) (total / 100));  <span class="c">// falhou? o resto já foi</span></span>
+  carts.delete(customer);
+}</pre>
+      <span class="file-tag">unitofwork/before/MarketplaceImport.java</span>
+<pre><span class="k">for</span> (Line line : lines) {
+<span class="bad">  items.insert(orderId, line);   <span class="c">// o pedido ainda não existe</span></span>
+}
+orders.insert(orderId, customer);</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>Sem falha
+  INSERT INTO orders ('P-2001')
+  INSERT INTO order_items ('P-2001/SKU-1')
+  UPDATE orders SET total_cents = 24990 ...
+  ...
+  UPDATE orders SET status = 'FECHADO' ...
+  UPDATE loyalty SET points = 1848 ...
+  DELETE FROM carts WHERE id = 'cliente-7'
+  13 escritas, cada uma com o próprio commit.
+
+Com falha: o UPDATE de pontos estoura
+  exceção: lock wait timeout exceeded em loyalty
+<span class="bad">  12 escritas tentadas, 11 já gravadas e sem volta</span>
+  estado: pedido: FECHADO, 3 itens · estoque: 9/18/4
+          · pontos: 120 · carrinho: existe
+<span class="bad">  💥 inconsistente: pedido ✓, estoque ✓, pontos ✗,
+     carrinho apagado ✗
+  💥 e-mail enviado: [cliente-7: Pedido P-2001 confirmado]</span>
+
+A importação do marketplace grava os itens primeiro
+<span class="bad">  💥 FK violada: order_items.order_id = 'P-2001'
+     não existe em orders</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Metade de uma operação</h3><p>O pedido existe e o estoque baixou, mas os pontos não entraram e o carrinho continua lá. Alguém vai ter que achar o P-2001 e consertar à mão.</p></div>
+    <div class="note bad"><h3>Escritas repetidas</h3><p>13 escritas para fechar um pedido, cinco delas no mesmo registro de <code>orders</code>. Cada uma é uma ida ao banco e um commit, com o custo de ambos.</p></div>
+    <div class="note bad"><h3>A ordem é de quem chama</h3><p>A chave estrangeira exige o pedido antes do item. Quem escreve na ordem em que os dados chegam, como a importação, quebra no primeiro item.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Os objetos mudam em memória; a unidade escreve no fim</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 390" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: CheckoutService usa o Loader e a UnitOfWork; o Loader lê do Database e registra os objetos carregados como limpos na UnitOfWork; Order, OrderItem, StockItem, LoyaltyAccount e Cart implementam a interface Entity; só a UnitOfWork escreve no Database, no commit</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="30" width="170" height="44" rx="6" class="box"/>
+        <text x="105" y="50" text-anchor="middle" class="t-mono">CheckoutService</text>
+        <text x="105" y="66" text-anchor="middle" class="t-small">muda objetos, registra</text>
+
+        <rect x="290" y="14" width="330" height="152" rx="8" class="box-accent"/>
+        <text x="455" y="36" text-anchor="middle" class="t-title">UnitOfWork</text>
+        <text x="304" y="60" class="t-mono">registerNew(e) · registerDirty(e)</text>
+        <text x="304" y="78" class="t-mono">registerRemoved(e) · registerClean(e)</text>
+        <text x="304" y="96" class="t-mono">loaded(table, id): mapa de identidade</text>
+        <text x="304" y="120" class="t-mono">int commit()</text>
+        <text x="304" y="138" class="t-small">BEGIN · INSERT pai→filho · UPDATE (diff do</text>
+        <text x="304" y="154" class="t-small">snapshot) · DELETE filho→pai · COMMIT ou ROLLBACK</text>
+        <path d="M190 52 H288" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="20" y="130" width="170" height="44" rx="6" class="box"/>
+        <text x="105" y="150" text-anchor="middle" class="t-mono">Loader</text>
+        <text x="105" y="166" text-anchor="middle" class="t-small">lê e chama registerClean</text>
+        <path d="M105 74 V128" class="edge" marker-end="url(#arr)"/>
+        <path d="M190 150 H288" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="240" y="144" text-anchor="middle" class="t-small">registra</text>
+
+        <rect x="680" y="60" width="200" height="60" rx="6" class="box-soft"/>
+        <text x="780" y="86" text-anchor="middle" class="t-title">Database</text>
+        <text x="780" y="104" text-anchor="middle" class="t-small">begin · commit · rollback</text>
+        <path d="M620 90 H678" class="edge" marker-end="url(#arr)"/>
+        <text x="649" y="84" text-anchor="middle" class="t-small">escreve</text>
+        <path d="M105 174 V200 H780 V122" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="560" y="194" class="t-small">SELECT (só leitura)</text>
+
+        <rect x="330" y="232" width="250" height="56" rx="8" class="box"/>
+        <text x="455" y="252" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="455" y="270" text-anchor="middle" class="t-title">Entity</text>
+        <text x="455" y="284" text-anchor="middle" class="t-mono">table() · id() · state()</text>
+        <path d="M455 232 V168" class="edge-faint"/>
+        <text x="462" y="224" class="t-small">a unidade só conhece Entity</text>
+
+        <rect x="20" y="326" width="150" height="40" rx="6" class="box"/><text x="95" y="351" text-anchor="middle" class="t-mono">Order</text>
+        <rect x="195" y="326" width="150" height="40" rx="6" class="box"/><text x="270" y="351" text-anchor="middle" class="t-mono">OrderItem</text>
+        <rect x="370" y="326" width="150" height="40" rx="6" class="box"/><text x="445" y="351" text-anchor="middle" class="t-mono">StockItem</text>
+        <rect x="545" y="326" width="160" height="40" rx="6" class="box"/><text x="625" y="351" text-anchor="middle" class="t-mono">LoyaltyAccount</text>
+        <rect x="730" y="326" width="150" height="40" rx="6" class="box"/><text x="805" y="351" text-anchor="middle" class="t-mono">Cart</text>
+        <path d="M95 326 V306 H805 V326" class="edge-dash"/>
+        <path d="M270 326 V306" class="edge-dash"/><path d="M445 326 V306" class="edge-dash"/><path d="M625 326 V306" class="edge-dash"/>
+        <path d="M455 306 V290" class="edge-dash" marker-end="url(#tri)"/>
+        <text x="20" y="384" class="t-small">Nenhuma entidade conhece o banco: elas só mudam de estado em memória.</text>
+      </svg>
+    </div>
+    <figcaption>Fowler (PoEAA) descreve a unidade de trabalho como quem mantém a lista dos objetos afetados por uma transação de negócio e coordena a escrita das mudanças.
+      Há dois jeitos de ela saber o que mudou: o <b>registro explícito</b> (<code>registerDirty</code>, chamado por quem mudou) e a <b>comparação com o snapshot</b>
+      do que foi lido (o <code>registerClean</code> do <code>Loader</code>). O exemplo usa os dois, como o Hibernate faz com o dirty checking.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Fechar o P-2001 com a falha nos pontos: nada fica no banco</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o CheckoutService registra o pedido e os itens como novos, carrega estoque e pontos pelo Loader, muda os objetos em memória e chama commit; a UnitOfWork abre a transação, faz os INSERTs e UPDATEs, o UPDATE de pontos falha, ela faz ROLLBACK e relança a exceção</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="170" height="40" rx="6" class="box"/><text x="105" y="41" text-anchor="middle" class="t-title">CheckoutService</text>
+        <rect x="290" y="16" width="160" height="40" rx="6" class="box"/><text x="370" y="41" text-anchor="middle" class="t-title">Loader</text>
+        <rect x="510" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="590" y="41" text-anchor="middle" class="t-title">UnitOfWork</text>
+        <rect x="730" y="16" width="150" height="40" rx="6" class="box-soft"/><text x="805" y="41" text-anchor="middle" class="t-title">Database</text>
+        <line x1="105" y1="56" x2="105" y2="392" class="life"/><line x1="370" y1="56" x2="370" y2="392" class="life"/>
+        <line x1="590" y1="56" x2="590" y2="392" class="life"/><line x1="805" y1="56" x2="805" y2="392" class="life"/>
+
+        <path d="M105 82 H588" class="edge" marker-end="url(#a2)"/><text x="350" y="76" text-anchor="middle" class="t-mono">registerNew(order), registerNew(item) ×3</text>
+        <path d="M105 108 H588" class="edge" marker-end="url(#a2)"/><text x="350" y="102" text-anchor="middle" class="t-mono">registerDirty(order) ×3 → ignorado: é novo</text>
+        <path d="M105 134 H368" class="edge" marker-end="url(#a2)"/><text x="236" y="128" text-anchor="middle" class="t-mono">stock(sku), loyalty(c)</text>
+        <path d="M370 150 H803" class="edge" marker-end="url(#a2)"/><text x="690" y="144" text-anchor="middle" class="t-mono">SELECT</text>
+        <path d="M370 166 H588" class="edge" marker-end="url(#a2)"/><text x="478" y="182" text-anchor="middle" class="t-mono">registerClean + snapshot</text>
+        <text x="115" y="206" class="t-small">take(qty), credit(1728): só em memória</text>
+
+        <path d="M105 230 H588" class="edge" marker-end="url(#a2)"/><text x="350" y="224" text-anchor="middle" class="t-mono">commit()</text>
+        <rect x="584" y="236" width="12" height="120" class="act"/>
+        <path d="M596 252 H803" class="edge" marker-end="url(#a2)"/><text x="700" y="246" text-anchor="middle" class="t-mono">BEGIN</text>
+        <path d="M596 276 H803" class="edge" marker-end="url(#a2)"/><text x="700" y="270" text-anchor="middle" class="t-mono">INSERT orders, order_items ×3</text>
+        <path d="M596 300 H803" class="edge" marker-end="url(#a2)"/><text x="700" y="294" text-anchor="middle" class="t-mono">UPDATE stock ×3 (só qty)</text>
+        <path d="M596 324 H803" class="edge" marker-end="url(#a2)"/><text x="700" y="318" text-anchor="middle" class="t-mono">UPDATE loyalty</text>
+        <path d="M803 336 H598" class="edge-dash" marker-end="url(#a2)"/><text x="700" y="350" text-anchor="middle" class="t-bad">✗ lock wait timeout</text>
+        <path d="M596 368 H803" class="edge" marker-end="url(#a2)"/><text x="700" y="362" text-anchor="middle" class="t-mono">ROLLBACK</text>
+        <path d="M584 384 H107" class="edge-dash" marker-end="url(#a2)"/><text x="350" y="380" text-anchor="middle" class="t-small">DbException: o banco está como antes</text>
+      </svg>
+    </div>
+    <figcaption>Até o <code>commit()</code>, nenhum INSERT, UPDATE ou DELETE sai: só leituras. O commit escreve cada objeto uma vez, o pai antes do filho,
+      e no UPDATE manda só as colunas que diferem do snapshot. Se qualquer escrita falha, o ROLLBACK desfaz as anteriores.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Registrar durante, escrever no fim</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">unitofwork/after/CheckoutService.java</span>
+<pre>UnitOfWork uow = <span class="k">new</span> UnitOfWork(db);
+Loader load = <span class="k">new</span> Loader(db, uow);
+Order order = <span class="k">new</span> Order(orderId, customer);
+uow.registerNew(order);
+<span class="k">for</span> (Line line : lines) {
+  uow.registerNew(order.add(line));
+  uow.registerDirty(order);   <span class="c">// novo: não custa nada</span>
+}
+<span class="k">for</span> (Line line : lines) {
+<span class="hl">  load.stock(line.sku()).take(line.qty());  <span class="c">// o snapshot vê</span></span>
+}
+order.close();
+load.loyalty(customer).credit((<span class="k">int</span>) (order.totalCents() / 100));
+uow.registerRemoved(load.cart(customer));
+<span class="k">return</span> uow.commit();</pre>
+      <span class="file-tag">unitofwork/after/UnitOfWork.java</span>
+<pre><span class="k">public int</span> commit() {
+  ...  <span class="c">// alterados = registerDirty + o que difere do snapshot</span>
+  db.begin();
+  <span class="k">try</span> {
+<span class="hl">    <span class="k">for</span> (Entity e : sorted(newObjects.values(), <span class="k">false</span>)) db.insert(...);
+    <span class="k">for</span> (Entity e : sorted(updates, <span class="k">false</span>)) db.update(..., changedColumns(e));
+    <span class="k">for</span> (Entity e : sorted(removed.values(), <span class="k">true</span>)) db.delete(...);</span>
+    db.commit();
+  } <span class="k">catch</span> (DbException ex) {
+    db.rollback();
+    <span class="k">throw</span> ex;
+  }
+  ...
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>Sem falha
+  BEGIN
+  INSERT INTO orders ('P-2001')
+  INSERT INTO order_items ('P-2001/SKU-1')
+  INSERT INTO order_items ('P-2001/SKU-2')
+  INSERT INTO order_items ('P-2001/SKU-3')
+  UPDATE stock SET qty = 9 WHERE id = 'SKU-1'
+  UPDATE stock SET qty = 18 WHERE id = 'SKU-2'
+  UPDATE stock SET qty = 4 WHERE id = 'SKU-3'
+  UPDATE loyalty SET points = 1848 WHERE id = 'cliente-7'
+  DELETE FROM carts WHERE id = 'cliente-7'
+  COMMIT
+<span class="hl">  9 escritas numa transação (antes: 13).</span>
+
+Com falha: o mesmo UPDATE de pontos estoura
+  ...
+  UPDATE loyalty SET points = 1848 WHERE id = 'cliente-7'
+    ✗ lock wait timeout exceeded em loyalty
+  ROLLBACK
+  estado: pedido: não existe · estoque: 10/20/5
+          · pontos: 120 · carrinho: existe
+<span class="hl">  consistente: nada aconteceu.</span></pre>
+      <span class="file-tag">saída do cenário 3</span>
+<pre>load.stock("SKU-1") duas vezes → o mesmo objeto? true (1 SELECT)
+antes do commit: novos 4 · registerDirty chamado 3x, 0 marcado(s)
+  · carregados 1, com mudança desde o snapshot 1 · removidos 0
+5 escritas. O pedido entrou uma vez, com o total final.
+SKU-1: 10 → 8 numa escrita só, sem registerDirty.
+<span class="bad">💥 pontos no banco: 120. A conta criada à mão não passou
+   pelo Loader nem por registerDirty.</span></pre>
+    </div>
+  </div>
+  <p>Os itens registrados antes do pedido, como na importação, não quebram mais: o commit ordena pelas chaves estrangeiras, e <code>orders</code> sai antes de <code>order_items</code>.
+    O cenário 3 mostra o limite: a unidade só escreve o que conhece. Um objeto criado à mão, sem <code>registerNew</code> nem <code>registerDirty</code> e fora do <code>Loader</code>,
+    muda em memória e se perde em silêncio.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Mudanças como dados, resultado selado e efeitos depois do COMMIT</h2>
+  <p>A unidade clássica desfaz o banco, mas não desfaz o mundo: um e-mail enviado no meio da operação sai mesmo com ROLLBACK. No moderno, a regra roda dentro de
+    <code>inTransaction</code> e só declara mudanças, que são records selados. O SQL sai depois, de uma vez. Efeitos externos ficam num <code>afterCommit</code>,
+    e quem chama recebe <code>Committed</code> ou <code>RolledBack</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">unitofwork/modern/Checkout.java</span>
+<pre><span class="k">public sealed interface</span> Change { String table(); String id(); }
+<span class="k">public record</span> Insert(String table, String id, Map&lt;String, Object&gt; row) <span class="k">implements</span> Change { }
+<span class="k">public record</span> Update(String table, String id, Map&lt;String, Object&gt; changes) <span class="k">implements</span> Change { }
+<span class="k">public record</span> Delete(String table, String id) <span class="k">implements</span> Change { }
+
+<span class="k">public sealed interface</span> TxResult {
+  <span class="k">record</span> Committed(List&lt;Change&gt; applied) <span class="k">implements</span> TxResult { }
+  <span class="k">record</span> RolledBack(String reason, List&lt;Change&gt; discarded,
+                    <span class="k">boolean</span> reachedDatabase) <span class="k">implements</span> TxResult { }
+}
+
+<span class="k">return</span> inTransaction(db, tx -> {
+  tx.insert("orders", orderId, Map.of(..., "status", "FECHADO", ...));
+  ...
+  tx.update("stock", l.sku(), Map.of("qty", s.take(l.qty()).qty()));
+  tx.delete("carts", customer);
+<span class="hl">  tx.afterCommit(() -> mailer.send(customer, "Pedido " + orderId + " confirmado"));</span>
+});
+
+<span class="c">// dentro de inTransaction, depois de a regra rodar inteira:</span>
+<span class="k">switch</span> (c) {
+  <span class="k">case</span> Insert i -> db.insert(i.table(), i.id(), i.row());
+  <span class="k">case</span> Update u -> db.update(u.table(), u.id(), u.changes());
+  <span class="k">case</span> Delete d -> db.delete(d.table(), d.id());
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Clássico: o e-mail sai antes do commit
+  exceção: lock wait timeout exceeded em loyalty → ROLLBACK
+  estado: pedido: não existe · estoque: 10/20/5 · ...
+<span class="bad">  💥 e-mail enviado: [cliente-7: Pedido P-2001 confirmado],
+     para um pedido que não existe.</span>
+
+Moderno: o plano de mudanças
+  Committed: 9 mudanças aplicadas
+    Insert orders P-2001
+    Insert order_items P-2001/SKU-1
+    ...
+    Update loyalty cliente-7 {points=1848}
+    Delete carts cliente-7
+  e-mails depois do COMMIT: [cliente-7: Pedido P-2001 confirmado]
+
+Moderno com a falha nos pontos
+<span class="hl">  RolledBack(lock wait timeout exceeded em loyalty):
+    9 mudanças descartadas, depois do BEGIN</span>
+  e-mails: 0. O afterCommit só roda se o COMMIT aconteceu.
+
+Moderno: a regra recusa antes do BEGIN
+  RolledBack(SKU-3 tem 5, o pedido pede 6):
+    4 mudanças descartadas, sem abrir transação
+  0 escritas e nenhum BEGIN.</pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Tudo ou nada</th><th>Escritas</th><th>Ordem</th><th>E-mail com falha</th><th>Como sabe o que mudou</th></tr></thead>
+      <tbody>
+        <tr><td>Grava na hora (before)</td><td>não: 11 de 12 ficam</td><td>13, o pedido 5 vezes</td><td>a das chamadas (FK quebra)</td><td>sai</td><td>não precisa saber</td></tr>
+        <tr class="us"><td>UnitOfWork (after)</td><td>sim, ROLLBACK</td><td>9, uma por objeto</td><td>por dependência</td><td>sai, se enviado antes do commit</td><td>registro explícito + snapshot; o que está fora se perde</td></tr>
+        <tr class="us"><td>Change + inTransaction (modern)</td><td>sim; a regra recusa antes do BEGIN</td><td>9, mudanças mescladas</td><td><code>plan()</code> ordena</td><td>não sai: <code>afterCommit</code></td><td>a regra declara as mudanças como dados</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Transação longa</h3><p>A unidade dura uma operação de negócio, não uma tela aberta. Segurar a transação enquanto o usuário pensa, ou durante uma chamada HTTP, prende locks e conexões.</p></div>
+    <div class="note warn"><h3>Unidade grande demais</h3><p>Importar 100 mil linhas numa unidade só guarda 100 mil objetos e snapshots em memória e faz um commit gigante. Em lotes, faça um commit por bloco.</p></div>
+    <div class="note warn"><h3>O mundo fora do banco</h3><p>E-mail, fila e webhook não voltam com ROLLBACK. Dispare depois do commit, ou grave o evento numa tabela de saída (Outbox) na mesma transação e publique a partir dela.</p></div>
+    <div class="note warn"><h3>Concorrência</h3><p>A unidade garante tudo ou nada, não que ninguém mudou a linha desde a leitura. A atualização perdida continua possível: combine com a trava otimista do Repository (24).</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma operação de negócio que muda várias tabelas ou agregados e precisa ser tudo ou nada, com regras espalhadas em objetos que não deveriam saber de transação.</p></div>
+    <div class="note ok"><h3>Com ORM</h3><p>Você provavelmente já usa uma: o <code>EntityManager</code> é uma unidade de trabalho. Saber como ela funciona explica o flush, o dirty checking e a ordem dos comandos no log.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Unit of Work e os patterns que andam com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Unit of Work</th></tr></thead>
+      <tbody>
+        <tr><td><a href="28-identity-map.html">Identity Map (28)</a></td><td>Mora dentro da unidade: <code>loaded(table, id)</code> devolve o objeto já carregado, e é por isso que pedir o SKU-1 duas vezes dá um SELECT e uma escrita.</td></tr>
+        <tr><td><a href="24-repository.html">Repository (24)</a></td><td>O repositório carrega e registra; quem faz o commit é a unidade. Um <code>save()</code> que grava na hora, em cada repositório, é exatamente o "antes" deste exemplo.</td></tr>
+        <tr><td><a href="27-data-mapper.html">Data Mapper (27)</a></td><td>A unidade decide <em>quando</em> e <em>em que ordem</em> escrever; o mapper decide <em>como</em> um objeto vira linha. O <code>Loader</code> aqui é um mapper mínimo.</td></tr>
+        <tr><td><a href="30-service-layer.html">Service Layer (30)</a></td><td>O serviço de aplicação é o lugar natural para abrir e fechar a unidade: uma operação de negócio, uma unidade, um commit.</td></tr>
+        <tr><td><a href="../behavioral/04-command.html">Command</a></td><td>O <code>Change</code> do moderno é um comando como dado: dá para listar, mesclar, ordenar e registrar antes de executar.</td></tr>
+        <tr><td><a href="../behavioral/19-memento.html">Memento</a></td><td>O snapshot do <code>registerClean</code> é um memento das colunas, usado para descobrir o que mudou, não para restaurar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Unidades de trabalho no dia a dia</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JPA / Hibernate</td><td><code>EntityManager</code>, <code>flush()</code></td><td>O contexto de persistência é a unidade com mapa de identidade; o dirty checking compara com o snapshot, e o flush ordena INSERTs, UPDATEs e DELETEs.</td></tr>
+        <tr><td>Spring</td><td><code>@Transactional</code></td><td>Abre a transação no começo do método e faz commit (com flush) no fim; exceção de runtime vira rollback.</td></tr>
+        <tr><td>Spring</td><td><code>@TransactionalEventListener(phase = AFTER_COMMIT)</code></td><td>O <code>afterCommit</code> do moderno: o efeito só roda se a transação confirmou.</td></tr>
+        <tr><td>.NET</td><td><code>DbContext.SaveChanges()</code></td><td>O <code>ChangeTracker</code> acumula as mudanças, e o <code>SaveChanges</code> escreve tudo numa transação.</td></tr>
+        <tr><td>Sem ORM</td><td>JDBC com <code>setAutoCommit(false)</code>, jOOQ <code>transactionResult</code></td><td>A unidade feita à mão, como a deste exemplo: junte as mudanças, escreva numa transação, trate o rollback.</td></tr>
+        <tr><td>Mensageria</td><td>Transactional Outbox (Debezium, por exemplo)</td><td>O evento entra numa tabela na mesma transação, e um processo à parte publica: e-mail e fila passam a ser tudo ou nada com o banco.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>O que é Unit of Work e que problema resolve?</summary><p>É o objeto que acompanha o que uma operação de negócio criou, alterou e removeu, e escreve tudo no fim, numa transação. Resolve três coisas: a operação pela metade quando um passo falha, as escritas repetidas no mesmo registro e a ordem das escritas, que passa a respeitar as chaves estrangeiras.</p></details>
+    <details><summary>Unit of Work é a mesma coisa que uma transação de banco?</summary><p>Não. A transação garante atomicidade no banco; a unidade decide o que entra nela. A unidade acumula mudanças em memória enquanto a regra roda e só abre a transação no commit, o que deixa a transação curta e as escritas sem repetição.</p></details>
+    <details><summary>Registro explícito ou dirty checking por snapshot?</summary><p>No registro explícito, quem muda o objeto chama <code>registerDirty</code>: é barato, mas esquecer uma chamada perde a mudança. No snapshot, a unidade guarda as colunas lidas e compara no commit: não esquece nada que carregou, mas custa memória e uma comparação por objeto. ORMs usam o snapshot; objetos criados fora da unidade continuam invisíveis nos dois casos.</p></details>
+    <details><summary>Por que a ordem das escritas importa?</summary><p>Por causa das chaves estrangeiras: o pedido tem que existir antes do item, e o item tem que sumir antes do pedido. A unidade ordena os INSERTs do pai para o filho e os DELETEs do filho para o pai, não importa a ordem em que o código registrou.</p></details>
+    <details><summary>Como mandar um e-mail numa operação transacional?</summary><p>Nunca antes do commit: o ROLLBACK não desfaz o envio. Ou dispare depois do commit (<code>afterCommit</code>, <code>AFTER_COMMIT</code>), aceitando que uma queda entre o commit e o envio perde o e-mail, ou grave o evento numa tabela de saída na mesma transação (Outbox) e publique dela, com reenvio.</p></details>
+    <details><summary>Quem faz o commit: o repositório ou o serviço?</summary><p>O serviço de aplicação, que conhece a operação inteira. Repositórios carregam e registram objetos na unidade; se cada <code>save()</code> fizesse commit, voltaríamos ao "antes", com uma operação de negócio espalhada em vários commits.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=unit-of-work</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: cada repositório grava na hora; 13 escritas, a falha nos pontos que deixa 11 gravadas e o e-mail enviado, e a chave estrangeira que recusa a importação.</li>
+    <li><b>Cenário 2</b>: a <code>UnitOfWork</code>; 9 escritas numa transação, o ROLLBACK que deixa o banco intacto e os itens registrados antes do pedido.</li>
+    <li><b>Cenário 3</b>: uma escrita por objeto, o snapshot que acha a mudança do estoque e a conta criada à mão que a unidade não vê.</li>
+    <li><b>Cenário 4</b>: o e-mail que sai antes do commit, e o moderno com <code>Change</code> selado, <code>afterCommit</code> e <code>Committed | RolledBack</code>.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/unitofwork</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const C = "cliente-7", P = "P-2001", POINTS = 120;
+  const STOCK = { "SKU-1": 10, "SKU-2": 20, "SKU-3": 5 };
+  // ---------- Sample.java ----------
+  const LINES = [
+    { sku: "SKU-1", qty: 1, price: 24990 },
+    { sku: "SKU-2", qty: 2, price: 8990 },
+    { sku: "SKU-3", qty: 1, price: 129900 }
+  ];
+  const TOTAL = LINES.reduce((a, l) => a + l.qty * l.price, 0);
+  const itemRow = l => ({ order_id: P, sku: l.sku, qty: l.qty, price_cents: l.price });
+
+  // ---------- Database.java: autocommit, transação, FK e falha injetada ----------
+  class DbError extends Error {}
+  function makeDb(failTable) {
+    let t = { orders: {}, order_items: {}, stock: {}, loyalty: {}, carts: {} }, saved = null, writes = 0;
+    Object.keys(STOCK).forEach(s => { t.stock[s] = { qty: STOCK[s] }; });
+    t.loyalty[C] = { points: POINTS }; t.carts[C] = { items: 3 };
+    const log = [];
+    const fmt = ch => Object.entries(ch).map(([k, v]) => k + " = " + (typeof v === "string" ? "'" + v + "'" : v)).join(", ");
+    const fail = m => { log.push({ c: "bad", t: "  ✗ " + m }); throw new DbError(m); };
+    const write = (sql, table) => { log.push({ c: "", t: sql }); writes++; if (table === failTable) fail("lock wait timeout exceeded em " + table); };
+    return {
+      log, writes: () => writes, tables: () => t,
+      begin() { saved = JSON.parse(JSON.stringify(t)); log.push({ c: "tx", t: "BEGIN" }); },
+      commit() { saved = null; log.push({ c: "tx", t: "COMMIT" }); },
+      rollback() { t = saved; saved = null; log.push({ c: "bad", t: "ROLLBACK" }); },
+      find(table, id) { log.push({ c: "sel", t: "SELECT * FROM " + table + " WHERE id = '" + id + "'" }); return t[table][id] ? { ...t[table][id] } : null; },
+      insert(table, id, row) {
+        write("INSERT INTO " + table + " ('" + id + "')", table);
+        if (table === "order_items" && !t.orders[row.order_id]) fail("FK violada: order_items.order_id = '" + row.order_id + "' não existe em orders");
+        t[table][id] = { ...row };
+      },
+      update(table, id, ch) { write("UPDATE " + table + " SET " + fmt(ch) + " WHERE id = '" + id + "'", table); Object.assign(t[table][id], ch); },
+      remove(table, id) { write("DELETE FROM " + table + " WHERE id = '" + id + "'", table); delete t[table][id]; },
+      note(text, c) { log.push({ c: c || "app", t: text }); }
+    };
+  }
+
+  // ---------- before: CheckoutService e MarketplaceImport ----------
+  function runBefore(db, itemsFirst, mail, reg) {
+    reg.push({ c: "bad", t: "nada: não há unidade. Cada chamada abaixo já foi um commit." });
+    if (itemsFirst) {
+      db.note("MarketplaceImport.importOrder: grava na ordem em que os dados chegaram");
+      LINES.forEach(l => db.insert("order_items", P + "/" + l.sku, itemRow(l)));
+      db.insert("orders", P, { customer: C, status: "ABERTO", total_cents: 0 });
+      return;
+    }
+    db.note("CheckoutService.close: cada repositório grava na hora (autocommit)");
+    db.insert("orders", P, { customer: C, status: "ABERTO", total_cents: 0 });
+    let total = 0;
+    LINES.forEach(l => { db.insert("order_items", P + "/" + l.sku, itemRow(l)); total += l.qty * l.price; db.update("orders", P, { total_cents: total }); });
+    LINES.forEach(l => { const q = db.find("stock", l.sku).qty; db.update("stock", l.sku, { qty: q - l.qty }); });
+    db.update("orders", P, { status: "FECHADO" });
+    mail.push(C + ": Pedido " + P + " confirmado"); db.note("✉ mailer.send: Pedido " + P + " confirmado", "mail");
+    const pts = db.find("loyalty", C).points; db.update("loyalty", C, { points: pts + Math.floor(total / 100) });
+    db.remove("carts", C);
+  }
+
+  // As escritas do commit, iguais no after e no modern: INSERT pai → filho, UPDATEs, DELETE.
+  function commitWrites(db) {
+    db.insert("orders", P, { customer: C, status: "FECHADO", total_cents: TOTAL });
+    LINES.forEach(l => db.insert("order_items", P + "/" + l.sku, itemRow(l)));
+    LINES.forEach(l => db.update("stock", l.sku, { qty: STOCK[l.sku] - l.qty }));
+    db.update("loyalty", C, { points: POINTS + Math.floor(TOTAL / 100) });
+    db.remove("carts", C);
+  }
+
+  // ---------- after: UnitOfWork (closeAndNotify: o e-mail antes do commit) ----------
+  function runAfter(db, itemsFirst, mail, reg) {
+    if (itemsFirst) {
+      reg.push({ c: "", t: "registerNew   OrderItem ×3 (antes do pedido)" });
+      reg.push({ c: "", t: "registerDirty(order) ×3 → marcado; registerNew(order) depois o tira dos alterados" });
+      reg.push({ c: "", t: "registerNew   Order P-2001" });
+    } else {
+      reg.push({ c: "", t: "registerNew   Order P-2001" });
+      reg.push({ c: "", t: "registerNew   OrderItem ×3" });
+      reg.push({ c: "", t: "registerDirty(order) ×3 → ignorado: o pedido é novo" });
+    }
+    reg.push({ c: "", t: "registerClean StockItem ×3, LoyaltyAccount, Cart (com snapshot)" });
+    reg.push({ c: "", t: "registerRemoved Cart cliente-7" });
+    reg.push({ c: "app", t: "no commit: StockItem ×3 e LoyaltyAccount diferem do snapshot → 4 UPDATEs" });
+    db.note("plan(): objetos mudam em memória; o Loader só lê");
+    LINES.forEach(l => db.find("stock", l.sku));
+    db.find("loyalty", C); db.find("carts", C);
+    mail.push(C + ": Pedido " + P + " confirmado"); db.note("✉ mailer.send antes do commit: Pedido " + P + " confirmado", "mail");
+    db.note("uow.commit(): uma transação, uma escrita por objeto, pai antes do filho");
+    db.begin();
+    try { commitWrites(db); db.commit(); } catch (e) { db.rollback(); throw e; }
+  }
+
+  // ---------- modern: Change selado, inTransaction e afterCommit ----------
+  function runModern(db, itemsFirst, mail, reg) {
+    const plan = ["Insert orders P-2001", ...LINES.map(l => "Insert order_items P-2001/" + l.sku),
+      ...LINES.map(l => "Update stock " + l.sku + " {qty=" + (STOCK[l.sku] - l.qty) + "}"),
+      "Update loyalty cliente-7 {points=" + (POINTS + Math.floor(TOTAL / 100)) + "}", "Delete carts cliente-7"];
+    if (itemsFirst) reg.push({ c: "app", t: "itens declarados antes do pedido; plan() ordena:" });
+    plan.forEach(p => reg.push({ c: "", t: p }));
+    reg.push({ c: "mail", t: "afterCommit: e-mail de confirmação (só roda depois do COMMIT)" });
+    db.note("inTransaction: a regra roda inteira e só declara mudanças");
+    LINES.forEach(l => db.find("stock", l.sku));
+    db.find("loyalty", C);
+    db.note("plan(): Insert → Update → Delete, pai antes do filho");
+    db.begin();
+    try { commitWrites(db); db.commit(); }
+    catch (e) { db.rollback(); db.note("RolledBack(" + e.message + "): " + plan.length + " mudanças descartadas", "bad"); throw e; }
+    db.note("Committed: " + plan.length + " mudanças aplicadas", "tx");
+    mail.push(C + ": Pedido " + P + " confirmado"); db.note("✉ afterCommit: Pedido " + P + " confirmado", "mail");
+  }
+
+  let impl = "before", last = null;
+  function run() {
+    const fail = $("fail").checked, itemsFirst = $("first").checked;
+    const db = makeDb(fail ? "loyalty" : null), mail = [], reg = [];
+    let error = null;
+    try { ({ before: runBefore, after: runAfter, modern: runModern })[impl](db, itemsFirst, mail, reg); }
+    catch (e) { if (!(e instanceof DbError)) throw e; error = e.message; if (impl !== "modern") db.note("exceção: " + error, "bad"); }
+    last = { db, mail, reg, error, fail, itemsFirst };
+    render();
+  }
+  function reset() { last = null; $("fail").checked = false; $("first").checked = false; render(); }
+
+  // ---------- tela ----------
+  function consistency(t) {
+    const order = !!t.orders[P], stock = t.stock["SKU-1"].qty !== STOCK["SKU-1"], points = t.loyalty[C].points !== POINTS, cart = !t.carts[C];
+    const mark = b => b ? "✓" : "✗";
+    if (order === stock && stock === points && points === cart) return { ok: true, text: order ? "tudo aconteceu" : "nada aconteceu" };
+    return { ok: false, text: "pedido " + mark(order) + ", estoque " + mark(stock) + ", pontos " + mark(points) + ", carrinho apagado " + mark(cart) };
+  }
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const t = last ? last.db.tables() : makeDb(null).tables();
+    const cons = consistency(t);
+    const rows = [
+      ["orders", "—", t.orders[P] ? P + " · " + t.orders[P].status + " · R$ " + (t.orders[P].total_cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "não existe"],
+      ["order_items", "0", String(Object.keys(t.order_items).length)],
+      ...Object.keys(STOCK).map(s => ["stock " + s, String(STOCK[s]), String(t.stock[s].qty)]),
+      ["loyalty " + C, String(POINTS), String(t.loyalty[C].points)],
+      ["carts " + C, "3 itens", t.carts[C] ? "3 itens" : "apagado"]
+    ];
+    const tb = $("state"); tb.replaceChildren();
+    rows.forEach(([name, before, after]) => {
+      const tr = document.createElement("tr");
+      [name, before, after].forEach((v, i) => { const td = document.createElement("td"); td.textContent = v; if (i > 0) td.className = "mono"; tr.append(td); });
+      if (last && after !== before && !(name === "orders" && after === "não existe")) tr.lastChild.className = "mono " + (cons.ok ? "ok" : "bad");
+      tb.append(tr);
+    });
+
+    const writes = last ? last.db.writes() : 0;
+    const kept = !last ? 0 : impl === "before" ? writes - (last.error ? 1 : 0) : (last.error ? 0 : writes);
+    $("w").textContent = String(writes);
+    $("kept").textContent = String(kept);
+    $("k-w").className = "kpi" + (writes > 9 ? " bad" : "");
+    $("k-kept").className = "kpi" + (last && last.error && kept > 0 ? " bad" : last && !last.error ? " ok" : "");
+    const mails = last ? last.mail.length : 0;
+    $("mailn").textContent = String(mails);
+    $("k-mail").className = "kpi" + (last && mails > 0 && last.error ? " bad" : mails > 0 ? " ok" : "");
+    $("cons").textContent = last ? (cons.ok ? "sim" : "não") : "—";
+    $("k-cons").className = "kpi" + (last ? (cons.ok ? " ok" : " bad") : "");
+
+    const fill = (el, items, empty) => {
+      el.replaceChildren();
+      if (!items.length) { const li = document.createElement("li"); li.textContent = empty; el.append(li); }
+      items.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = (l.c === "" || l.c === "sel" ? "  " : "") + l.t; el.append(li); });
+    };
+    fill($("sql"), last ? last.db.log : [], "nenhum fechamento ainda");
+    fill($("reg"), last ? last.reg : [], impl === "before" ? "nada: não há unidade de trabalho" : "feche o pedido para ver o registro");
+
+    const v = $("verdict");
+    const set = (cls, txt) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = txt; };
+    if (!last) {
+      set("", impl === "before" ? "Cada repositório grava na hora, sem transação. Feche o pedido e conte as escritas; depois ligue a falha nos pontos."
+        : impl === "after" ? "A UnitOfWork registra durante e escreve no commit, numa transação. Este serviço manda o e-mail antes do commit (closeAndNotify)."
+        : "A regra declara mudanças como records; inTransaction escreve tudo e só então roda o afterCommit com o e-mail.");
+    } else if (impl === "before" && last.itemsFirst) {
+      set("bad", "💥 A chave estrangeira recusou o primeiro item: o pedido ainda não existia. Sem unidade, a ordem das escritas é a ordem das chamadas.");
+    } else if (impl === "before" && last.error) {
+      set("bad", "💥 " + kept + " escritas já valeram e o e-mail saiu. Pedido e estoque mudaram, pontos e carrinho não: sem transação, ninguém desfaz.");
+    } else if (impl === "before") {
+      set("", "Deu certo, com " + writes + " escritas e cinco delas no mesmo pedido. Agora ligue a falha nos pontos e feche de novo.");
+    } else if (impl === "after" && last.error) {
+      set("bad", "O ROLLBACK desfez as escritas e o banco está como antes. 💥 Mas o e-mail enviado antes do commit não volta: veja o moderno.");
+    } else if (impl === "after") {
+      set("ok", writes + " escritas numa transação: o pedido uma vez, com total e status finais, e o estoque achado pelo snapshot, sem registerDirty."
+        + (last.itemsFirst ? " Os itens foram registrados antes do pedido, e o commit escreveu orders primeiro." : ""));
+    } else if (last.error) {
+      set("ok", "RolledBack: o banco não mudou e nenhum e-mail saiu, porque o afterCommit só roda depois do COMMIT.");
+    } else {
+      set("ok", "Committed: as 9 mudanças viraram SQL de uma vez, na ordem de plan(), e o e-mail saiu depois do COMMIT.");
+    }
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; last = null; render(); }));
+  $("run").addEventListener("click", run);
+  $("reset").addEventListener("click", reset);
+  render();
+})();
+</script>
+</html>

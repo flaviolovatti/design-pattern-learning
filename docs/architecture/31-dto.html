@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DTO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: a tela do app, o JSON que trafega (campos internos em vermelho) e as consultas. */
+.phone { border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; min-height: 12em; }
+.phone .bar { font: 600 0.72rem var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.phone .ln { font-size: 0.84rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.phone .ln.broken { color: var(--bad); }
+.phone .ln.ok { color: var(--ok); }
+.phone .ln.sub { color: var(--muted); font-size: 0.78rem; padding-left: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.sql { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 1px; max-height: 17em; overflow: auto; }
+.sql li { overflow-wrap: anywhere; white-space: pre-wrap; }
+.sql li.bad { color: var(--bad); font-weight: 600; background: var(--bad-soft); }
+.sql li.ok { color: var(--ok); font-weight: 600; }
+.sql li.muted { color: var(--muted); }
+.vers { display: none; }
+.vers.on { display: block; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html" aria-current="page">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">31 · Arquitetura · PoEAA</span>
+  <h1>DTO (Data Transfer Object)</h1>
+  <p class="lede">Um DTO é um objeto só de dados, desenhado para atravessar uma fronteira: a rede, uma API, outro processo. Ele separa o contrato que o cliente enxerga
+    do modelo que o servidor usa por dentro. O exemplo é a API de pedidos que o app da loja consome, devolvendo e recebendo a própria entidade <code>Order</code>:
+    o JSON leva CPF e custo para o celular, a pilha estoura num ciclo, e um <code>POST</code> consegue criar um pedido já pago com 100% de desconto.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Abra as telas do app e veja o que trafega</h2>
+  <p class="hint">Roteiro: no "antes", abra o pedido P-1006 sem o remendo e veja a pilha estourar. Marque o remendo, abra de novo e conte os campos em vermelho.
+    Abra "meus pedidos" e compare chamadas, bytes e consultas. Mande o <code>POST</code> com status e desconto. Depois marque o refactor da entidade e reabra a lista
+    nos três desenhos. No moderno, troque o app para a v2.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: a entidade na API</button>
+          <button type="button" data-impl="after" aria-pressed="false">DTO + Assembler</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: records versionados</button>
+        </div>
+      </div>
+      <div class="checks">
+        <label id="l-patch"><input type="checkbox" id="patch"> remendo: ignorar <code>Customer.orders</code></label>
+        <label><input type="checkbox" id="refactor"> refactor na entidade: <code>placedAt → createdAt</code>, <code>status → state</code></label>
+      </div>
+      <div class="vers" id="vers">
+        <span class="group-label">App</span>
+        <div class="seg" role="group" aria-label="Versão do app">
+          <button type="button" data-ver="V1" aria-pressed="true">app antigo (v1)</button>
+          <button type="button" data-ver="V2" aria-pressed="false">app novo (v2)</button>
+        </div>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>O app <span>só lê chaves do JSON</span></h3>
+        <div class="actions">
+          <button type="button" data-act="list">abrir "meus pedidos"</button>
+          <button type="button" data-act="detail">abrir o pedido P-1006</button>
+          <button type="button" data-act="evil">POST com status e desconto</button>
+          <button type="button" data-act="empty">POST sem produtos</button>
+        </div>
+        <div class="phone" id="phone" aria-live="polite"></div>
+        <div class="kpis">
+          <div class="kpi" id="k-calls"><span>chamadas HTTP</span><b id="calls">0</b></div>
+          <div class="kpi" id="k-bytes"><span>bytes pela rede</span><b id="bytes">0</b></div>
+          <div class="kpi" id="k-q"><span>consultas no banco</span><b id="q">0</b></div>
+          <div class="kpi" id="k-leak"><span>campos internos</span><b id="leak">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que foi pela rede <span id="wire-h"></span></h3>
+        <ul class="sql" id="wire"></ul>
+        <h3>O que foi ao banco</h3>
+        <ul class="sql" id="sql"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o contrato da API é a entidade</h2>
+  <p>O controller devolve <code>Order</code> e deixa o serializador decidir o que vai no JSON. O serializador percorre todos os campos, abre cada campo preguiçoso
+    (uma consulta por campo) e segue cada referência. Na entrada, o caminho é o mesmo ao contrário: o corpo da requisição é copiado para uma <code>Order</code> nova, campo a campo.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">dto/before/OrderController.java</span>
+<pre><span class="c">// GET /orders/{id}</span>
+<span class="k">public</span> String detail(String id) {
+<span class="bad">  <span class="k">return</span> json().toJson(db.orderById(id));   <span class="c">// a entidade inteira</span></span>
+}
+
+<span class="c">// o remendo: ignorar Customer.orders, o @JsonIgnore</span>
+<span class="k">private</span> Json json() {
+  <span class="k">return</span> patched ? Json.writer().ignoring(Customer.<span class="k">class</span>, "orders")
+                 : Json.writer();
+}
+
+<span class="c">// POST /orders</span>
+<span class="k">public</span> Order place(Map&lt;String, Object&gt; body) {
+  Order o = <span class="k">new</span> Order();
+  o.setStatus(Order.Status.AGUARDANDO_PAGAMENTO);
+<span class="bad">  Json.bind(body, o, <span class="k">false</span>);   <span class="c">// toda chave com nome de campo entra</span></span>
+  ...
+}</pre>
+      <span class="file-tag">dto/Order.java (a entidade)</span>
+<pre><span class="k">private</span> Customer customer;               <span class="c">// cpf, passwordHash, orders</span>
+<span class="k">private</span> Lazy&lt;List&lt;OrderItem&gt;&gt; items;   <span class="c">// item → Lazy&lt;Product&gt;</span>
+<span class="k">private int</span> fraudScore;
+<span class="k">private</span> String internalNotes;</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>GET /orders/P-1006, serializando Order direto
+<span class="bad">  💥 StackOverflowError (simulado na profundidade 64):
+     Order.customer → Customer.orders → Order.customer → …</span>
+
+O remendo: ignorar Customer.orders (o @JsonIgnore)
+  674 bytes em 4 consultas
+<span class="bad">  💥 8 campos internos no JSON que vai para o celular:
+    customer.cpf
+    customer.passwordHash
+    items[0].product.costCents
+    items[0].product.supplierCode
+    ...
+    fraudScore
+    internalNotes</span>
+  tela do pedido: 2 chamadas, 841 bytes
+
+Tela "meus pedidos"
+  20 pedidos: 13050 bytes na lista, 61 consultas
+<span class="bad">  💥 1 dos pedidos + 20 de itens + 40 de produtos
+  💥 7 chamadas HTTP, 14052 bytes, 67 consultas
+  💥 160 ocorrências de campos internos</span>
+
+POST /orders com duas chaves a mais
+  {..., "status":"PAGO", "discountCents":39980}
+<span class="bad">  💥 pedido P-2001 criado como PAGO,
+     desconto R$ 399,80, total R$ 0,00</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Vazamento</h3><p>CPF, hash da senha, custo do produto, fornecedor, score de antifraude, nota interna e custo do frete vão para o celular. Esconder no app não adianta: o JSON está na rede.</p></div>
+    <div class="note bad"><h3>Ciclos e consultas escondidas</h3><p>O ciclo <code>Order → Customer → orders → Order</code> estoura a pilha. Com o remendo, o serializador ainda abre cada <code>Lazy</code>: 61 consultas para listar 20 pedidos.</p></div>
+    <div class="note bad"><h3>Tela que conversa demais</h3><p>A entidade não tem o rastreio, então o app pede um por pedido enviado: 7 chamadas HTTP para uma tela, cada uma com a latência do celular.</p></div>
+    <div class="note bad"><h3>Mass assignment</h3><p>O binder copia qualquer chave que tenha nome de campo. <code>status</code> e <code>discountCents</code> eram decisões do servidor, e viraram parâmetros do app.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O assembler fica na fronteira: entidade de um lado, DTO do outro</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: o OrderController usa o Database para carregar Order, produtos e rastreio, entrega ao OrderAssembler, que monta OrderSummaryDto e OrderDetailDto; só os DTOs chegam ao serializador JSON e ao app. Na entrada, o corpo vira PlaceOrderRequest, e o assembler cria a Order.</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="10" y="10" width="300" height="360" rx="10" class="box-soft"/>
+        <text x="24" y="32" class="t-accent">DOMÍNIO · por dentro</text>
+        <rect x="30" y="50" width="260" height="112" rx="8" class="box"/>
+        <text x="160" y="70" text-anchor="middle" class="t-stereo">entidade</text>
+        <text x="160" y="88" text-anchor="middle" class="t-title">Order</text>
+        <text x="42" y="110" class="t-mono">customer: Customer (cpf, passwordHash)</text>
+        <text x="42" y="126" class="t-mono">items: Lazy&lt;List&lt;OrderItem&gt;&gt;</text>
+        <text x="42" y="142" class="t-mono">fraudScore · internalNotes</text>
+        <rect x="30" y="180" width="260" height="40" rx="6" class="box"/><text x="160" y="205" text-anchor="middle" class="t-mono">Product (costCents, supplierCode)</text>
+        <rect x="30" y="236" width="260" height="40" rx="6" class="box"/><text x="160" y="261" text-anchor="middle" class="t-mono">Tracking (carrierCostCents)</text>
+        <rect x="30" y="300" width="260" height="40" rx="6" class="box-soft"/><text x="160" y="325" text-anchor="middle" class="t-mono">Database</text>
+
+        <rect x="340" y="10" width="300" height="360" rx="10" class="box-soft"/>
+        <text x="354" y="32" class="t-accent">FRONTEIRA · a API</text>
+        <rect x="360" y="50" width="260" height="40" rx="6" class="box"/><text x="490" y="75" text-anchor="middle" class="t-mono">OrderController</text>
+        <rect x="360" y="140" width="260" height="70" rx="8" class="box-accent"/>
+        <text x="490" y="162" text-anchor="middle" class="t-title">OrderAssembler</text>
+        <text x="372" y="182" class="t-mono">summary(Order, Tracking)</text>
+        <text x="372" y="198" class="t-mono">detail(Order, produtos, Tracking)</text>
+        <rect x="360" y="236" width="260" height="40" rx="6" class="box-accent"/><text x="490" y="261" text-anchor="middle" class="t-mono">newOrder(PlaceOrderRequest)</text>
+        <path d="M490 90 V138" class="edge" marker-end="url(#arr)"/>
+        <path d="M360 80 H328 V320 H292" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="160" y="358" text-anchor="middle" class="t-small">o controller carrega em lote</text>
+        <path d="M360 160 H292" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="296" y="176" class="t-small">lê</text>
+        <path d="M360 256 H292" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="490" y="296" text-anchor="middle" class="t-small">cria a Order</text>
+
+        <rect x="670" y="10" width="220" height="360" rx="10" class="box-soft"/>
+        <text x="684" y="32" class="t-accent">CONTRATO · o que o app vê</text>
+        <rect x="686" y="50" width="188" height="64" rx="6" class="box-ok"/><text x="780" y="72" text-anchor="middle" class="t-mono">OrderSummaryDto</text><text x="780" y="90" text-anchor="middle" class="t-small">a linha da lista,</text><text x="780" y="104" text-anchor="middle" class="t-small">com o rastreio resumido</text>
+        <rect x="686" y="130" width="188" height="64" rx="6" class="box-ok"/><text x="780" y="152" text-anchor="middle" class="t-mono">OrderDetailDto</text><text x="780" y="170" text-anchor="middle" class="t-small">Line · TrackingDto</text><text x="780" y="184" text-anchor="middle" class="t-small">a tela inteira, 1 chamada</text>
+        <rect x="686" y="230" width="188" height="52" rx="6" class="box-ok"/><text x="780" y="252" text-anchor="middle" class="t-mono">PlaceOrderRequest</text><text x="780" y="270" text-anchor="middle" class="t-small">customerId · skus · address</text>
+        <path d="M620 175 H684" class="edge" marker-end="url(#arr)"/>
+        <path d="M652 175 V82 H684" class="edge" marker-end="url(#arr)"/>
+        <path d="M684 256 H622" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="780" y="318" text-anchor="middle" class="t-small">só dados: sem regras,</text>
+        <text x="780" y="334" text-anchor="middle" class="t-small">sem Lazy, sem referências</text>
+        <text x="780" y="350" text-anchor="middle" class="t-small">de volta para o domínio</text>
+      </svg>
+    </div>
+    <figcaption>O DTO tem a forma da tela, não a da tabela, e o assembler é o único que conhece os dois lados. Quando a entidade muda, só o assembler muda; quando a tela muda,
+      muda o DTO e o assembler, e a entidade não sabe. Fowler (PoEAA) apresenta o DTO como o objeto que leva numa chamada só o que levaria várias, para diminuir as idas e voltas pela rede.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A tela do pedido: quatro consultas, uma chamada, nenhum campo interno</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o app chama GET /orders/P-1006; o OrderController faz quatro consultas no Database (pedido, itens, produtos em lote e rastreio), chama OrderAssembler.detail, recebe um OrderDetailDto e devolve 410 bytes de JSON ao app.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="120" height="40" rx="6" class="box"/><text x="80" y="41" text-anchor="middle" class="t-title">app</text>
+        <rect x="230" y="16" width="170" height="40" rx="6" class="box"/><text x="315" y="41" text-anchor="middle" class="t-title">OrderController</text>
+        <rect x="490" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="555" y="41" text-anchor="middle" class="t-title">Database</text>
+        <rect x="720" y="16" width="160" height="40" rx="6" class="box-accent"/><text x="800" y="41" text-anchor="middle" class="t-title">OrderAssembler</text>
+        <line x1="80" y1="56" x2="80" y2="292" class="life"/><line x1="315" y1="56" x2="315" y2="292" class="life"/>
+        <line x1="555" y1="56" x2="555" y2="292" class="life"/><line x1="800" y1="56" x2="800" y2="292" class="life"/>
+        <path d="M80 82 H313" class="edge" marker-end="url(#a2)"/><text x="196" y="76" text-anchor="middle" class="t-mono">GET /orders/P-1006</text>
+        <path d="M315 106 H553" class="edge" marker-end="url(#a2)"/><text x="435" y="100" text-anchor="middle" class="t-mono">orderById</text>
+        <path d="M315 130 H553" class="edge" marker-end="url(#a2)"/><text x="435" y="124" text-anchor="middle" class="t-mono">itemsOf</text>
+        <path d="M315 154 H553" class="edge" marker-end="url(#a2)"/><text x="435" y="148" text-anchor="middle" class="t-mono">productsIn(2 skus)</text>
+        <path d="M315 178 H553" class="edge" marker-end="url(#a2)"/><text x="435" y="172" text-anchor="middle" class="t-mono">trackingOf</text>
+        <path d="M315 206 H798" class="edge" marker-end="url(#a2)"/><text x="557" y="200" text-anchor="middle" class="t-mono">detail(order, produtos, rastreio)</text>
+        <path d="M800 232 H317" class="edge-dash" marker-end="url(#a2)"/><text x="557" y="248" text-anchor="middle" class="t-small">OrderDetailDto (sem Lazy: nada mais vai ao banco)</text>
+        <path d="M315 270 H82" class="edge-dash" marker-end="url(#a2)"/><text x="196" y="264" text-anchor="middle" class="t-small">410 bytes, 0 campos internos</text>
+      </svg>
+    </div>
+    <figcaption>Quem carrega é o controller, de propósito e em lote; o assembler só copia campos. Como o DTO não tem campo preguiçoso nem referência de volta,
+      o serializador não tem como disparar consulta nem entrar em ciclo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">DTOs pela tela, um assembler e um pedido de entrada fechado</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">dto/after/OrderSummaryDto.java</span>
+<pre><span class="c">// JavaBean clássico: só dados, sem comportamento</span>
+<span class="k">public class</span> OrderSummaryDto {
+  <span class="k">private</span> String id;
+  <span class="k">private</span> String placedAt;
+  <span class="k">private</span> String status;
+  <span class="k">private long</span> totalCents;
+  <span class="k">private int</span> itemCount;
+<span class="hl">  <span class="k">private</span> String trackingStatus;   <span class="c">// o app não pede um por um</span></span>
+  <span class="c">// getters e setters</span>
+}</pre>
+      <span class="file-tag">dto/after/OrderAssembler.java</span>
+<pre><span class="k">public</span> OrderSummaryDto summary(Order o, Tracking t) {
+  OrderSummaryDto d = <span class="k">new</span> OrderSummaryDto();
+  d.setId(o.id());
+  d.setPlacedAt(o.placedAt());
+  d.setStatus(o.status().name());
+  ...
+  d.setTrackingStatus(t == <span class="k">null</span> ? <span class="k">null</span> : t.status());
+  <span class="k">return</span> d;
+}</pre>
+      <span class="file-tag">dto/after/OrderController.java</span>
+<pre><span class="k">public</span> String list(String customerId) {
+  List&lt;Order&gt; orders = db.ordersOf(customerId);
+<span class="hl">  Map&lt;String, Tracking&gt; tracking = db.trackingsOf(enviados);   <span class="c">// 1 IN</span></span>
+  <span class="k">return</span> Json.write(orders.stream()
+      .map(o -> assembler.summary(o, tracking.get(o.id()))).toList());
+}
+
+<span class="k">public</span> Order place(Map&lt;String, Object&gt; body) {
+<span class="hl">  PlaceOrderRequest req = Json.bind(body, <span class="k">new</span> PlaceOrderRequest(), <span class="k">true</span>);</span>
+  ...   <span class="c">// status e desconto decididos no assembler</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>GET /orders/P-1006 → OrderDetailDto
+<span class="hl">  410 bytes, 4 consultas, 1 chamada, 0 campos internos</span>
+    SELECT * FROM orders JOIN customers ON ... WHERE orders.id = 'P-1006'
+    SELECT * FROM order_items WHERE order_id = 'P-1006'
+    SELECT * FROM products WHERE sku IN (2 skus)
+    SELECT * FROM trackings WHERE order_id = 'P-1006'
+
+GET /orders?customer=C-7 → List&lt;OrderSummaryDto&gt;
+<span class="hl">  20 pedidos: 2307 bytes, 2 consultas, 1 chamada, 0 campos internos</span>
+    SELECT * FROM orders JOIN customers ON ... WHERE customer_id = 'C-7'
+    SELECT * FROM trackings WHERE order_id IN (6 ids)
+  o app: P-1006 · 2026-11-06 · ENVIADO · R$ 599,70 · em trânsito
+
+POST /orders: o mesmo corpo com status e discountCents
+<span class="hl">  400 Bad Request: campo não aceito: status</span>
+  sem as chaves a mais → 201 P-2001, AGUARDANDO_PAGAMENTO,
+    desconto R$ 0,00, total R$ 399,80</pre>
+      <span class="file-tag">saída do cenário 3: o refactor da entidade</span>
+<pre>Antes: o contrato da API é a entidade
+  o app: P-1005 · — · — · R$ 149,90
+  o app: P-1006 · — · — · R$ 599,70
+<span class="bad">  💥 20 de 20 linhas sem data e sem status</span>
+
+Depois: o contrato é o DTO
+<span class="hl">  JSON antes do refactor == JSON depois: true (2307 bytes nos dois)</span>
+  Só OrderAssembler.summary mudou: o.createdAt() e o.state()</pre>
+    </div>
+  </div>
+  <p>A tela do pedido caiu de 2 chamadas e 841 bytes para 1 chamada e 410 bytes; a lista, de 7 chamadas, 14.052 bytes e 67 consultas para 1 chamada, 2.307 bytes e 2 consultas.
+    E o refactor do cenário 3 mostra o ganho que não aparece no número: o back-end renomeou dois campos e o app que está nas lojas nem percebeu.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Records como DTOs, versões seladas e entrada que valida a si mesma</h2>
+  <p>O DTO é o caso mais natural para um record: só dados, imutável, com <code>equals</code> e <code>toString</code> prontos. Records aninhados descrevem as partes,
+    o construtor compacto valida a entrada (se o record existe, ele é válido), e uma interface selada lista as versões do contrato que ainda estão no ar.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">dto/modern/OrderViews.java</span>
+<pre><span class="k">public sealed interface</span> OrderSummary <span class="k">permits</span> SummaryV1, SummaryV2 { }
+
+<span class="k">public record</span> SummaryV1(String id, String placedAt, String status,
+    <span class="k">long</span> totalCents, <span class="k">int</span> itemCount, String trackingStatus) <span class="k">implements</span> OrderSummary { }
+
+<span class="k">public record</span> SummaryV2(String id, String placedAt, String status,
+    Money total, <span class="k">int</span> itemCount, TrackingView tracking) <span class="k">implements</span> OrderSummary { }
+
+<span class="k">public static</span> OrderSummary summary(Order o, Tracking t, ApiVersion v) {
+  <span class="k">return switch</span> (v) {
+    <span class="k">case</span> V1 -> <span class="k">new</span> SummaryV1(o.id(), ..., t == <span class="k">null</span> ? <span class="k">null</span> : t.status());
+    <span class="k">case</span> V2 -> <span class="k">new</span> SummaryV2(o.id(), ..., <span class="k">new</span> Money(o.totalCents(), "BRL"), ...);
+  };
+}
+
+<span class="k">public record</span> PlaceOrder(String customerId, List&lt;String&gt; skus, String address) {
+<span class="hl">  <span class="k">public</span> PlaceOrder {
+    Objects.requireNonNull(customerId, "customerId é obrigatório");
+    <span class="k">if</span> (skus == <span class="k">null</span> || skus.isEmpty())
+      <span class="k">throw new</span> IllegalArgumentException("skus: pelo menos um produto");
+    ...
+    skus = List.copyOf(skus);
+  }</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>A mesma lista em duas versões
+  v1: 2307 bytes; idêntica ao JSON do OrderSummaryDto: true
+  v2: 3287 bytes (Money e TrackingView no lugar de números e textos soltos)
+  {"id":"P-1006",...,"totalCents":59970,"itemCount":3,
+   "trackingStatus":"em trânsito"}
+    o app: v1 P-1006 · 2026-11-06 · ENVIADO · 59970 centavos · em trânsito
+  {"id":"P-1006",...,"total":{"cents":59970,"currency":"BRL"},
+   "itemCount":3,"tracking":{"carrier":"RápidoLog","code":"RL908226",...}}
+    o app: v2 P-1006 · 2026-11-06 · ENVIADO · 59970 BRL · em trânsito (RL908226)
+
+POST /orders com o record PlaceOrder
+  com status e discountCents → 400: campo não aceito: status
+<span class="hl">  com skus vazio             → 400: skus: pelo menos um produto</span>
+  corpo certo                → 201 P-2001, AGUARDANDO_PAGAMENTO, total R$ 399,80
+
+Records têm equals: o teste do assembler é um assertEquals
+<span class="hl">  detailView("P-1006").equals(esperado): true</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Contrato</th><th>Campos internos</th><th>Lista (chamadas · bytes · consultas)</th><th>Entrada</th><th>Evolução</th></tr></thead>
+      <tbody>
+        <tr><td>Entidade na API (before)</td><td>os campos da classe Java</td><td>166 na tela da lista (160 + 6 nos rastreios), 9 na do pedido</td><td>7 · 14.052 · 67</td><td>mass assignment: status e desconto vêm do app</td><td>renomear um campo quebra o app</td></tr>
+        <tr class="us"><td>DTO + Assembler (after)</td><td>uma classe por tela</td><td>0</td><td>1 · 2.307 · 2</td><td>chave a mais é 400; sem validação de conteúdo</td><td>o assembler absorve o refactor</td></tr>
+        <tr class="us"><td>Records versionados (modern)</td><td>records, um por versão</td><td>0</td><td>1 · 2.307 (v1) ou 3.287 (v2) · 2</td><td>chave a mais e conteúdo inválido são 400</td><td>v1 e v2 lado a lado, o switch cobra as duas</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Código de cópia</h3><p>Cada DTO pede um assembler que copia campo a campo. Num CRUD interno, consumido só pelo próprio time, esse código pode custar mais do que protege.</p></div>
+    <div class="note warn"><h3>Um DTO para tudo</h3><p>Um <code>OrderDto</code> único, usado por todas as telas, cresce até virar a entidade de novo: cada tela adiciona o campo dela, e todas recebem tudo.</p></div>
+    <div class="note warn"><h3>Regra no assembler</h3><p>O assembler copia e converte. Se ele começa a decidir desconto ou status, a regra saiu do domínio e foi parar na fronteira. O desconto do exemplo continua uma decisão do servidor, não do assembler.</p></div>
+    <div class="note warn"><h3>DTO não carrega nada sozinho</h3><p>O N+1 some porque o controller carrega em lote antes de montar o DTO. Um assembler que navega <code>order.items().product()</code> refaz as 61 consultas.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>API pública ou app nas lojas (o cliente não atualiza junto com o servidor), dados sensíveis no modelo, telas que precisam de dados de vários agregados.</p></div>
+    <div class="note ok"><h3>DTO, Value Object e entidade</h3><p>A entidade tem identidade e regras. O <a href="../idioms/38-value-object.html">Value Object (38)</a> tem regras e é definido pelos valores, como <code>Money</code>. O DTO não tem regra nenhuma: é o formato de uma mensagem.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">DTO e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com DTO</th></tr></thead>
+      <tbody>
+        <tr><td>Service Layer (<a href="30-service-layer.html">30</a>)</td><td>A camada de serviço costuma receber DTOs de entrada e devolver DTOs de saída, para que nenhuma entidade atravesse a fronteira da aplicação.</td></tr>
+        <tr><td>Remote Facade (Fowler)</td><td>A fachada remota oferece poucas chamadas grossas, como "tela do pedido inteira", e o DTO é o pacote de dados que cada uma leva.</td></tr>
+        <tr><td><a href="../structural/14-facade.html">Facade</a> (14)</td><td>A mesma ideia dentro do processo: esconder vários objetos atrás de uma interface simples. O DTO é o que a fachada devolve quando há rede no meio.</td></tr>
+        <tr><td><a href="../structural/11-adapter.html">Adapter</a> (11)</td><td>O assembler adapta o modelo interno ao formato que o cliente espera, como o adaptador adapta uma interface a outra.</td></tr>
+        <tr><td><a href="24-repository.html">Repository</a> (24)</td><td>O repositório devolve agregados para quem vai mudá-los. Para telas só de leitura, o lado de leitura do CQRS consulta direto para um DTO, sem passar pelo agregado.</td></tr>
+        <tr><td><a href="27-data-mapper.html">Data Mapper</a> (27)</td><td>O mapper converte linha do banco em objeto do domínio; o assembler converte objeto do domínio em mensagem. São as duas pontas do mesmo modelo.</td></tr>
+        <tr><td><a href="26-ports-and-adapters.html">Ports &amp; Adapters</a> (26)</td><td>O DTO de entrada é o comando que o adaptador HTTP entrega à porta; o <code>PlaceOrderCommand</code> do 26 é um DTO.</td></tr>
+        <tr><td><a href="../idioms/38-value-object.html">Value Object (38)</a></td><td><code>Money</code> na v2 é um Value Object usado como parte do DTO. O VO tem regras (moeda, arredondamento); o DTO só o transporta.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">DTOs no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Jackson</td><td><code>record OrderSummary(...)</code></td><td>Serializa e desserializa records desde a 2.12. Com <code>FAIL_ON_UNKNOWN_PROPERTIES</code> ligado (o padrão), chave a mais é erro, como o <code>Json.bind(..., true)</code> da demo.</td></tr>
+        <tr><td>Jackson</td><td><code>@JsonIgnore</code>, <code>@JsonView</code>, <code>@JsonManagedReference</code></td><td>Os remendos para devolver a entidade: escondem campo, quebram ciclo. Cada campo novo da entidade volta a vazar até alguém lembrar de anotar.</td></tr>
+        <tr><td>MapStruct</td><td><code>@Mapper interface OrderMapper { OrderSummary toSummary(Order o); }</code></td><td>Gera o assembler em tempo de compilação e acusa campo do DTO sem origem.</td></tr>
+        <tr><td>Spring Data</td><td>projeções por interface ou record</td><td><code>List&lt;OrderSummary&gt; findByCustomerId(...)</code> seleciona só as colunas do DTO, sem montar a entidade.</td></tr>
+        <tr><td>Bean Validation</td><td><code>@Valid @RequestBody PlaceOrderRequest</code></td><td>A validação do DTO clássico, com <code>@NotEmpty</code> e <code>@NotBlank</code>; o construtor compacto faz o mesmo sem framework.</td></tr>
+        <tr><td>OpenAPI / gRPC</td><td>classes geradas do contrato</td><td>O contrato vem primeiro, e os DTOs são gerados dele. A entidade nem tem como vazar.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Por que não devolver a entidade direto na API?</summary><p>Porque o contrato passa a ser a classe Java: todo campo novo vaza, todo campo renomeado quebra o cliente, os campos preguiçosos disparam consultas durante a serialização e as referências podem formar ciclos. O DTO separa o que o cliente vê do que o servidor usa por dentro.</p></details>
+    <details><summary>Qual a diferença entre DTO, Value Object e entidade?</summary><p>A entidade tem identidade e muda ao longo do tempo, com regras. O Value Object é definido pelos valores, é imutável e também tem regras (um <code>Money</code> não soma moedas diferentes). O DTO não tem identidade nem regra: é o formato de uma mensagem que atravessa uma fronteira.</p></details>
+    <details><summary>O que é mass assignment e como o DTO de entrada evita?</summary><p>É quando o framework copia o corpo da requisição para a entidade e o cliente consegue preencher campos que não deveria, como status, desconto ou papel de administrador. O DTO de entrada só tem os campos permitidos, e chave desconhecida vira 400.</p></details>
+    <details><summary>Onde fica a conversão entre entidade e DTO?</summary><p>Num assembler ou mapper na camada de aplicação, perto do controller ou do serviço. Nem a entidade conhece o DTO (o domínio não depende do formato da API) nem o DTO conhece a entidade (ele é só dados).</p></details>
+    <details><summary>Como evoluir o contrato sem quebrar apps antigos?</summary><p>Mudanças aditivas (campo novo e opcional) não quebram clientes que ignoram chaves desconhecidas. Mudanças incompatíveis viram uma versão nova, servida ao lado da antiga até os clientes migrarem. No moderno, cada versão é um record da interface selada, e o compilador cobra as duas.</p></details>
+    <details><summary>Usar DTO resolve o N+1?</summary><p>Sozinho, não. Ele tira o serializador da jogada, porque o DTO não tem campo preguiçoso. Mas quem monta o DTO ainda precisa carregar em lote (<code>IN</code>, <code>JOIN FETCH</code>, projeção). Um assembler que navega as associações da entidade refaz o N+1.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=dto</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: a entidade na API; o ciclo que estoura a pilha, o remendo, 8 campos internos no pedido, 7 chamadas e 67 consultas na lista, e o <code>POST</code> que cria um pedido pago por R$ 0,00.</li>
+    <li><b>Cenário 2</b>: <code>OrderDetailDto</code>, <code>OrderSummaryDto</code> e o <code>OrderAssembler</code>; 1 chamada, 0 campos internos, e o <code>PlaceOrderRequest</code> que recusa status e desconto.</li>
+    <li><b>Cenário 3</b>: o refactor que renomeia <code>placedAt</code> e <code>status</code>; o app quebra nas 20 linhas no antes, e o JSON fica idêntico no depois.</li>
+    <li><b>Cenário 4</b>: records como DTOs, v1 e v2 seladas lado a lado, o construtor compacto validando a entrada e o <code>equals</code> que vira teste.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/dto</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.
+    O serializador da demo (<code>Json</code>) lê campos por reflexão, como o Jackson lê getters, e simula o estouro de pilha na profundidade 64.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const CUSTOMER = "C-7", DETAIL = "P-1006", MAX_DEPTH = 64;
+  const NAMES = ["Cabo USB-C", "Mouse sem fio", "Hub USB-C", "Fone Bluetooth", "Teclado mecânico", "Webcam Full HD",
+    "Carregador 65 W", "Suporte articulado", "SSD 1 TB", "Headset gamer", "Caixa de som", "Roteador Wi-Fi 6"];
+  const INTERNAL = new Set(["cpf", "passwordHash", "fraudScore", "internalNotes", "costCents", "supplierCode", "carrierCostCents"]);
+
+  // ---------- Lazy.java e as entidades (campos na ordem das classes Java) ----------
+  class Lazy { constructor(f) { this.f = f; this.done = false; } get() { if (!this.done) { this.v = this.f(); this.done = true; } return this.v; } }
+  const ent = (t, f) => ({ $t: t, f });
+
+  // ---------- Sample.java ----------
+  function seed() {
+    const db = { log: [], products: {}, orders: [], items: {}, trackings: {} };
+    NAMES.forEach((name, k) => {
+      const price = 4990 + k * 2500, sku = "SKU-" + (101 + k);
+      db.products[sku] = ent("Product", { sku, name, priceCents: price, costCents: Math.floor(price * 55 / 100), supplierCode: "F-" + (k % 3 + 1) });
+    });
+    const c = ent("Customer", { id: CUSTOMER, name: "Marina Souza", email: "marina@exemplo.com", cpf: "123.456.789-09", passwordHash: "$2a$10$N9qo8uLOickgx2ZMRZoMye", orders: null });
+    db.customer = c;
+    for (let i = 1; i <= 20; i++) {
+      const id = "P-" + (1000 + i), n = 1 + (i + 1) % 3, its = [];
+      let total = 0, count = 0;
+      for (let j = 1; j <= n; j++) {
+        const k = (i * 5 + j * 3) % 12, sku = "SKU-" + (101 + k), qty = 1 + (i + j) % 2, price = 4990 + k * 2500;
+        its.push(ent("OrderItem", { sku, qty, unitPriceCents: price, product: new Lazy(() => product(db, sku)) }));
+        total += qty * price; count += qty;
+      }
+      const status = i === 7 ? "CANCELADO" : i % 3 === 0 ? "ENVIADO" : "PAGO";
+      db.orders.push(ent("Order", { id, placedAt: "2026-11-" + String(i).padStart(2, "0"), status, customer: c, address: "Rua das Flores, " + (10 + i),
+        items: new Lazy(() => itemsOf(db, id)), discountCents: 0, totalCents: total, itemCount: count, fraudScore: (i * 37) % 100,
+        internalNotes: i % 4 === 2 ? "reclamou do atraso; oferecer cupom" : null }));
+      db.items[id] = its;
+      if (status === "ENVIADO") db.trackings[id] = ent("Tracking", { orderId: id, carrier: "RápidoLog", code: "RL" + (900000 + i * 1371), status: "em trânsito",
+        lastEvent: "saiu do centro de distribuição de Cajamar", carrierCostCents: 1890 + i * 10 });
+    }
+    const mine = db.orders.slice();
+    c.f.orders = new Lazy(() => { ordersOf(db, CUSTOMER); return mine; });
+    db.log = [];
+    return db;
+  }
+
+  // ---------- Database.java ----------
+  const q = (db, s) => db.log.push(s);
+  const orderById = (db, id) => { q(db, "SELECT * FROM orders JOIN customers ON ... WHERE orders.id = '" + id + "'"); return db.orders.find(o => o.f.id === id); };
+  const ordersOf = (db, cid) => { q(db, "SELECT * FROM orders JOIN customers ON ... WHERE customer_id = '" + cid + "'"); return db.orders.filter(o => o.f.customer.f.id === cid); };
+  const itemsOf = (db, oid) => { q(db, "SELECT * FROM order_items WHERE order_id = '" + oid + "'"); return db.items[oid] || []; };
+  const product = (db, sku) => { q(db, "SELECT * FROM products WHERE sku = '" + sku + "'"); return db.products[sku]; };
+  const productsIn = (db, skus) => { q(db, "SELECT * FROM products WHERE sku IN (" + skus.length + " skus)"); const m = {}; skus.forEach(s => m[s] = db.products[s]); return m; };
+  const trackingOf = (db, oid) => { q(db, "SELECT * FROM trackings WHERE order_id = '" + oid + "'"); return db.trackings[oid] || null; };
+  const trackingsOf = (db, ids) => { q(db, "SELECT * FROM trackings WHERE order_id IN (" + ids.length + " ids)"); const m = {}; ids.forEach(id => { if (db.trackings[id]) m[id] = db.trackings[id]; }); return m; };
+  const customerQ = (db, id) => { q(db, "SELECT * FROM customers WHERE id = '" + id + "'"); return db.customer.f.id === id ? db.customer : null; };
+  const insert = (db, o) => { q(db, "INSERT INTO orders (id, status, discount_cents, total_cents, ...) VALUES ('" + o.f.id + "', '" + o.f.status + "', " + o.f.discountCents + ", " + o.f.totalCents + ", ...)"); db.orders.push(o); };
+
+  // ---------- Json.java: percorre campos, abre Lazy, segue referências ----------
+  function tree(o, ignored, depth = 0, path = []) {
+    if (depth > MAX_DEPTH) { const e = new Error("StackOverflowError (simulado na profundidade " + MAX_DEPTH + "): " + path.slice(0, 4).join(" → ") + " → …"); e.cycle = true; throw e; }
+    if (o === null || o === undefined) return null;
+    if (typeof o !== "object") return o;
+    if (o instanceof Lazy) return tree(o.get(), ignored, depth, path);
+    if (Array.isArray(o)) return o.map(x => tree(x, ignored, depth + 1, path));
+    const out = {};
+    if (o.$t) {
+      for (const [k, v] of Object.entries(o.f)) {
+        if (ignored.has(o.$t + "." + k)) continue;
+        path.push(o.$t + "." + k); out[k] = tree(v, ignored, depth + 1, path); path.pop();
+      }
+      return out;
+    }
+    for (const [k, v] of Object.entries(o)) out[k] = tree(v, ignored, depth + 1, path);
+    return out;
+  }
+  const write = (o, ignored) => JSON.stringify(tree(o, ignored || new Set()));
+  const bytes = s => { let n = 0; for (const ch of s) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; };
+  function leaks(t, at = "", out = []) {
+    if (Array.isArray(t)) t.forEach((x, i) => leaks(x, at + "[" + i + "]", out));
+    else if (t && typeof t === "object") for (const [k, v] of Object.entries(t)) { const p = at ? at + "." + k : k; if (INTERNAL.has(k)) out.push(p); leaks(v, p, out); }
+    return out;
+  }
+  const setItems = (o, list) => {
+    o.f.items = new Lazy(() => list); o.f.items.get();
+    o.f.itemCount = list.reduce((a, i) => a + i.f.qty, 0);
+    o.f.totalCents = list.reduce((a, i) => a + i.f.qty * i.f.unitPriceCents, 0) - o.f.discountCents;
+  };
+  const blankOrder = () => ent("Order", { id: null, placedAt: null, status: null, customer: null, address: null, items: null, discountCents: 0, totalCents: 0, itemCount: 0, fraudScore: 0, internalNotes: null });
+  const refactored = o => ent("RefactoredOrder", { id: o.f.id, createdAt: o.f.placedAt, state: o.f.status, customer: o.f.customer, address: o.f.address,
+    items: new Lazy(() => o.f.items.get()), discountCents: o.f.discountCents, totalCents: o.f.totalCents, itemCount: o.f.itemCount, fraudScore: o.f.fraudScore, internalNotes: o.f.internalNotes });
+
+  // ---------- before/OrderController.java ----------
+  const ign = () => patched ? new Set(["Customer.orders"]) : new Set();
+  const before = {
+    detail: (db, id) => write(orderById(db, id), ign()),
+    list: (db, cid) => { const os = ordersOf(db, cid); return write(refactor ? os.map(refactored) : os, ign()); },
+    tracking: (db, id) => write(trackingOf(db, id)),
+    place(db, body) {
+      const o = blankOrder(); o.f.status = "AGUARDANDO_PAGAMENTO";
+      for (const [k, v] of Object.entries(body)) if (k in o.f) o.f[k] = v;   // Json.bind(body, o, false)
+      o.f.id = "P-2001"; o.f.placedAt = "2026-12-20"; o.f.customer = customerQ(db, body.customerId);
+      setItems(o, body.skus.map(s => { const p = product(db, s); return ent("OrderItem", { sku: s, qty: 1, unitPriceCents: p.f.priceCents, product: p }); }));
+      insert(db, o); return o;
+    }
+  };
+
+  // ---------- after/OrderAssembler.java + OrderController.java ----------
+  const summaryV1 = (o, t) => ({ id: o.f.id, placedAt: o.f.placedAt, status: o.f.status, totalCents: o.f.totalCents, itemCount: o.f.itemCount, trackingStatus: t ? t.f.status : null });
+  const summaryV2 = (o, t) => ({ id: o.f.id, placedAt: o.f.placedAt, status: o.f.status, total: { cents: o.f.totalCents, currency: "BRL" }, itemCount: o.f.itemCount, tracking: trackingView(t) });
+  const trackingView = t => t ? { carrier: t.f.carrier, code: t.f.code, status: t.f.status, lastEvent: t.f.lastEvent } : null;
+  function list(db, cid, make) {
+    const os = ordersOf(db, cid);
+    const tr = trackingsOf(db, os.filter(o => o.f.status === "ENVIADO").map(o => o.f.id));
+    return write(os.map(o => make(o, tr[o.f.id] || null)));
+  }
+  function detail(db, id) {
+    const o = orderById(db, id);
+    const skus = [...new Set(o.f.items.get().map(i => i.f.sku))];
+    const ps = productsIn(db, skus);
+    const t = o.f.status === "ENVIADO" ? trackingOf(db, id) : null;
+    return write({ id: o.f.id, placedAt: o.f.placedAt, status: o.f.status, customerName: o.f.customer.f.name, address: o.f.address,
+      items: o.f.items.get().map(i => ({ name: ps[i.f.sku].f.name, qty: i.f.qty, unitPriceCents: i.f.unitPriceCents })),
+      discountCents: o.f.discountCents, totalCents: o.f.totalCents, tracking: trackingView(t) });
+  }
+  const created = () => {
+    const o = blankOrder(); o.f.id = "P-2001"; o.f.placedAt = "2026-12-20"; o.f.status = "AGUARDANDO_PAGAMENTO";
+    return o;
+  };
+  const after = {
+    list: (db, cid) => list(db, cid, summaryV1),
+    detail,
+    place(db, body) {
+      for (const k of Object.keys(body)) if (!["customerId", "skus", "address"].includes(k)) throw new Error("campo não aceito: " + k);   // Json.bind(body, new PlaceOrderRequest(), true)
+      const o = created(); const c = customerQ(db, body.customerId), ps = productsIn(db, body.skus);
+      o.f.customer = c; o.f.address = body.address;
+      setItems(o, body.skus.map(s => ent("OrderItem", { sku: s, qty: 1, unitPriceCents: ps[s].f.priceCents, product: ps[s] })));
+      insert(db, o); return o;
+    }
+  };
+
+  // ---------- modern/OrderViews.java ----------
+  const modern = {
+    list: (db, cid) => list(db, cid, version === "V2" ? summaryV2 : summaryV1),
+    detail,
+    place(db, body) {
+      for (const k of Object.keys(body)) if (!["customerId", "skus", "address"].includes(k)) throw new Error("campo não aceito: " + k);   // Json.read
+      if (body.customerId == null) throw new Error("customerId é obrigatório");
+      if (!body.skus || !body.skus.length) throw new Error("skus: pelo menos um produto");
+      if (body.skus.length > 20) throw new Error("skus: no máximo 20 produtos");
+      if (!body.address || !body.address.trim()) throw new Error("address é obrigatório");
+      const ps = productsIn(db, body.skus);
+      const o = created(); o.f.customer = customerQ(db, body.customerId); o.f.address = body.address;
+      setItems(o, body.skus.map(s => ent("OrderItem", { sku: s, qty: 1, unitPriceCents: ps[s].f.priceCents, product: ps[s] })));
+      insert(db, o); return o;
+    }
+  };
+
+  // ---------- corpos do POST (DtoDemo.honest / malicious) ----------
+  const honest = () => ({ customerId: CUSTOMER, skus: ["SKU-103", "SKU-111"], address: "Rua das Flores, 16" });
+  const bodies = { evil: () => ({ ...honest(), status: "PAGO", discountCents: 39980 }), empty: () => ({ ...honest(), skus: [] }) };
+
+  // ---------- JSON bonito, com os campos internos marcados ----------
+  function pretty(v, ind, key, last, out) {
+    const pad = "  ".repeat(ind), k = key === null ? "" : JSON.stringify(key) + ": ", comma = last ? "" : ",";
+    const bad = key !== null && INTERNAL.has(key) ? "bad" : "";
+    if (v !== null && typeof v === "object") {
+      const arr = Array.isArray(v), es = arr ? v.map(x => [null, x]) : Object.entries(v);
+      if (!es.length) { out.push({ t: pad + k + (arr ? "[]" : "{}") + comma, c: bad }); return out; }
+      out.push({ t: pad + k + (arr ? "[" : "{"), c: "" });
+      es.forEach(([kk, vv], i) => pretty(vv, ind + 1, kk, i === es.length - 1, out));
+      out.push({ t: pad + (arr ? "]" : "}") + comma, c: "" });
+    } else out.push({ t: pad + k + JSON.stringify(v) + comma, c: bad });
+    return out;
+  }
+  const head = (t, c) => ({ t, c: c || "muted" });
+
+  // ---------- ações ----------
+  let impl = "before", patched = false, refactor = false, version = "V1", last = null;
+  const api = () => ({ before, after, modern })[impl];
+
+  function run(act) {
+    const db = seed(), r = { act, calls: 0, bytes: 0, leaks: 0, phone: [], wire: [], db };
+    const line = (t, c) => r.phone.push({ t, c: c || "" });
+    const resp = (label, json, show) => {
+      r.calls++; r.bytes += bytes(json); const t = JSON.parse(json); const lk = leaks(t); r.leaks += lk.length;
+      r.wire.push(head("← " + label + " · " + bytes(json) + " bytes" + (lk.length ? " · " + lk.length + " campos internos" : ""), lk.length ? "bad" : "ok"));
+      if (show) show(t, r.wire); return t;
+    };
+    try {
+      if (act === "list") {
+        const t = resp("GET /orders?customer=" + CUSTOMER + (impl === "modern" ? " (" + version.toLowerCase() + ")" : ""), api().list(db, CUSTOMER), (t, w) => {
+          t.slice(0, 2).forEach((x, i) => pretty(x, 0, null, false, w));
+          w.push(head("… mais " + (t.length - 2) + " pedidos"));
+        });
+        r.broken = 0;
+        t.forEach((row, i) => {
+          let tr = null;
+          if (impl === "before" && row.status === "ENVIADO") {   // o app pede o rastreio de cada enviado
+            const tj = resp("GET /orders/" + row.id + "/tracking", before.tracking(db, row.id), i === 2 ? (x, w) => pretty(x, 0, null, true, w) : null);
+            tr = tj ? tj.status : null;
+          } else if (row.tracking) tr = row.tracking.status + " (" + row.tracking.code + ")";
+          else if (row.trackingStatus) tr = row.trackingStatus;
+          const money = row.total ? row.total.cents : row.totalCents;
+          const broken = row.placedAt == null || row.status == null;
+          if (broken) r.broken++;
+          if (i < 8) line(row.id + " · " + (row.placedAt ?? "—") + " · " + (row.status ?? "—") + " · " + (money != null ? brl(money) : "—") + (tr ? " · " + tr : ""), broken ? "broken" : "");
+        });
+        line("… mais " + (t.length - 8) + " pedidos", "sub");
+      } else if (act === "detail") {
+        const t = resp("GET /orders/" + DETAIL, api().detail(db, DETAIL), (x, w) => pretty(x, 0, null, true, w));
+        line(t.id + " · " + t.placedAt + " · " + t.status, "");
+        line((t.customerName ?? t.customer.name) + " · " + t.address, "sub");
+        t.items.forEach(i => line(i.qty + "× " + (i.name ?? i.product.name) + " · " + brl(i.unitPriceCents), "sub"));
+        line("total " + brl(t.totalCents), "");
+        let tr = t.tracking;
+        if (impl === "before" && t.status === "ENVIADO") tr = resp("GET /orders/" + DETAIL + "/tracking", before.tracking(db, DETAIL), (x, w) => pretty(x, 0, null, true, w));
+        if (tr) line(tr.carrier + " " + tr.code + " · " + tr.status + " · " + tr.lastEvent, "sub");
+      } else {
+        const body = bodies[act](), js = JSON.stringify(body);
+        r.calls = 1; r.bytes = bytes(js);
+        r.wire.push(head("→ POST /orders · " + bytes(js) + " bytes"));
+        pretty(body, 0, null, true, r.wire).forEach(l => { if (/"(status|discountCents)"/.test(l.t) || /"skus": \[\]/.test(l.t)) l.c = "bad"; });
+        try {
+          const o = api().place(db, body);
+          const wrong = o.f.status !== "AGUARDANDO_PAGAMENTO" || o.f.discountCents > 0 || o.f.itemCount === 0;
+          r.wire.push(head("← 201 Created " + o.f.id, wrong ? "bad" : "ok"));
+          line("201 " + o.f.id + " · " + o.f.status + " · " + o.f.itemCount + " item(ns)", wrong ? "broken" : "ok");
+          line("desconto " + brl(o.f.discountCents) + " · total " + brl(o.f.totalCents), wrong ? "broken" : "sub");
+          r.created = o; r.wrong = wrong;
+        } catch (e) {
+          r.wire.push(head("← 400 Bad Request: " + e.message, "ok"));
+          line("400 · " + e.message, "ok"); r.rejected = e.message;
+        }
+      }
+    } catch (e) {
+      if (!e.cycle) throw e;
+      r.calls = Math.max(r.calls, 1); r.cycle = e.message;
+      r.wire.push(head("← 500 Internal Server Error", "bad"), head(e.message, "bad"));
+      line("Erro 500: não foi possível abrir a tela.", "broken");
+    }
+    r.queries = db.log.length;
+    last = r; render();
+  }
+
+  // ---------- tela ----------
+  const fill = (el, rows) => { el.replaceChildren(); rows.forEach(x => { const li = document.createElement("li"); li.textContent = x.t; if (x.c) li.className = x.c; el.append(li); }); };
+  const fmt = n => n.toLocaleString("pt-BR");
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    document.querySelectorAll("[data-ver]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ver === version)));
+    $("vers").className = "vers" + (impl === "modern" ? " on" : "");
+    $("patch").disabled = impl !== "before"; $("patch").checked = impl === "before" ? patched : true;
+    $("l-patch").style.opacity = impl === "before" ? "1" : "0.5";
+    $("refactor").checked = refactor;
+
+    const ph = $("phone"); ph.replaceChildren();
+    const bar = document.createElement("div"); bar.className = "bar";
+    bar.textContent = !last ? "app da loja" : last.act === "list" ? "meus pedidos" : last.act === "detail" ? "pedido " + DETAIL : "finalizar compra";
+    ph.append(bar);
+    (last ? last.phone : [{ t: "Escolha uma tela ou mande um POST.", c: "sub" }]).forEach(x => { const d = document.createElement("div"); d.className = "ln" + (x.c ? " " + x.c : ""); d.textContent = x.t; ph.append(d); });
+
+    const k = (id, v, bad, ok) => { $(id).textContent = v; $("k-" + id).className = "kpi" + (last ? (bad ? " bad" : ok ? " ok" : "") : ""); };
+    k("calls", last ? String(last.calls) : "0", last && last.calls > 1, true);
+    k("bytes", last ? fmt(last.bytes) : "0", last && last.bytes > 5000, true);
+    k("q", last ? String(last.queries) : "0", last && last.queries > 10, true);
+    k("leak", last ? String(last.leaks) : "0", last && last.leaks > 0, true);
+
+    $("wire-h").textContent = last && refactor && last.act === "list" ? (impl === "before" ? "RefactoredOrder serializada" : "assembler lendo RefactoredOrder") : "";
+    fill($("wire"), last ? last.wire : [head("nenhuma chamada ainda")]);
+    fill($("sql"), last ? (last.db.log.length ? last.db.log.map(t => ({ t, c: "" })) : [head("nenhuma consulta")]) : [head("nenhuma consulta ainda")]);
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) {
+      set("", impl === "before" ? "A API devolve e recebe a entidade Order. Abra o pedido P-1006 sem o remendo."
+        : impl === "after" ? "Um DTO por tela e um assembler na fronteira. Abra as mesmas telas e compare os quatro números."
+        : "Os mesmos DTOs como records, com v1 e v2 lado a lado. Troque o app de versão e mande o POST sem produtos.");
+      return;
+    }
+    const r = last;
+    if (r.cycle) set("bad", "💥 O serializador seguiu Order → Customer → orders → Order até estourar a pilha, depois de " + r.queries + " consultas. Marque o remendo, como todo time acaba fazendo.");
+    else if (r.act === "list" && impl === "before" && refactor) set("bad", "💥 Ninguém mexeu na API, e o app perdeu data e status das " + r.broken + " linhas: o JSON agora diz createdAt e state. Sem status, o app nem sabe quais pedidos rastrear.");
+    else if (r.act === "list" && impl === "before") set("bad", "💥 " + r.calls + " chamadas, " + fmt(r.bytes) + " bytes e " + r.queries + " consultas para uma tela: o serializador abriu cada Lazy (itens e produtos) e o app pediu o rastreio pedido a pedido. " + r.leaks + " campos internos foram junto.");
+    else if (r.act === "detail" && impl === "before") set("bad", "💥 " + r.leaks + " campos internos foram para o celular: CPF, hash da senha, custo e fornecedor dos produtos, antifraude, nota interna e custo do frete. O remendo quebrou o ciclo, mas cada campo novo da entidade vai vazar também.");
+    else if (r.act === "evil" && impl === "before") set("bad", "💥 O binder copiou status e discountCents para a entidade: pedido criado como " + r.created.f.status + ", total " + brl(r.created.f.totalCents) + ".");
+    else if (r.act === "empty" && r.wrong) set("bad", impl === "before" ? "💥 Pedido sem produto nenhum, criado: nada valida a entrada." : "💥 O DTO clássico recusa chaves a mais, mas não olha o conteúdo: pedido vazio criado. Bean Validation (@NotEmpty) ou o construtor compacto do moderno resolvem.");
+    else if (r.act === "evil") set("ok", impl === "after" ? "400: PlaceOrderRequest não tem status nem desconto, e chave a mais é recusada. Mande o corpo sem elas e o pedido nasce AGUARDANDO_PAGAMENTO." : "400 no Json.read: o record PlaceOrder não tem componente status, então a chave não tem onde entrar.");
+    else if (r.act === "empty") set("ok", "400 no construtor compacto: se o record PlaceOrder existe, ele é válido. Nenhuma consulta foi feita.");
+    else if (r.act === "list" && refactor) set("ok", "Mesmo JSON de antes do refactor, byte a byte: só o assembler trocou placedAt() e status() por createdAt() e state(). O app não percebeu.");
+    else if (r.act === "list" && impl === "modern" && version === "V2") set("ok", "O app novo lê a v2 (Money e TrackingView, " + fmt(r.bytes) + " bytes) e o antigo continua na v1: as duas versões saem do mesmo switch, e o compilador cobra as duas.");
+    else if (r.act === "list") set("ok", "1 chamada, " + r.queries + " consultas, " + fmt(r.bytes) + " bytes, 0 campos internos: o DTO tem a forma da tela, e o rastreio veio junto, num IN." + (impl === "modern" ? " A v1 é byte a byte o JSON do DTO clássico." : ""));
+    else set("ok", "A tela inteira numa chamada de " + fmt(r.bytes) + " bytes, com " + r.queries + " consultas feitas de propósito pelo controller. O DTO não tem Lazy: o serializador não tem o que abrir.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; last = null; render(); }));
+  document.querySelectorAll("[data-ver]").forEach(b => b.addEventListener("click", () => { version = b.dataset.ver; if (last && last.act === "list") run("list"); else render(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => run(b.dataset.act)));
+  $("patch").addEventListener("change", e => { patched = e.target.checked; if (last) run(last.act); });
+  $("refactor").addEventListener("change", e => { refactor = e.target.checked; if (last) run(last.act); });
+  render();
+})();
+</script>
+</html>

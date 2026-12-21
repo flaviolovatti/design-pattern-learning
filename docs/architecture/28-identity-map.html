@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Identity Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: passos da requisição, objetos na memória, log do banco e indicadores. */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; }
+.steps li { display: grid; grid-template-columns: 2ch minmax(0, 1fr); gap: 8px; padding: 5px 8px; border-radius: 6px; color: var(--muted); }
+.steps li b { font-family: var(--font-mono); font-weight: 600; }
+.steps li.done { color: var(--fg); }
+.steps li.now { background: var(--accent-soft); color: var(--fg); box-shadow: inset 3px 0 0 var(--accent); }
+.steps code { font-size: 0.8em; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 0.95rem var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.objs { display: flex; flex-direction: column; gap: 6px; }
+.obj { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: 0.76rem var(--font-mono); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.obj b { font-weight: 600; }
+.obj .who { color: var(--muted); font-family: var(--font-body); font-size: 0.76rem; }
+.obj.stale { border-color: var(--bad); background: var(--bad-soft); }
+.obj.cur { border-color: var(--accent); background: var(--accent-soft); }
+.obj.old { opacity: 0.7; border-style: dashed; }
+.sql { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 17em; overflow: auto; }
+.sql li { overflow-wrap: anywhere; }
+.sql li.app { color: var(--accent); font-weight: 600; }
+.sql li.bad { color: var(--bad); font-weight: 600; }
+.sql li.ok { color: var(--ok); font-weight: 600; }
+.sql li.ext { color: var(--warn); font-weight: 600; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html" aria-current="page">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">28 · Arquitetura · PoEAA</span>
+  <h1>Identity Map</h1>
+  <p class="lede">Um Identity Map guarda, por sessão, cada objeto já carregado do banco, indexado pelo id. Quem pede o mesmo registro de novo recebe a mesma instância,
+    sem outro SELECT. O exemplo é uma requisição de checkout em que a cliente é carregada por três caminhos (pelo pedido, pela fidelidade e pelo antifraude),
+    cada um com a sua cópia, e os 150 pontos da compra somem antes de a requisição terminar.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Rode o checkout passo a passo e conte as Anas na memória</h2>
+  <p class="hint">Roteiro: no "antes", avance o checkout do P-2001 passo a passo e veja quantos objetos Ana existem, o que o antifraude enxerga e quantos pontos sobram no banco.
+    Rode de novo com o Identity Map. Depois, no "mapa estático", rode o checkout, estorne os pontos pelo backoffice e abra uma requisição nova que credita 50.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: SELECT a cada find</button>
+          <button type="button" data-impl="after" aria-pressed="true">Identity Map por requisição</button>
+          <button type="button" data-impl="global" aria-pressed="false">armadilha: mapa estático</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: Session + records</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Requisição de checkout do P-2001 <span>novo endereço + 150 pontos</span></h3>
+        <ol class="steps" id="steps"></ol>
+        <div class="actions">
+          <button type="button" data-act="step">próximo passo</button>
+          <button type="button" data-act="all">rodar o checkout inteiro</button>
+        </div>
+        <h3>Outras requisições</h3>
+        <div class="actions">
+          <button type="button" data-act="recent">abrir "pedidos recentes"</button>
+          <button type="button" data-act="reversal">backoffice estorna os pontos</button>
+          <button type="button" data-act="credit">nova requisição: creditar 50</button>
+          <button type="button" data-act="many">2.000 requisições de clientes diferentes</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-sel"><span>SELECT em customers na requisição</span><b id="sel">0</b></div>
+          <div class="kpi" id="k-obj"><span>objetos Ana na requisição</span><b id="obj">0</b></div>
+          <div class="kpi" id="k-pts"><span>pontos no banco</span><b id="pts">—</b></div>
+          <div class="kpi" id="k-addr"><span>endereço no banco</span><b id="addr">—</b></div>
+          <div class="kpi" id="k-map"><span>entradas no mapa</span><b id="map">—</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Objetos Ana na memória</h3>
+        <div class="objs" id="objs"></div>
+        <h3>O que foi ao banco</h3>
+        <ul class="sql" id="sql" aria-live="polite"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: a mesma linha vira um objeto novo a cada find</h2>
+  <p>O mapper não lembra o que já carregou. O pedido traz a Ana, a fidelidade busca a Ana pelo id, o antifraude busca de novo: três SELECT da mesma linha e três objetos,
+    cada um com a sua cópia do endereço e dos pontos. Ninguém fez nada errado sozinho; o problema é que as três cópias divergem dentro da mesma requisição.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">identitymap/before/CustomerMapper.java</span>
+<pre><span class="k">public</span> Customer find(String id) {
+<span class="bad">  List&lt;Map&lt;String, Object&gt;&gt; rows = db.select("customers", "id = ...", ...);</span>
+  Map&lt;String, Object&gt; r = rows.get(0);
+<span class="bad">  <span class="k">return new</span> Customer(id, ..., r.get("address"), r.get("points"));</span>
+}
+
+<span class="k">public void</span> save(Customer c) {   <span class="c">// grava a linha inteira</span>
+  db.update("customers", ..., Map.of("address", c.address(), "points", c.points()));
+}</pre>
+      <span class="file-tag">identitymap/CheckoutRequest.java (igual no before e no after)</span>
+<pre>Order order = <span class="k">new</span> OrderMapper(db, customers).find(orderId);
+Customer forAddress = order.customer();          <span class="c">// objeto 1</span>
+order.shipTo(newAddress);
+forAddress.changeAddress(newAddress);
+<span class="k">new</span> LoyaltyService(customers).credit(id, points); <span class="c">// objeto 2: find, +150, save</span>
+<span class="k">new</span> FraudCheck(customers).check(order);           <span class="c">// objeto 3: find, compara endereço</span>
+customers.save(forAddress);                      <span class="c">// fim do checkout</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>Tela "pedidos recentes" da cliente-7
+  5 pedidos, 5 SELECT em customers, 5 objetos Customer diferentes
+
+Checkout do P-2001: novo endereço + 150 pontos
+  SELECT * FROM orders WHERE id = 'P-2001'
+  SELECT * FROM customers WHERE id = 'cliente-7'
+  SELECT * FROM customers WHERE id = 'cliente-7'
+  UPDATE customers SET address = 'Rua das Flores, 17', points = 1350 ...
+  SELECT * FROM customers WHERE id = 'cliente-7'
+<span class="bad">  UPDATE customers SET address = 'Av. Paulista, 1000', points = 1200 ...</span>
+pedido, fidelidade e antifraude: 3 SELECT em customers, 3 objetos
+<span class="bad">antifraude → revisão manual: entrega em Av. Paulista, 1000,
+             cadastro diz Rua das Flores, 17</span>
+<span class="bad">banco no fim: Av. Paulista, 1000, 1200 pontos (deveria ter 1350)</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Escrita perdida sem concorrência</h3><p>A fidelidade grava 1.350 pontos com o endereço antigo; o checkout grava o endereço novo com os 1.200 pontos que leu. Uma thread, uma requisição, e os pontos somem.</p></div>
+    <div class="note bad"><h3>Decisão com dado velho</h3><p>O antifraude lê uma terceira cópia, que não sabe do endereço novo, e manda um pedido legítimo para revisão manual.</p></div>
+    <div class="note bad"><h3>Consultas repetidas</h3><p>A tela de pedidos recentes lê a mesma linha de cliente cinco vezes. Num grafo com ciclo (cliente → pedidos → cliente), o carregamento nem termina.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O mapa mora dentro do mapper e vive o tempo de uma requisição</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 380" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: OrderMapper, LoyaltyService e FraudCheck dependem da interface CustomerFinder; CustomerMapper implementa a interface, consulta um IdentityMap de Customer e só vai ao Database quando o id não está no mapa; o IdentityMap fica dentro da caixa da requisição; GlobalCustomerMapper, com um mapa estático fora da requisição, é o anti-exemplo</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+          <marker id="dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1 5 L7 1 L13 5 L7 9 Z" class="mk"/></marker>
+        </defs>
+        <rect x="30" y="30" width="160" height="38" rx="6" class="box"/><text x="110" y="54" text-anchor="middle" class="t-mono">OrderMapper</text>
+        <rect x="30" y="84" width="160" height="38" rx="6" class="box"/><text x="110" y="108" text-anchor="middle" class="t-mono">LoyaltyService</text>
+        <rect x="30" y="138" width="160" height="38" rx="6" class="box"/><text x="110" y="162" text-anchor="middle" class="t-mono">FraudCheck</text>
+        <rect x="260" y="70" width="230" height="72" rx="8" class="box"/>
+        <text x="375" y="90" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="375" y="107" text-anchor="middle" class="t-title">CustomerFinder</text>
+        <text x="272" y="128" class="t-mono">find(id) · save(customer)</text>
+        <path d="M190 49 H225 V96 H258" class="edge" marker-end="url(#arr)"/>
+        <path d="M190 103 H258" class="edge" marker-end="url(#arr)"/>
+        <path d="M190 157 H225 V112 H258" class="edge" marker-end="url(#arr)"/>
+
+        <rect x="540" y="10" width="350" height="250" rx="10" class="box-soft"/>
+        <text x="554" y="32" class="t-accent">REQUISIÇÃO · o mapa nasce e morre aqui</text>
+        <rect x="560" y="48" width="310" height="86" rx="8" class="box-accent"/>
+        <text x="715" y="70" text-anchor="middle" class="t-title">CustomerMapper</text>
+        <text x="572" y="92" class="t-mono">find(id):</text>
+        <text x="584" y="108" class="t-mono">map.get(id), senão SELECT + map.put</text>
+        <text x="572" y="124" class="t-small">a mesma instância para todos</text>
+        <path d="M558 100 H492" class="edge-dash" marker-end="url(#tri)"/>
+        <rect x="600" y="170" width="230" height="70" rx="8" class="box"/>
+        <text x="715" y="192" text-anchor="middle" class="t-title">IdentityMap&lt;Customer&gt;</text>
+        <text x="612" y="212" class="t-mono">Map&lt;String, Customer&gt;</text>
+        <text x="612" y="228" class="t-mono">get · put · size · clear</text>
+        <path d="M800 168 V136" class="edge" marker-end="url(#dia)"/>
+
+        <rect x="260" y="200" width="230" height="38" rx="6" class="box-soft"/><text x="375" y="224" text-anchor="middle" class="t-mono">Database</text>
+        <path d="M580 134 V219 H492" class="edge-faint" marker-end="url(#arr)"/>
+        <text x="375" y="256" text-anchor="middle" class="t-small">só se o id não está no mapa</text>
+
+        <rect x="30" y="290" width="460" height="74" rx="8" class="box-bad"/>
+        <text x="46" y="312" class="t-bad">anti-exemplo · GlobalCustomerMapper</text>
+        <text x="46" y="332" class="t-mono">static IdentityMap&lt;Customer&gt; SHARED</text>
+        <text x="46" y="350" class="t-small">vive entre requisições: não vê o banco mudar e só cresce</text>
+        <text x="540" y="312" class="t-small">O Unit of Work (29) usa este mesmo mapa para saber</text>
+        <text x="540" y="330" class="t-small">o que foi carregado e o que mudou; o Data Mapper (27)</text>
+        <text x="540" y="348" class="t-small">é quem converte a linha em objeto antes do put.</text>
+      </svg>
+    </div>
+    <figcaption>Fowler (PoEAA) descreve o Identity Map como um mapa por tipo e por sessão, consultado pelo mapper antes de ir ao banco. O resto do código não muda:
+      <code>CheckoutRequest</code>, <code>LoyaltyService</code> e <code>FraudCheck</code> são os mesmos do "antes". O que muda é o escopo do mapa,
+      que nasce com a requisição e é descartado com ela.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Três finds, um SELECT, um objeto</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o OrderMapper chama find no CustomerMapper, que não acha a cliente no mapa, faz um SELECT e registra o objeto; a fidelidade e o antifraude chamam find e recebem a mesma instância do mapa, sem SELECT; o save grava endereço e pontos juntos</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="10" y="16" width="170" height="40" rx="6" class="box"/><text x="95" y="41" text-anchor="middle" class="t-title">serviços da requisição</text>
+        <rect x="270" y="16" width="170" height="40" rx="6" class="box-accent"/><text x="355" y="41" text-anchor="middle" class="t-title">CustomerMapper</text>
+        <rect x="520" y="16" width="160" height="40" rx="6" class="box"/><text x="600" y="41" text-anchor="middle" class="t-title">IdentityMap</text>
+        <rect x="760" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="825" y="41" text-anchor="middle" class="t-title">Database</text>
+        <line x1="95" y1="56" x2="95" y2="322" class="life"/><line x1="355" y1="56" x2="355" y2="322" class="life"/>
+        <line x1="600" y1="56" x2="600" y2="322" class="life"/><line x1="825" y1="56" x2="825" y2="322" class="life"/>
+        <path d="M95 82 H353" class="edge" marker-end="url(#a2)"/><text x="224" y="76" text-anchor="middle" class="t-mono">pedido: find("cliente-7")</text>
+        <path d="M355 104 H598" class="edge" marker-end="url(#a2)"/><text x="478" y="98" text-anchor="middle" class="t-mono">get → null</text>
+        <path d="M355 126 H823" class="edge" marker-end="url(#a2)"/><text x="660" y="120" text-anchor="middle" class="t-mono">SELECT customers</text>
+        <path d="M355 148 H598" class="edge" marker-end="url(#a2)"/><text x="478" y="142" text-anchor="middle" class="t-mono">put(id, ana)</text>
+        <path d="M95 184 H353" class="edge" marker-end="url(#a2)"/><text x="224" y="178" text-anchor="middle" class="t-mono">fidelidade: find</text>
+        <path d="M355 206 H598" class="edge" marker-end="url(#a2)"/><text x="478" y="200" text-anchor="middle" class="t-mono">get → ana</text>
+        <path d="M95 240 H353" class="edge" marker-end="url(#a2)"/><text x="224" y="234" text-anchor="middle" class="t-mono">antifraude: find</text>
+        <path d="M355 262 H598" class="edge" marker-end="url(#a2)"/><text x="478" y="256" text-anchor="middle" class="t-mono">get → ana</text>
+        <path d="M95 296 H823" class="edge" marker-end="url(#a2)"/><text x="460" y="290" text-anchor="middle" class="t-mono">save: UPDATE address = 'Av. Paulista, 1000', points = 1350</text>
+        <text x="610" y="190" class="t-ok">mesma instância</text><text x="610" y="246" class="t-ok">sem SELECT</text>
+      </svg>
+    </div>
+    <figcaption>O primeiro <code>find</code> paga o SELECT e registra o objeto; os outros dois recebem a mesma referência. A mudança de endereço do checkout e os 150 pontos
+      da fidelidade acontecem no mesmo objeto, então qualquer <code>save</code> grava as duas.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">O mapa por requisição, e o que acontece quando ele vira estático</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">identitymap/after/IdentityMap.java</span>
+<pre><span class="k">public final class</span> IdentityMap&lt;T&gt; {
+  <span class="k">private final</span> Map&lt;String, T&gt; byId = <span class="k">new</span> HashMap&lt;&gt;();
+  <span class="k">public</span> T get(String id) { <span class="k">return</span> byId.get(id); }
+  <span class="k">public void</span> put(String id, T object) { byId.put(id, object); }
+  ...
+}</pre>
+      <span class="file-tag">identitymap/after/CustomerMapper.java</span>
+<pre><span class="k">public</span> Customer find(String id) {
+<span class="hl">  Customer known = loaded.get(id);
+  <span class="k">if</span> (known != <span class="k">null</span>) <span class="k">return</span> known;</span>
+  ... db.select("customers", ...) ...
+  Customer c = <span class="k">new</span> Customer(...);
+<span class="hl">  loaded.put(id, c);   <span class="c">// antes de carregar qualquer referência: ciclos terminam</span></span>
+  <span class="k">return</span> c;
+}</pre>
+      <span class="file-tag">saída do cenário 2</span>
+<pre>Tela "pedidos recentes"
+  5 pedidos, 1 SELECT em customers, 1 objeto Customer
+
+O mesmo checkout do P-2001
+  SELECT * FROM orders WHERE id = 'P-2001'
+  SELECT * FROM customers WHERE id = 'cliente-7'
+  UPDATE customers SET address = 'Av. Paulista, 1000', points = 1350 ...
+  UPDATE customers SET address = 'Av. Paulista, 1000', points = 1350 ...
+<span class="hl">1 SELECT em customers, 1 objeto; pedido == fidelidade == antifraude? true</span>
+antifraude → aprovado: entrega no endereço do cadastro
+banco no fim: Av. Paulista, 1000, 1350 pontos</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">identitymap/after/GlobalCustomerMapper.java (anti-exemplo)</span>
+<pre><span class="bad"><span class="k">private static final</span> IdentityMap&lt;Customer&gt; SHARED = <span class="k">new</span> IdentityMap&lt;&gt;();</span>
+
+<span class="k">public</span> GlobalCustomerMapper(Database db) {
+  <span class="k">this</span>.delegate = <span class="k">new</span> CustomerMapper(db, SHARED);
+}</pre>
+      <span class="file-tag">saída do cenário 3</span>
+<pre>Mapa estático, vivendo entre requisições
+  requisição 1: carrega a Ana → 1200 pontos (1 SELECT)
+  backoffice (outro processo): estorna os pontos por fraude → banco: 0 pontos
+<span class="bad">  requisição 2: carrega a Ana → 1200 pontos (0 SELECT: veio do mapa)
+  requisição 2 credita 50 e salva → banco: 1250 pontos</span>
+
+Memória: 2.000 requisições, cada uma de um cliente
+<span class="bad">  mapa estático: 2000 clientes guardados, e crescendo</span>
+  mapa por requisição: no máximo 1 entrada, descartada no fim de cada requisição
+
+Mapa por requisição, mesmo roteiro
+  requisição 2 com mapa novo: lê 0 pontos do banco
+<span class="hl">  credita 50 e salva → banco: 50 pontos. O estorno foi respeitado.</span></pre>
+    </div>
+  </div>
+  <p>Os dois UPDATE iguais do cenário 2 mostram o limite do pattern: ele garante uma instância por registro, mas não decide quando gravar.
+    Esse é o trabalho do <a href="29-unit-of-work.html">Unit of Work (29)</a>, que usa o mesmo mapa para saber o que foi carregado e gravar só o que mudou, uma vez.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Chave tipada, records e o escopo no try-with-resources</h2>
+  <p>Três mudanças. Um mapa só para todos os tipos, com <code>record Key&lt;T&gt;(Class&lt;T&gt; type, String id)</code>, para que cliente "42" e pedido "42" não colidam e o
+    <code>get</code> já devolva o tipo certo. A sessão é <code>AutoCloseable</code>: o escopo deixa de ser convenção e vira bloco. E o cliente vira record: ninguém altera
+    o objeto de outro serviço, então a identidade passa a morar no mapa, que guarda a versão atual de cada chave.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">identitymap/modern/Session.java</span>
+<pre><span class="k">public final class</span> Session <span class="k">implements</span> AutoCloseable {
+  <span class="k">public record</span> Key&lt;T&gt;(Class&lt;T&gt; type, String id) { }
+  <span class="k">private final</span> Map&lt;Key&lt;?&gt;, Object&gt; loaded = <span class="k">new</span> HashMap&lt;&gt;();
+
+  <span class="k">public</span> &lt;T&gt; T get(Key&lt;T&gt; key, Function&lt;String, T&gt; loader) {
+    ensureOpen();
+<span class="hl">    <span class="k">return</span> key.type().cast(loaded.computeIfAbsent(key, k -> loader.apply(k.id())));</span>
+  }
+  <span class="k">public</span> &lt;T&gt; <span class="k">void</span> replace(Key&lt;T&gt; key, T value) { ... }
+  <span class="k">public void</span> close() { loaded.clear(); open = <span class="k">false</span>; }
+}</pre>
+      <span class="file-tag">identitymap/modern/Customers.java</span>
+<pre><span class="k">public</span> Customer update(String id, UnaryOperator&lt;Customer&gt; change) {
+<span class="hl">  Customer next = change.apply(find(id));   <span class="c">// sempre a versão atual da sessão</span></span>
+  session.replace(key(id), next);
+  db.update("customers", ..., ...);
+  <span class="k">return</span> next;
+}
+
+<span class="k">try</span> (Session session = Session.open()) {
+  Customers customers = <span class="k">new</span> Customers(db, session);
+  customers.update(ID, c -> c.withAddress(NEW_ADDRESS));   <span class="c">// checkout</span>
+  customers.update(ID, c -> c.addPoints(150));             <span class="c">// fidelidade</span>
+  customers.find(ID);                                      <span class="c">// antifraude</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>O checkout com Session e Customer como record
+  1 SELECT em customers, 2 UPDATE, sessão com 1 chave
+  antifraude lê: Av. Paulista, 1000, 1350 pontos
+  banco no fim: Av. Paulista, 1000, 1350 pontos
+<span class="hl">  O record lido no começo continua dizendo Rua das Flores, 17, 1200 pontos</span>
+
+Chave tipada
+  Key(Customer, "42").equals(Key(Order, "42")) → false
+<span class="bad">  💥 Map&lt;String, Object&gt; com cliente e pedido "42": ClassCastException</span>
+
+Depois do close()
+<span class="hl">  usar a sessão da requisição anterior → sessão fechada:
+    o mapa era da requisição anterior</span></pre>
+      <p class="hint">Com records, uma referência antiga é um valor antigo, não um objeto que mudou por baixo. O mapa deixa de proteger contra cópias divergentes (elas
+        não existem) e passa a garantir duas coisas: um SELECT por chave e a versão mais recente para quem pede pelo id. Um detalhe: o loader do <code>computeIfAbsent</code>
+        não pode abrir outra chave da mesma sessão, porque o <code>HashMap</code> não aceita ser alterado por dentro; para grafos com ciclo, use <code>get</code> + <code>put</code>
+        como no after.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>SELECT por cliente</th><th>Objetos por cliente</th><th>Escrita perdida na requisição</th><th>Dado de outra requisição</th><th>Memória</th></tr></thead>
+      <tbody>
+        <tr><td>Sem mapa (before)</td><td>um por find</td><td>um por find</td><td>sim: o último save vence</td><td>não</td><td>só o que a requisição usa</td></tr>
+        <tr class="us"><td>Identity Map por requisição (after)</td><td>1</td><td>1</td><td>não</td><td>não</td><td>descartado no fim</td></tr>
+        <tr><td>Mapa estático</td><td>1 na vida da aplicação</td><td>1, compartilhado entre threads</td><td>não</td><td>sim: dado velho, estorno desfeito</td><td>cresce sem limite</td></tr>
+        <tr class="us"><td>Session + records (modern)</td><td>1</td><td>versões imutáveis; a atual no mapa</td><td>não</td><td>impossível depois do close()</td><td>descartado no close()</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Não é cache</h3><p>O mapa não sabe quando o banco muda. Com escopo de requisição isso não importa; com escopo de aplicação vira cache sem invalidação. Cache de verdade tem TTL, invalidação e limite de tamanho.</p></div>
+    <div class="note warn"><h3>Consultas que não passam pelo id</h3><p>Um <code>findByEmail</code> devolve linhas, não ids conhecidos. O mapper precisa conferir cada id no mapa e devolver a instância que já existe, senão a linha do banco sobrescreve mudanças ainda não salvas.</p></div>
+    <div class="note warn"><h3>Lotes grandes</h3><p>Um job que lê um milhão de registros numa sessão só guarda um milhão de objetos. Feche a sessão por lote, ou use um acesso sem mapa (<code>StatelessSession</code>, JDBC direto).</p></div>
+    <div class="note warn"><h3>Concorrência entre requisições</h3><p>O mapa resolve a divergência dentro de uma sessão. Duas requisições no mesmo cliente continuam precisando de trava otimista, como a versão do <a href="24-repository.html">Repository (24)</a>.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Modelo de domínio mutável, o mesmo registro alcançado por caminhos diferentes numa operação, ou grafos com referências repetidas e ciclos.</p></div>
+    <div class="note ok"><h3>Com ORM</h3><p>Você quase nunca escreve um: o persistence context do JPA já é o Identity Map. O que você decide é o escopo (a transação, a requisição) e quando limpar.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Identity Map e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Identity Map</th></tr></thead>
+      <tbody>
+        <tr><td><a href="27-data-mapper.html">Data Mapper (27)</a></td><td>O mapa mora dentro do mapper: o mapper converte a linha em objeto e registra o objeto antes de devolvê-lo.</td></tr>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29, próximo)</a></td><td>Usa o mapa para saber o que foi carregado e comparar com o estado lido, gravando só o que mudou, numa transação só. Os dois costumam ter o mesmo escopo.</td></tr>
+        <tr><td><a href="24-repository.html">Repository (24)</a></td><td>A coleção que o domínio vê. Por baixo, o repositório pede ao mapper, que consulta o mapa.</td></tr>
+        <tr><td><a href="../structural/16-flyweight.html">Flyweight</a></td><td>Também compartilha instâncias, mas por valor e para economizar memória. O Identity Map compartilha por identidade, para manter uma só versão de cada registro.</td></tr>
+        <tr><td><a href="../creational/10-singleton.html">Singleton</a></td><td>O mapa estático é o problema do singleton aplicado aos dados: estado global, vivendo mais do que devia.</td></tr>
+        <tr><td><a href="../structural/12-proxy.html">Proxy</a></td><td>O lazy loading registra um proxy (ghost) no mapa e só carrega os campos quando alguém toca neles.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Identity Map no ecossistema Java</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JPA</td><td>persistence context do <code>EntityManager</code></td><td>Dois <code>em.find(Customer.class, id)</code> na mesma transação devolvem a mesma instância, com um SELECT. É o "cache de primeiro nível".</td></tr>
+        <tr><td>Hibernate</td><td><code>session.clear()</code>, <code>evict()</code>, <code>StatelessSession</code></td><td>Para lotes: limpar o mapa a cada N registros, ou trabalhar sem ele.</td></tr>
+        <tr><td>Spring</td><td><code>@Transactional</code>, <code>spring.jpa.open-in-view</code></td><td>Definem o escopo do persistence context: a transação, ou a requisição inteira (o open-in-view, ligado por padrão no Spring Boot).</td></tr>
+        <tr><td>MyBatis</td><td><code>localCacheScope=SESSION | STATEMENT</code></td><td>O cache local da sessão faz o papel do mapa; <code>STATEMENT</code> desliga na prática.</td></tr>
+        <tr><td>Sem ORM</td><td>jOOQ, JDBI, <code>JdbcClient</code></td><td>Não têm Identity Map: cada consulta devolve objetos novos. Com records imutáveis, isso costuma ser o que você quer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Identity Map e cache?</summary><p>O Identity Map existe para garantir uma instância por registro dentro de uma sessão; economizar consultas é efeito colateral. Ele não tem expiração nem invalidação, e por isso precisa de escopo curto. Um cache existe para desempenho, vive entre requisições e precisa de TTL e invalidação.</p></details>
+    <details><summary>Dois em.find do mesmo id na mesma transação: <code>a == b</code>?</summary><p>Sim. O persistence context devolve a mesma instância e faz um SELECT só. Em transações diferentes (contextos diferentes), são objetos diferentes.</p></details>
+    <details><summary>Uma consulta JPQL devolve uma entidade que já foi carregada e alterada sem flush. Qual estado vence?</summary><p>O da memória. Para entidades já gerenciadas, o Hibernate devolve a instância do contexto e ignora os valores da linha. Para ver o banco, é preciso <code>em.refresh(entity)</code>. (Antes de rodar a consulta, o flush automático pode ter gravado a mudança.)</p></details>
+    <details><summary>Como o Identity Map faz um grafo com ciclo terminar?</summary><p>O mapper registra o objeto no mapa antes de carregar as referências dele. Quando o carregamento volta ao mesmo id (cliente → pedidos → cliente), encontra o objeto no mapa e para.</p></details>
+    <details><summary>Qual o escopo certo?</summary><p>O de uma unidade de trabalho: a transação ou a requisição. Estático ou por aplicação vira cache sem invalidação, com dado velho e memória crescendo; compartilhado entre threads, ainda expõe objetos mutáveis a acesso concorrente.</p></details>
+    <details><summary>Com objetos imutáveis ainda precisa de Identity Map?</summary><p>Menos. Cópias imutáveis não divergem por baixo de ninguém, então o risco que sobra é usar uma versão antiga. O mapa vira uma forma de deduplicar consultas e de guardar a versão atual de cada id. Muitos códigos com records simplesmente não usam, e tratam concorrência com versão no banco.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=identity-map</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: sem mapa; 5 objetos Ana na tela de pedidos, 3 no checkout, o antifraude barrando pelo endereço antigo e os 150 pontos que somem.</li>
+    <li><b>Cenário 2</b>: o Identity Map por requisição; 1 SELECT, a mesma instância nos três serviços e o banco com endereço novo e 1.350 pontos.</li>
+    <li><b>Cenário 3</b>: o mapa estático que desfaz o estorno do backoffice e guarda 2.000 clientes, contra o mapa por requisição.</li>
+    <li><b>Cenário 4</b>: <code>Session</code> com chave tipada e try-with-resources, cliente como record e a sessão que recusa uso depois do <code>close()</code>.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/identitymap</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ID = "cliente-7", OLD = "Rua das Flores, 17", NEW = "Av. Paulista, 1000";
+  const fmt = n => n.toLocaleString("pt-BR");
+
+  const CLASSIC = [
+    "<code>OrderMapper.find(\"P-2001\")</code>: o pedido carrega a cliente",
+    "checkout: <code>order.shipTo(novo)</code> e <code>customer.changeAddress(novo)</code>",
+    "<code>LoyaltyService.credit(150)</code>: find, +150, save",
+    "<code>FraudCheck.check(order)</code>: find e compara o endereço",
+    "fim do checkout: <code>customers.save(customer)</code>"
+  ];
+  const MODERN = [
+    "<code>OrderMapper.find(\"P-2001\")</code> → <code>customers.find</code> na sessão",
+    "checkout: <code>update(id, c -> c.withAddress(novo))</code>",
+    "fidelidade: <code>update(id, c -> c.addPoints(150))</code>",
+    "antifraude: <code>customers.find(id)</code>",
+    "fim da requisição: <code>session.close()</code>"
+  ];
+
+  let impl = "after", db, log, objs, reqMap, globalMap, globalOthers, session, step, order, fraudOk, last, serial;
+
+  // ---------- Database.java ----------
+  const sel = (t, where) => log.push({ c: "", t: "SELECT * FROM " + t + " WHERE " + where });
+  const app = (t, c) => log.push({ c: c === undefined ? "app" : c, t });
+  const write = o => {
+    log.push({ c: "", t: "UPDATE customers SET address = '" + o.address + "', points = " + o.points + " WHERE id = '" + ID + "'" });
+    db.address = o.address; db.points = o.points;
+  };
+  const selects = () => log.filter(l => l.t.startsWith("SELECT * FROM customers")).length;
+
+  function newRequest() {
+    log = []; objs = []; reqMap = new Map(); session = { open: true, cur: null }; serial = 0;
+  }
+  const fresh = who => ({ n: ++serial, address: db.address, points: db.points, who: [who] });
+  const touch = (o, who) => { if (!o.who.includes(who)) o.who.push(who); if (!objs.includes(o)) objs.push(o); return o; };
+
+  // ---------- CustomerFinder: before, after, global ----------
+  function find(who) {
+    if (impl === "before") {
+      sel("customers", "id = '" + ID + "'");
+      const o = fresh(who); objs.push(o); return o;
+    }
+    const map = impl === "global" ? globalMap : reqMap;
+    const known = map.get(ID);
+    if (known) {
+      if (impl === "global" && (known.address !== db.address || known.points !== db.points)) {
+        known.stale = true;
+        app("💥 mapa estático: devolveu a Ana de outra requisição (" + known.address + ", " + fmt(known.points) + " pontos); o banco diz " + db.address + ", " + fmt(db.points), "bad");
+      } else app("  " + who + ": find → mesma instância do mapa, sem SELECT", "");
+      return touch(known, who);
+    }
+    sel("customers", "id = '" + ID + "'");
+    const o = fresh(who); if (impl === "global") o.n = "global"; map.set(ID, o); objs.push(o);
+    app("  map.put(\"" + ID + "\", objeto)", "");
+    return o;
+  }
+
+  // ---------- Session + records (modern) ----------
+  function mFind(who) {
+    if (session.cur) { app("  " + who + ": session.get → versão atual, sem SELECT", ""); return touch(session.cur, who); }
+    sel("customers", "id = '" + ID + "'");
+    const o = fresh(who); o.cur = true; session.cur = o; objs.push(o); return o;
+  }
+  function mUpdate(who, change) {
+    const prev = mFind(who);
+    const next = { n: ++serial, address: prev.address, points: prev.points, who: [who], cur: true };
+    change(next); prev.cur = false; session.cur = next; objs.push(next);
+    app("  session.replace(key, versão nova)", "");
+    write(next);
+    return next;
+  }
+
+  // ---------- checkout passo a passo ----------
+  let A;
+  function restore() { db.address = OLD; db.points = 1200; app("(o roteiro restaura a Ana: " + OLD + ", 1.200 pontos)", ""); }
+  const classicSteps = [
+    () => { newRequest(); restore(); order = { shipTo: OLD }; app("OrderMapper.find(\"P-2001\")"); sel("orders", "id = 'P-2001'"); A = find("pedido");
+      last = { cls: "", msg: impl === "before" ? "O pedido trouxe a primeira Ana. Cada find seguinte vai fazer outro SELECT e outra Ana." : "O pedido trouxe a Ana, e o mapper a registrou no mapa." }; },
+    () => { order.shipTo = NEW; A.address = NEW; app("checkout: shipTo e changeAddress → " + NEW + " (só na memória)");
+      last = { cls: "", msg: "O endereço novo está no objeto " + A.n + ". Ainda nada foi ao banco." }; },
+    () => { app("LoyaltyService.credit(\"" + ID + "\", 150)"); const B = find("fidelidade"); B.points += 150; write(B);
+      last = B === A ? { cls: "ok", msg: "A fidelidade recebeu o mesmo objeto: os 150 pontos somam no objeto que já tem o endereço novo." }
+        : { cls: "bad", msg: "💥 A fidelidade leu outra Ana, com o endereço antigo, e gravou 1.350 pontos com " + B.address + "." }; },
+    () => { app("FraudCheck.check(order)"); const C = find("antifraude"); fraudOk = C.address === order.shipTo;
+      app(fraudOk ? "aprovado: entrega no endereço do cadastro" : "💥 revisão manual: entrega em " + order.shipTo + ", cadastro diz " + C.address, fraudOk ? "ok" : "bad");
+      last = fraudOk ? { cls: "ok", msg: "O antifraude vê o endereço novo, porque vê o mesmo objeto." } : { cls: "bad", msg: "💥 O antifraude leu uma terceira cópia, sem o endereço novo, e mandou um pedido legítimo para revisão manual." }; },
+    () => { app("checkout termina: customers.save(customer)"); write(A); finishClassic(); }
+  ];
+  function finishClassic() {
+    const s = selects();
+    if (db.points !== 1350) {
+      app("💥 banco no fim: " + db.address + ", " + fmt(db.points) + " pontos (deveria ter 1.350)", "bad");
+      last = impl === "before"
+        ? { cls: "bad", msg: "💥 " + s + " SELECT e " + objs.length + " objetos Ana. O save do checkout gravou os 1.200 pontos que leu: os 150 da fidelidade sumiram, sem concorrência nenhuma." }
+        : { cls: "bad", msg: "💥 O mapa estático devolveu a Ana de uma requisição anterior, e o banco recebeu " + fmt(db.points) + " pontos. Clique em recomeçar para ver a primeira requisição limpa." };
+    } else {
+      app("banco no fim: " + db.address + ", 1.350 pontos", "ok");
+      last = impl === "global"
+        ? { cls: "ok", msg: "Na primeira requisição, igual ao Identity Map. O problema aparece na próxima: estorne os pontos pelo backoffice e abra uma requisição que credita 50." }
+        : { cls: "ok", msg: s + " SELECT e 1 objeto para os três serviços: antifraude aprovado, endereço novo e 1.350 pontos. Os 2 UPDATE iguais ficam para o Unit of Work (29)." };
+    }
+  }
+  const modernSteps = [
+    () => { newRequest(); restore(); order = { shipTo: OLD }; app("try (Session session = Session.open())"); sel("orders", "id = 'P-2001'"); A = mFind("pedido");
+      last = { cls: "", msg: "A sessão abriu com o mapa vazio; o primeiro find fez o SELECT e guardou o record." }; },
+    () => { order.shipTo = NEW; app("checkout: update(withAddress)"); mUpdate("checkout", o => { o.address = NEW; });
+      last = { cls: "", msg: "update leu a versão atual, criou um record novo e trocou a versão guardada na sessão. O record antigo continua igual: é um valor." }; },
+    () => { app("fidelidade: update(addPoints(150))"); mUpdate("fidelidade", o => { o.points += 150; });
+      last = { cls: "ok", msg: "A fidelidade partiu da versão com o endereço novo, porque a sessão sempre devolve a atual." }; },
+    () => { app("FraudCheck: customers.find(id)"); const C = mFind("antifraude"); fraudOk = C.address === order.shipTo;
+      app("aprovado: entrega no endereço do cadastro", "ok"); last = { cls: "ok", msg: "O antifraude recebe a versão atual: endereço novo e 1.350 pontos." }; },
+    () => { session.open = false; session.cur = null; app("session.close(): mapa limpo; usar a sessão agora lança IllegalStateException", "ok");
+      app("banco no fim: " + db.address + ", " + fmt(db.points) + " pontos", "ok");
+      last = { cls: "ok", msg: "1 SELECT, 2 UPDATE, banco certo. O close() fechou o escopo: nada carregado aqui chega à próxima requisição." }; }
+  ];
+  const steps = () => impl === "modern" ? modernSteps : classicSteps;
+  function nextStep() { if (step >= 5) step = 0; steps()[step](); step++; }
+  function runAll() { if (step >= 5 || step === 0) { step = 0; } while (step < 5) nextStep(); }
+
+  // ---------- outras requisições ----------
+  function recent() {
+    step = 0; newRequest(); app("OrderMapper.recentOf(\"" + ID + "\")"); sel("orders", "customer = '" + ID + "'");
+    for (let i = 1; i <= 5; i++) { if (impl === "modern") mFind("P-200" + i); else find("P-200" + i); }
+    if (impl === "modern") { session.open = false; app("session.close()", ""); }
+    const s = selects();
+    last = impl === "before" ? { cls: "bad", msg: "💥 5 pedidos, " + s + " SELECT da mesma linha e 5 objetos Ana. Num grafo com ciclo (cliente → pedidos → cliente), o carregamento nem terminaria." }
+      : { cls: "ok", msg: "5 pedidos, " + s + " SELECT em customers e 1 objeto Ana compartilhado pelos cinco." + (impl === "global" && s === 0 ? " (O mapa estático já tinha a Ana: nenhum SELECT, e nenhuma garantia de que ela está atual.)" : "") };
+  }
+  function reversal() {
+    step = 0; log = []; serial = 0;
+    objs = impl === "global" && globalMap.has(ID) ? [globalMap.get(ID)] : [];
+    app("backoffice (outro processo): estorno por fraude", "ext");
+    log.push({ c: "", t: "UPDATE customers SET points = 0 WHERE id = '" + ID + "'" }); db.points = 0;
+    last = impl === "global" && objs.length ? { cls: "bad", msg: "O banco tem 0 pontos, mas o mapa estático ainda guarda a Ana com " + fmt(objs[0].points) + ". Abra uma requisição que credita 50." }
+      : { cls: "", msg: "O banco tem 0 pontos. Abra uma requisição que credita 50: com mapa por requisição, ela lê do banco." };
+  }
+  function credit() {
+    step = 0; newRequest(); const dbBefore = db.points;
+    app("LoyaltyService.credit(\"" + ID + "\", 50)");
+    let c;
+    if (impl === "modern") { c = mUpdate("fidelidade", o => { o.points += 50; }); session.open = false; app("session.close()", ""); }
+    else { c = find("fidelidade"); c.points += 50; write(c); }
+    if (db.points !== dbBefore + 50) {
+      app("💥 o banco tinha " + fmt(dbBefore) + " pontos e recebeu " + fmt(db.points), "bad");
+      last = { cls: "bad", msg: "💥 O mapa estático não viu o que o banco recebeu de fora: partiu de " + fmt(db.points - 50) + " pontos, gravou " + fmt(db.points) + " e desfez o que o banco tinha (" + fmt(dbBefore) + ")." };
+    } else {
+      app("banco: " + fmt(db.points) + " pontos", "ok");
+      last = { cls: "ok", msg: "A requisição nova começou com o mapa vazio, leu " + fmt(dbBefore) + " pontos do banco e gravou " + fmt(db.points) + ". O que outro processo gravou foi respeitado." };
+    }
+  }
+  function many() {
+    step = 0; newRequest();
+    if (impl === "global") {
+      globalOthers = 1999; if (!globalMap.has(ID)) globalMap.set(ID, fresh("requisição"));
+      app("2.000 requisições, cada uma de um cliente: GlobalCustomerMapper.find", "app");
+      app("💥 mapa estático: 2.000 clientes guardados, e crescendo a cada cliente novo", "bad");
+      last = { cls: "bad", msg: "💥 O mapa estático guarda todo cliente que alguém já viu. Sem limite nem expiração, é um vazamento de memória com cara de otimização." };
+    } else if (impl === "before") {
+      app("2.000 requisições, cada uma de um cliente: 2.000 SELECT, nenhum mapa", "app");
+      last = { cls: "", msg: "Sem mapa, nada fica na memória entre requisições; o problema do antes é dentro da requisição." };
+    } else {
+      app("2.000 requisições, cada uma com " + (impl === "modern" ? "a sua Session" : "o seu IdentityMap"), "app");
+      app("no máximo 1 entrada por requisição, descartada no fim de cada uma", "ok");
+      if (impl === "modern") session.open = false;
+      last = { cls: "ok", msg: "Cada mapa vive o tempo de uma requisição: no máximo 1 entrada, e nada sobra depois." };
+    }
+  }
+  function reset() { db = { address: OLD, points: 1200 }; globalMap = new Map(); globalOthers = 0; step = 0; newRequest(); session.open = true; last = null; render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const st = $("steps"); st.replaceChildren();
+    steps().forEach((html, i) => {
+      const li = document.createElement("li");
+      li.className = i < step - 1 ? "done" : i === step - 1 ? "now" : "";
+      const b = document.createElement("b"); b.textContent = String(i + 1);
+      const s = document.createElement("span"); s.innerHTML = html;
+      li.append(b, s); st.append(li);
+    });
+
+    const s = selects();
+    $("sel").textContent = String(s);
+    $("k-sel").className = "kpi" + (s > 1 ? " bad" : s === 1 ? " ok" : "");
+    const versions = impl === "modern" && objs.length > 1;
+    $("obj").textContent = versions ? objs.length + " versões, 1 atual" : String(objs.length);
+    $("k-obj").className = "kpi" + (!versions && objs.length > 1 ? " bad" : objs.length === 1 || versions ? " ok" : "");
+    $("pts").textContent = fmt(db.points); $("addr").textContent = db.address;
+    const lost = step === 5 && db.points !== 1350;
+    $("k-pts").className = "kpi" + (lost ? " bad" : step === 5 ? " ok" : "");
+    $("k-addr").className = "kpi";
+    let m;
+    if (impl === "before") m = "—";
+    else if (impl === "global") m = fmt(globalOthers + globalMap.size) + " (estático)";
+    else if (impl === "modern") m = session.open ? (session.cur ? "1" : "0") : "0 (sessão fechada)";
+    else m = reqMap.size + " (desta requisição)";
+    $("map").textContent = m;
+    $("k-map").className = "kpi" + (impl === "global" && globalOthers + globalMap.size > 1 ? " bad" : "");
+
+    const ob = $("objs"); ob.replaceChildren();
+    if (!objs.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "nenhum objeto Ana carregado nesta requisição"; ob.append(d); }
+    objs.forEach(o => {
+      const d = document.createElement("div");
+      let cls = "obj";
+      if (impl === "before" && objs.length > 1) cls += " stale";
+      else if (impl === "modern") cls += o.cur ? " cur" : " old";
+      else if (o.stale) cls += " stale";
+      else cls += " cur";
+      d.className = cls;
+      const name = document.createElement("b");
+      name.textContent = impl === "modern" ? "record " + o.n + (o.cur ? " (atual na sessão)" : "") : o.n === "global" ? "objeto do mapa estático" : "objeto " + o.n;
+      const a = document.createElement("span"); a.textContent = o.address;
+      const p = document.createElement("span"); p.textContent = fmt(o.points) + " pts";
+      const w = document.createElement("span"); w.className = "who"; w.textContent = "usado por: " + o.who.join(", ");
+      d.append(name, a, p, w); ob.append(d);
+    });
+
+    const sq = $("sql"); sq.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; sq.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = (l.c === "" && !l.t.startsWith(" ") && !l.t.startsWith("(") ? "  " : "") + l.t; sq.append(li); });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set("", impl === "before" ? "Cada find faz um SELECT e devolve um objeto novo. Avance o checkout e conte as Anas."
+      : impl === "after" ? "O mapper consulta um mapa da requisição antes de ir ao banco. Rode o checkout e compare com o antes."
+      : impl === "global" ? "O mesmo mapper, com o mapa estático. Rode o checkout, estorne os pontos e credite 50 numa requisição nova."
+      : "Uma Session com chave tipada, aberta e fechada com try-with-resources, e a Ana como record imutável.");
+    else set(last.cls, last.msg);
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  const acts = { step: nextStep, all: runAll, recent, reversal, credit, many };
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { acts[b.dataset.act](); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

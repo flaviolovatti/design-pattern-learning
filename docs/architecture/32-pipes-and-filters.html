@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pipes and Filters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+ul.plain { margin: 0; padding-left: 1.2em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.92rem; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+p code, li code, td code, figcaption code, summary code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.series { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--fg); }
+.series [aria-current] { color: var(--fg); border-bottom: 2px solid var(--accent); }
+
+/* ---------- Simulador ---------- */
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; display: block; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: 500 0.88rem var(--font-body); padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.control { flex: 1 1 200px; min-width: 0; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.control output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--accent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 820px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.quotes { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.quotes th, .quotes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.quotes td.n, .quotes th.n { text-align: right; font-family: var(--font-mono); }
+.quotes tr.best td { background: var(--accent-soft); }
+.quotes tr.best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.quotes tr.off td { color: var(--muted); }
+.quotes tr.boom td { background: var(--bad-soft); }
+.quotes .why { font-size: 0.78rem; color: var(--muted); }
+.boomtxt { color: var(--bad); font-family: var(--font-mono); font-size: 0.78rem; }
+.files { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+.files li { display: flex; gap: 8px; align-items: baseline; }
+.files .tag { font-size: 0.7rem; padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.files .tag.new { background: var(--ok-soft); color: var(--ok); }
+.files .tag.mod { background: var(--warn-soft); color: var(--warn); }
+.files .tag.same { background: var(--code-bg); color: var(--muted); }
+.verdict { font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* ---------- Diagramas ---------- */
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+svg text { font-family: var(--font-body); fill: currentColor; }
+svg .t-title { font-weight: 600; font-size: 13.5px; }
+svg .t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+svg .t-small { font-size: 11.5px; fill: var(--muted); }
+svg .t-stereo { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+svg .t-accent { fill: var(--accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+svg .t-ok { fill: var(--ok); font-weight: 600; font-size: 12px; }
+svg .t-bad { fill: var(--bad); font-weight: 600; font-size: 12px; }
+svg .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+svg .box-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+svg .edge-dash { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .edge-faint { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .act { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .divider { stroke: var(--line); stroke-width: 1; }
+svg .mk { fill: currentColor; } svg .mk-hollow { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+
+/* ---------- Código e tabelas ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.codecol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; min-width: 0;
+}
+pre .c { color: var(--muted); font-style: italic; }
+pre .k { color: var(--accent); font-weight: 600; }
+pre .hl { background: var(--accent-soft); display: inline-block; width: 100%; }
+pre .bad { background: var(--bad-soft); display: inline-block; width: 100%; }
+.file-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table.t { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.t th, table.t td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+table.t tr:last-child td { border-bottom: none; }
+table.t td:first-child { font-weight: 500; white-space: nowrap; }
+table.t tr.us td { background: var(--accent-soft); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.note { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note.ok { border-left-color: var(--ok); } .note.bad { border-left-color: var(--bad); } .note.warn { border-left-color: var(--warn); }
+.note h3 { font-size: 1rem; }
+.note p { font-size: 0.92rem; color: var(--muted); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+code, pre { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+/* Complemento desta página: etapas do pipe, rejeitados, rastreio de uma linha e o bloco único do "antes". */
+.stages { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.stage { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 120px; }
+.stage b { font: 600 0.76rem var(--font-mono); }
+.stage span { font: 0.72rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.stage .rj { color: var(--bad); }
+.stage.new { border-color: var(--ok); background: var(--ok-soft); }
+.stage.hot { border-color: var(--accent); background: var(--accent-soft); }
+.stage.mono { flex-basis: 100%; border-color: var(--bad); background: var(--bad-soft); }
+.stage.mono b, .stage.mono span { color: var(--bad); }
+.arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); font-size: 0.8rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.dl { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 13em; overflow: auto; }
+.dl li { overflow-wrap: anywhere; }
+.dl li.bad { color: var(--bad); font-weight: 600; }
+.dl li.muted { color: var(--muted); }
+.trace-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.trace-ctl input { font: 0.85rem var(--font-mono); width: 7em; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.trace-ctl button { font-size: 0.76rem; padding: 4px 9px; }
+.trace { list-style: none; margin: 0; padding: 0; font: 0.74rem var(--font-mono); display: flex; flex-direction: column; gap: 3px; }
+.trace li { padding: 3px 8px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+.trace li.ok { border-left-color: var(--ok); }
+.trace li.bad { border-left-color: var(--bad); color: var(--bad); }
+.trace li.skip { color: var(--muted); }
+.checks label.off { opacity: 0.55; cursor: not-allowed; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="24-repository.html">24 Repository</a>
+    <a href="25-specification.html">25 Specification</a>
+    <a href="26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="27-data-mapper.html">27 Data Mapper</a>
+    <a href="28-identity-map.html">28 Identity Map</a>
+    <a href="29-unit-of-work.html">29 Unit of Work</a>
+    <a href="30-service-layer.html">30 Service Layer</a>
+    <a href="31-dto.html">31 DTO</a>
+    <a href="32-pipes-and-filters.html" aria-current="page">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="41-domain-events.html">41 Domain Events</a>
+    <a href="42-outbox.html">42 Outbox</a>
+    <a href="43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
+  </nav>
+  <span class="eyebrow">32 · Arquitetura · POSA</span>
+  <h1>Pipes and Filters</h1>
+  <p class="lede">Um processamento em etapas vira uma sequência de filtros independentes, ligados por pipes. Cada filtro recebe um item, transforma
+    ou recusa, e não sabe quem vem antes nem depois. O exemplo é a importação do arquivo de pedidos de um marketplace parceiro: 10.000 linhas,
+    algumas com defeito, e um laço que faz tudo de uma vez.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Importe o arquivo do parceiro</h2>
+  <p class="hint">Roteiro: no "antes", importe o arquivo de hoje e veja onde ele para. Marque "arquivo corrigido" e importe de novo, na mesma tabela.
+    Ligue a etapa nova. Depois repita tudo no Pipeline e no moderno, e rastreie as linhas 17, 303 e 7.312.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="true">antes: um laço só</button>
+          <button type="button" data-impl="after" aria-pressed="false">Pipeline de filtros</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: Line selado</button>
+        </div>
+      </div>
+      <div>
+        <span class="group-label">Arquivo e montagem</span>
+        <div class="checks">
+          <label><input type="checkbox" id="opt-fixed"> arquivo corrigido (linha 7.312 completa)</label>
+          <label><input type="checkbox" id="opt-risk"> etapa nova: bloquear área de risco</label>
+          <label id="lab-order"><input type="checkbox" id="opt-order"> frete antes do dedupe</label>
+        </div>
+      </div>
+      <div class="seg">
+        <button type="button" id="run">importar arquivo</button>
+        <button type="button" id="reset">recomeçar (tabela vazia)</button>
+      </div>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Etapas <span id="stage-note">—</span></h3>
+        <div class="stages" id="stages"></div>
+        <div class="kpis">
+          <div class="kpi" id="k-mem"><span>linhas em memória</span><b id="mem">—</b></div>
+          <div class="kpi" id="k-wr"><span>gravados nesta importação</span><b id="wr">—</b></div>
+          <div class="kpi" id="k-tab"><span>tabela: linhas / repetidas</span><b id="tab">0 / 0</b></div>
+          <div class="kpi" id="k-fr"><span>cotações de frete</span><b id="fr">—</b></div>
+        </div>
+        <h3>Rejeitados (dead letter) <span id="dl-n">—</span></h3>
+        <ul class="dl" id="dl" aria-live="polite"></ul>
+      </div>
+      <div class="card">
+        <h3>Rastrear uma linha</h3>
+        <div class="trace-ctl">
+          <label for="trace-in" class="hint" style="font-size:0.82rem">linha</label>
+          <input id="trace-in" type="number" min="1" max="10000" value="7312">
+          <button type="button" data-line="11">11</button>
+          <button type="button" data-line="17">17</button>
+          <button type="button" data-line="303">303</button>
+          <button type="button" data-line="500">500</button>
+          <button type="button" data-line="605">605</button>
+          <button type="button" data-line="7312">7312</button>
+        </div>
+        <div class="file-tag" id="trace-raw">—</div>
+        <ul class="trace" id="trace"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: um laço que separa, valida, cota, deduplica e grava</h2>
+  <p>Todas as etapas moram no mesmo <code>for</code>. A ordem entre elas está implícita na ordem das linhas, as recusas são <code>continue</code> sem registro,
+    e qualquer exceção no meio derruba o arquivo inteiro, com o que já foi gravado.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">pipes/before/OrderImporter.java</span>
+<pre><span class="k">public int</span> importFile(List&lt;String&gt; lines) {   <span class="c">// o arquivo inteiro em memória</span>
+  Set&lt;String&gt; seen = <span class="k">new</span> HashSet&lt;&gt;();
+  <span class="k">for</span> (String line : lines) {
+    String[] f = line.split(";");
+<span class="bad">    <span class="k">int</span> qty = Integer.parseInt(f[2]);   <span class="c">// linha truncada: f[2] não existe</span></span>
+    <span class="k">double</span> value = Double.parseDouble(f[3].replace(",", "."));
+    String cep = f[4].replace("-", "");
+<span class="bad">    <span class="k">if</span> (!cep.matches("\\d{8}")) <span class="k">continue</span>;   <span class="c">// descarta sem contar</span>
+    <span class="k">if</span> (!catalog.has(sku)) <span class="k">continue</span>;</span>
+<span class="bad">    <span class="k">long</span> shipping = freight.quoteCents(cep, qty);   <span class="c">// antes do dedupe</span></span>
+    <span class="k">if</span> (!seen.add(id)) <span class="k">continue</span>;
+    store.insert(...);
+  }
+}</pre>
+      <span class="file-tag">pipes/before/OrderImporterWithRiskArea.java (a etapa nova)</span>
+<pre>String[] f = line.split(";");
+<span class="bad"><span class="k">int</span> region = Integer.parseInt(f[4].substring(0, 5));   <span class="c">// "10O93"</span></span>
+<span class="k">if</span> (region &gt;= 5_500 &amp;&amp; region &lt;= 5_599) <span class="k">continue</span>;
+...   <span class="c">// a validação do CEP está mais abaixo</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 1</span>
+<pre>linhas em memória ao mesmo tempo: 10.000
+<span class="bad">💥 ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2</span>
+   Em que linha? A exceção não diz. (Foi a 7.312: "MKT-07312;SKU-1".)
+<span class="bad">💥 Importação abortada com 7.272 pedidos já gravados
+   e 7.291 chamadas de frete pagas.</span>
+
+O parceiro corrige a linha e reenvia; rodamos de novo
+<span class="bad">tabela: 17.221 linhas, 7.272 delas pedidos repetidos</span>
+Das 10.000 linhas, 9.949 viraram pedido. As outras 51:
+duplicadas, CEP ruim, SKU inexistente?
+
+Etapa nova: bloquear CEP de área de risco
+<span class="bad">💥 NumberFormatException: For input string: "10O93"
+💥 Abortou com 296 pedidos gravados.</span></pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>Tudo ou metade</h3><p>Uma linha cortada na transferência derruba a importação depois de 7.272 pedidos gravados. Reprocessar o arquivo corrigido grava os 7.272 de novo: 17.221 linhas na tabela.</p></div>
+    <div class="note bad"><h3>A ordem é invisível</h3><p>A etapa nova entrou "logo depois do split", antes da validação do CEP que ficava mais abaixo. A linha 303, que era descartada em silêncio, agora derruba o arquivo na linha 303.</p></div>
+    <div class="note bad"><h3>Nada se mede, nada se testa</h3><p>51 linhas somem sem motivo registrado; não dá para responder ao parceiro quais e por quê. Testar a regra do CEP exige montar um arquivo e uma tabela. E o arquivo inteiro fica em memória.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">Filtros com tipo de entrada e de saída, um pipe que os liga</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: Pipeline guarda uma lista de Filter e liga uma fonte Iterator de String a um destino Consumer. A interface Filter tem name e process com Context. Seis implementações: ParseLine de String para RawOrder, Validate de RawOrder para RawOrder, Normalize de RawOrder para ImportedOrder, BlockRiskArea, Deduplicate e QuoteFreight de ImportedOrder para PricedOrder. Context registra recusas em Rejects.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="20" y="20" width="190" height="56" rx="6" class="box-soft"/>
+        <text x="115" y="42" text-anchor="middle" class="t-stereo">fonte</text>
+        <text x="115" y="62" text-anchor="middle" class="t-mono">Iterator&lt;String&gt;</text>
+        <rect x="290" y="14" width="320" height="70" rx="8" class="box-accent"/>
+        <text x="450" y="36" text-anchor="middle" class="t-title">Pipeline&lt;I, O&gt;</text>
+        <text x="302" y="56" class="t-mono">then(Filter&lt;? super O, N&gt;) → Pipeline&lt;I, N&gt;</text>
+        <text x="302" y="74" class="t-mono">run(source, sink) → Report</text>
+        <rect x="690" y="20" width="190" height="56" rx="6" class="box-soft"/>
+        <text x="785" y="42" text-anchor="middle" class="t-stereo">destino</text>
+        <text x="785" y="62" text-anchor="middle" class="t-mono">store::upsert</text>
+        <path d="M210 48 H288" class="edge" marker-end="url(#arr)"/><text x="249" y="42" text-anchor="middle" class="t-small">puxa</text>
+        <path d="M610 48 H688" class="edge" marker-end="url(#arr)"/><text x="649" y="42" text-anchor="middle" class="t-small">entrega</text>
+
+        <rect x="300" y="122" width="300" height="70" rx="8" class="box"/>
+        <text x="450" y="142" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="450" y="160" text-anchor="middle" class="t-title">Filter&lt;I, O&gt;</text>
+        <text x="312" y="180" class="t-mono">String name() · O process(I, Context)</text>
+        <path d="M450 84 V120" class="edge" marker-end="url(#arr)"/><text x="458" y="106" class="t-small">List&lt;Filter&gt; em ordem</text>
+
+        <rect x="680" y="128" width="200" height="58" rx="6" class="box"/>
+        <text x="780" y="150" text-anchor="middle" class="t-title">Context</text>
+        <text x="692" y="172" class="t-mono">lineNo() · reject(motivo)</text>
+        <rect x="680" y="214" width="200" height="50" rx="6" class="box-bad"/>
+        <text x="780" y="236" text-anchor="middle" class="t-title">Rejects</text>
+        <text x="780" y="254" text-anchor="middle" class="t-small">linha, etapa e motivo</text>
+        <path d="M600 158 H678" class="edge-dash" marker-end="url(#arr)"/>
+        <path d="M780 186 V212" class="edge" marker-end="url(#arr)"/>
+
+        <text x="500" y="340" class="t-accent">FILTROS · cada um só conhece</text><text x="500" y="356" class="t-accent">o tipo que entra e o que sai</text>
+        <rect x="20" y="262" width="140" height="50" rx="6" class="box"/><text x="90" y="282" text-anchor="middle" class="t-mono">ParseLine</text><text x="90" y="300" text-anchor="middle" class="t-small">String → RawOrder</text>
+        <rect x="170" y="262" width="140" height="50" rx="6" class="box"/><text x="240" y="282" text-anchor="middle" class="t-mono">Validate</text><text x="240" y="300" text-anchor="middle" class="t-small">RawOrder → RawOrder</text>
+        <rect x="320" y="262" width="150" height="50" rx="6" class="box"/><text x="395" y="282" text-anchor="middle" class="t-mono">Normalize</text><text x="395" y="300" text-anchor="middle" class="t-small">RawOrder → Imported</text>
+        <rect x="480" y="262" width="150" height="50" rx="6" class="box-ok"/><text x="555" y="282" text-anchor="middle" class="t-mono">BlockRiskArea</text><text x="555" y="300" text-anchor="middle" class="t-small">Imported → Imported</text>
+        <rect x="20" y="330" width="200" height="50" rx="6" class="box"/><text x="120" y="350" text-anchor="middle" class="t-mono">Deduplicate&lt;T&gt;</text><text x="120" y="368" text-anchor="middle" class="t-small">T → T · guarda os ids</text>
+        <rect x="240" y="330" width="230" height="50" rx="6" class="box"/><text x="355" y="350" text-anchor="middle" class="t-mono">QuoteFreight</text><text x="355" y="368" text-anchor="middle" class="t-small">Imported → PricedOrder</text>
+        <path d="M90 262 V236 H450 V194" class="edge-dash" marker-end="url(#tri)"/>
+        <path d="M240 262 V236" class="edge-dash"/><path d="M395 262 V236" class="edge-dash"/><path d="M555 262 V236 H450" class="edge-dash"/>
+        <path d="M120 330 V322 H10 V236 H90" class="edge-dash"/><path d="M355 330 V322 H475 V236" class="edge-dash"/>
+        <text x="500" y="378" class="t-small">A etapa nova (verde) entra na montagem;</text>
+        <text x="500" y="394" class="t-small">nenhum outro filtro muda.</text>
+      </svg>
+    </div>
+    <figcaption>O pipe é o <code>Pipeline</code>: guarda os filtros em ordem e confere os tipos na montagem, porque <code>then</code> só aceita um filtro cuja entrada é a saída do anterior.
+      Buschmann et al. (<i>Pattern-Oriented Software Architecture</i>, vol. 1) descrevem o pattern com fonte, filtros, pipes e destino; aqui o pipe é síncrono e puxa um item por vez.
+      Uma recusa vai para o <code>Context</code>, que a registra em <code>Rejects</code> com a linha e a etapa, e o item sai do fluxo.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">A linha 7.312 é recusada, e a 7.313 segue</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o Pipeline puxa a linha 7312 do arquivo, ParseLine recusa por estar truncada e a recusa vai para Rejects; o Pipeline puxa a linha 7313, que passa por ParseLine e pelos demais filtros e é gravada com upsert no OrderStore</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="130" height="40" rx="6" class="box-accent"/><text x="85" y="41" text-anchor="middle" class="t-title">Pipeline</text>
+        <rect x="190" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="255" y="41" text-anchor="middle" class="t-title">PartnerFile</text>
+        <rect x="360" y="16" width="130" height="40" rx="6" class="box"/><text x="425" y="41" text-anchor="middle" class="t-title">ParseLine</text>
+        <rect x="530" y="16" width="130" height="40" rx="6" class="box"/><text x="595" y="41" text-anchor="middle" class="t-title">demais filtros</text>
+        <rect x="700" y="16" width="80" height="40" rx="6" class="box-bad"/><text x="740" y="41" text-anchor="middle" class="t-title">Rejects</text>
+        <rect x="800" y="16" width="90" height="40" rx="6" class="box-soft"/><text x="845" y="41" text-anchor="middle" class="t-title">Store</text>
+        <line x1="85" y1="56" x2="85" y2="320" class="life"/><line x1="255" y1="56" x2="255" y2="320" class="life"/>
+        <line x1="425" y1="56" x2="425" y2="320" class="life"/><line x1="595" y1="56" x2="595" y2="320" class="life"/>
+        <line x1="740" y1="56" x2="740" y2="320" class="life"/><line x1="845" y1="56" x2="845" y2="320" class="life"/>
+        <path d="M85 82 H253" class="edge" marker-end="url(#a2)"/><text x="170" y="76" text-anchor="middle" class="t-mono">next()</text>
+        <path d="M255 102 H87" class="edge-dash" marker-end="url(#a2)"/><text x="170" y="118" text-anchor="middle" class="t-small">"MKT-07312;SKU-1"</text>
+        <path d="M85 138 H423" class="edge" marker-end="url(#a2)"/><text x="300" y="132" text-anchor="middle" class="t-mono">process(linha, ctx)</text>
+        <path d="M425 158 H738" class="edge" marker-end="url(#a2)"/><text x="582" y="152" text-anchor="middle" class="t-mono">ctx.reject("linha truncada: 2 de 5 campos")</text>
+        <path d="M425 176 H87" class="edge-dash" marker-end="url(#a2)"/><text x="255" y="192" text-anchor="middle" class="t-small">null: o item sai do fluxo</text>
+        <path d="M85 218 H253" class="edge" marker-end="url(#a2)"/><text x="170" y="212" text-anchor="middle" class="t-mono">next() → linha 7.313</text>
+        <path d="M85 244 H423" class="edge" marker-end="url(#a2)"/><text x="300" y="238" text-anchor="middle" class="t-mono">process</text>
+        <path d="M425 262 H593" class="edge" marker-end="url(#a2)"/><text x="510" y="256" text-anchor="middle" class="t-mono">RawOrder</text>
+        <path d="M595 286 H843" class="edge" marker-end="url(#a2)"/><text x="720" y="280" text-anchor="middle" class="t-mono">upsert(PricedOrder)</text>
+        <text x="20" y="314" class="t-small">Um item vai da fonte ao destino antes de o próximo ser lido: só uma linha do arquivo em memória.</text>
+      </svg>
+    </div>
+    <figcaption>A recusa não é exceção: o filtro devolve <code>ctx.reject(...)</code>, o pipe registra a etapa e a linha, e puxa a próxima.
+      As 2.688 linhas depois da 7.312 são processadas normalmente, e o parceiro recebe a lista do que foi recusado e por quê.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Filtros pequenos, uma montagem que mostra a ordem</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">pipes/after/Filter.java e Filters.java</span>
+<pre><span class="k">public interface</span> Filter&lt;I, O&gt; {
+  String name();
+  O process(I input, Context ctx);
+}
+
+<span class="k">public</span> RawOrder process(RawOrder r, Context ctx) {   <span class="c">// Validate</span>
+  <span class="k">if</span> (!catalog.has(r.sku()))
+<span class="hl">    <span class="k">return</span> ctx.reject("SKU inexistente: " + r.sku());</span>
+  <span class="k">if</span> (!r.cep().matches("\\d{5}-?\\d{3}"))
+    <span class="k">return</span> ctx.reject("CEP inválido: " + r.cep());
+  <span class="k">return</span> r;
+}</pre>
+      <span class="file-tag">pipes/after/Importers.java</span>
+<pre><span class="k">return</span> Pipeline.of(<span class="k">new</span> ParseLine())
+    .then(<span class="k">new</span> Validate(catalog))
+    .then(<span class="k">new</span> Normalize())
+<span class="hl">    .then(<span class="k">new</span> BlockRiskArea())      <span class="c">// a etapa nova: uma linha</span></span>
+    .then(Filters.dedupe())
+    .then(<span class="k">new</span> QuoteFreight(freight));</pre>
+      <span class="file-tag">pipes/after/Pipeline.java</span>
+<pre><span class="k">while</span> (source.hasNext()) {
+  Object item = source.next(); lines++;
+  <span class="k">for</span> (<span class="k">int</span> s = 0; s &lt; filters.size() &amp;&amp; item != <span class="k">null</span>; s++) {
+    ctx.at(lines, filters.get(s).name());
+    in[s]++;
+    item = filters.get(s).process(item, ctx);
+    <span class="k">if</span> (item != <span class="k">null</span>) out[s]++;
+  }
+  <span class="k">if</span> (item != <span class="k">null</span>) sink.accept((O) item);
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>linhas em memória ao mesmo tempo: 1 (lidas uma por vez)
+etapa                      entrou     saiu   rejeitou
+separar campos             10.000    9.999          1
+validar                     9.999    9.973         26
+normalizar                  9.973    9.973          0
+deduplicar                  9.973    9.948         25
+cotar frete                 9.948    9.948          0
+gravados: 9.948 · rejeitados: 52 · chamadas de frete: 9.948
+
+linha     11 · validar         · SKU inexistente: SKU-999
+linha     17 · deduplicar      · duplicado da linha 16
+linha    303 · validar         · CEP inválido: 10O93-303
+<span class="hl">linha  7.312 · separar campos  · linha truncada: 2 de 5 campos</span>
+
+O parceiro reenvia o arquivo corrigido
+<span class="hl">gravados nesta execução: 9.949 · tabela: 9.949 pedidos, 0 repetidos</span></pre>
+      <span class="file-tag">saída do cenário 3</span>
+<pre>bloquear área de risco      9.974    9.945         29
+
+05501-005 → recusado (CEP em área de risco: 05501-005)
+05499-999 → passa
+05600-000 → passa
+
+frete antes do dedupe (como o laço fazia): 9.974 chamadas
+<span class="hl">dedupe antes do frete:                     9.949 chamadas (−25)</span></pre>
+    </div>
+  </div>
+  <p>Três coisas mudaram além da organização. A recusa tem endereço (linha, etapa, motivo), em vez de exceção ou <code>continue</code>. A ordem das etapas está escrita
+    num lugar só, então a etapa nova entra depois de <code>normalizar</code>, que garante o formato do CEP, e trocar o frete de lugar com o dedupe economiza 25 cotações pagas.
+    E o destino grava por <code>upsert</code>, então reprocessar o arquivo corrigido não duplica nada. O valor com vírgula e o CEP sem hífen não são rejeitados:
+    <code>normalizar</code> os corrige, sem <code>double</code>.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Line selado, etapas como funções, Stream como pipe</h2>
+  <p>O <code>null</code> do clássico ("este item saiu do fluxo") é um sinal fraco: nada obriga quem lê o resultado a tratar a recusa. No moderno, cada linha vira um
+    <code>Line</code> selado, <code>Ok</code> ou <code>Rejected</code>, que atravessa todas as etapas. Uma etapa é uma função de <code>Ok</code> para <code>Line</code>;
+    <code>stage(...)</code> a estende para <code>Line → Line</code>, deixando os <code>Rejected</code> passarem, e <code>Function.andThen</code> faz o papel do pipe.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">pipes/modern/Import.java</span>
+<pre><span class="k">public sealed interface</span> Line&lt;T&gt; <span class="k">permits</span> Ok, Rejected { }
+<span class="k">public record</span> Ok&lt;T&gt;(<span class="k">int</span> lineNo, T value) <span class="k">implements</span> Line&lt;T&gt; { ... }
+<span class="k">public record</span> Rejected&lt;T&gt;(<span class="k">int</span> lineNo, String stage, String reason)
+    <span class="k">implements</span> Line&lt;T&gt; { }
+
+<span class="k">static</span> &lt;A, B&gt; Function&lt;Line&lt;A&gt;, Line&lt;B&gt;&gt; stage(Stage&lt;A, B&gt; s) {
+<span class="hl">  <span class="k">return</span> line -&gt; <span class="k">switch</span> (line) {
+    <span class="k">case</span> Ok&lt;A&gt; ok -&gt; s.apply(ok);
+    <span class="k">case</span> Rejected&lt;A&gt;(<span class="k">var</span> n, <span class="k">var</span> st, <span class="k">var</span> why) -&gt; <span class="k">new</span> Rejected&lt;&gt;(n, st, why);
+  };</span>
+}
+
+<span class="k">return</span> stage(PARSE)
+    .andThen(stage(validate(catalog)))
+    .andThen(stage(NORMALIZE))
+    .andThen(stage(BLOCK_RISK_AREA))
+    .andThen(stage(dedupe()))
+    .andThen(stage(quoteFreight(freight)));
+
+source.map(pipe).forEach(line -&gt; {
+  <span class="k">switch</span> (line) {
+    <span class="k">case</span> Ok&lt;Priced&gt;(<span class="k">var</span> n, <span class="k">var</span> p) -&gt; store.upsert(p.toRow());
+    <span class="k">case</span> Rejected&lt;Priced&gt; r -&gt; rejected.add(r);
+  }
+});</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>gravados: 9.919 · rejeitados: 81 · chamadas de frete: 9.919
+rejeitados por etapa: {bloquear área de risco=29, validar=26,
+                       deduplicar=25, separar campos=1}
+<span class="hl">linha 7.312 → Rejected(etapa "separar campos",
+                      linha truncada: 2 de 5 campos)</span>
+O Pipeline do cenário 3 com o arquivo de hoje:
+os 9.920 menos o MKT-07312.</pre>
+      <p class="hint">A fonte é um <code>Stream</code> preguiçoso (como <code>Files.lines</code>): uma linha por vez, do arquivo até a tabela.
+        O <code>dedupe()</code> tem estado, um mapa por importação, e por isso o stream fica sequencial.
+        No Java 24, os Gatherers (JEP 485) dão a etapas com estado um lugar próprio no stream (<code>stream.gather(...)</code>); aqui o código fica no Java 21.
+        <code>flatMap</code> ou <code>mapMulti</code> são a alternativa quando a etapa pode emitir zero ou vários itens.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Linha ruim</th><th>Memória</th><th>Etapa nova</th><th>Recusas</th><th>Testes</th></tr></thead>
+      <tbody>
+        <tr><td>Laço único (before)</td><td>exceção aborta o arquivo pela metade</td><td>arquivo inteiro (10.000)</td><td>no meio do laço; a ordem é implícita</td><td><code>continue</code> sem registro</td><td>só com arquivo e tabela</td></tr>
+        <tr class="us"><td>Pipeline de filtros (after)</td><td>vai para os rejeitados, o resto segue</td><td>1 linha + ids do dedupe</td><td>uma linha na montagem</td><td>linha, etapa, motivo, contadores</td><td>um filtro por vez</td></tr>
+        <tr class="us"><td>Line selado + andThen (modern)</td><td>vira <code>Rejected</code>, tratado pelo tipo</td><td>idem (Stream preguiçoso)</td><td>uma linha no <code>andThen</code></td><td>idem, e o <code>switch</code> não esquece</td><td>uma função por vez</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Etapas com estado</h3><p>Deduplicar guarda ids; ordenar ou agrupar precisam do conjunto inteiro, e aí o streaming acaba. Deixe claro quais filtros têm estado e quanto ele cresce.</p></div>
+    <div class="note warn"><h3>Gravar um por um</h3><p>O destino faz um <code>upsert</code> por pedido. Em volume, junte em lotes (com um Unit of Work, 29) e decida o que acontece se o lote falhar no meio.</p></div>
+    <div class="note warn"><h3>Limite de recusas</h3><p>Não abortar não quer dizer aceitar tudo: se 40% das linhas forem recusadas, o arquivo provavelmente veio no formato errado. Um limite de rejeitados que aborta antes de gravar evita importar lixo.</p></div>
+    <div class="note warn"><h3>Script de uma vez</h3><p>Para um ajuste de 200 linhas que roda uma vez, um laço bem escrito basta. O pattern paga quando as etapas mudam, crescem ou precisam ser medidas.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Processamento em lote ou em fluxo com várias etapas, dados de fora com defeitos, etapas que mudam de ordem, e alguém que precisa saber o que foi recusado e por quê.</p></div>
+    <div class="note ok"><h3>Paralelismo</h3><p>Filtros sem estado podem rodar em paralelo, ou em threads separadas ligadas por filas. Os com estado precisam de partição por chave (todos os pedidos MKT-07312 no mesmo lugar).</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Pipes and Filters e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Pipes and Filters</th></tr></thead>
+      <tbody>
+        <tr><td><a href="../behavioral/18-chain-of-responsibility.html">Chain of Responsibility (18)</a></td><td>Também é uma sequência de objetos, mas na corrente cada elo decide se trata o pedido e pode parar ali. No pipe, todos os filtros transformam o item, e ele só para se for recusado.</td></tr>
+        <tr><td><a href="../structural/03-decorator.html">Decorator (03)</a></td><td>Camadas em volta de uma mesma interface, cada uma acrescentando comportamento. Os filtros mudam o tipo do item a cada etapa; os decoradores não.</td></tr>
+        <tr><td><a href="../behavioral/20-iterator.html">Iterator (20)</a></td><td>É a fonte do pipe: o <code>Pipeline</code> puxa uma linha por vez com <code>next()</code>, e é isso que mantém a memória em uma linha.</td></tr>
+        <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>Também fixa uma sequência de passos, mas na herança: a ordem fica na base. No pipe, a ordem é dado, montada fora dos filtros e fácil de trocar.</td></tr>
+        <tr><td><a href="29-unit-of-work.html">Unit of Work (29)</a></td><td>O destino natural de um pipe que grava: junta os pedidos de um lote e faz o commit de uma vez, em vez de um <code>upsert</code> por item.</td></tr>
+        <tr><td><a href="25-specification.html">Specification (25)</a></td><td>O filtro <code>validar</code> pode ser uma especificação composta, que já sabe explicar por que recusou.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="where-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="where-h">Pipes e filtros no dia a dia</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Shell Unix</td><td><code>cut -d';' -f5 pedidos.csv | sort | uniq -c</code></td><td>O caso original: processos como filtros, texto como formato comum, o pipe do sistema operacional entre eles.</td></tr>
+        <tr><td>Java</td><td><code>java.util.stream</code></td><td><code>map</code>, <code>filter</code> e <code>flatMap</code> são filtros; o stream é preguiçoso e puxa um item por vez. Gatherers (Java 24) para etapas com estado.</td></tr>
+        <tr><td>Spring Batch</td><td><code>ItemReader</code> → <code>ItemProcessor</code> → <code>ItemWriter</code></td><td>Um processor que devolve <code>null</code> filtra o item, como o <code>ctx.reject</code> daqui; <i>skip policy</i> e <i>chunks</i> fazem o papel dos rejeitados e do lote.</td></tr>
+        <tr><td>Apache Camel</td><td><code>from("file:in").split(body().tokenize("\n")).filter(...).to("jdbc:...")</code></td><td>Rotas de integração (Enterprise Integration Patterns), com <i>dead letter channel</i> pronto.</td></tr>
+        <tr><td>Kafka Streams</td><td><code>stream.mapValues(...).filter(...).to("pedidos")</code></td><td>O pipe é um tópico; filtros com estado ficam em <i>state stores</i> particionados por chave.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div>
+    <details><summary>Qual a diferença entre Pipes and Filters e Chain of Responsibility?</summary><p>Na corrente, cada elo decide se trata o pedido, e normalmente um só trata e a corrente para. No pipe, todos os filtros processam o item, cada um transformando a saída do anterior, muitas vezes mudando o tipo. Um filtro pode recusar, mas isso é exceção, não a regra.</p></details>
+    <details><summary>O que fazer com a linha ruim no meio do arquivo?</summary><p>Não abortar o arquivo por ela: registrar a linha, a etapa e o motivo numa saída de rejeitados (dead letter) e seguir. Junto, um limite: se a proporção de recusas passar de um teto, abortar antes de gravar, porque provavelmente o arquivo inteiro está errado.</p></details>
+    <details><summary>Como tornar a importação segura para reprocessar?</summary><p>Idempotência no destino: gravar por uma chave natural (o id do pedido do parceiro) com upsert, ou guardar quais arquivos e linhas já entraram. Assim rodar de novo depois de uma falha não duplica nada.</p></details>
+    <details><summary>Push ou pull entre os filtros?</summary><p>No pull, o destino puxa da fonte (Iterator, Stream): simples e com memória limitada naturalmente. No push, a fonte empurra (eventos, reativo): bom para fluxos contínuos, mas precisa de backpressure para um filtro lento não ser atropelado.</p></details>
+    <details><summary>Quais filtros quebram o streaming?</summary><p>Os que precisam do conjunto inteiro: ordenar, agrupar, deduplicar sem limite. O dedupe daqui guarda um id por pedido, não a linha inteira; em fluxos infinitos, usa-se janela de tempo ou um armazenamento externo.</p></details>
+    <details><summary>Como paralelizar um pipeline?</summary><p>Filtros sem estado podem ter várias instâncias em paralelo ou rodar em threads separadas ligadas por filas limitadas. Os com estado exigem partição por chave, para que o mesmo pedido sempre caia na mesma instância. A ordem de saída deixa de ser garantida, e isso precisa ser aceitável.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=pipes-and-filters</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: o laço único; aborta na linha 7.312 com 7.272 gravados, o reprocessamento que duplica 7.272 pedidos e a etapa nova que derruba o arquivo na linha 303.</li>
+    <li><b>Cenário 2</b>: o <code>Pipeline</code> de filtros; uma linha em memória, contadores por etapa, os rejeitados com motivo e o reprocessamento com 0 repetidos.</li>
+    <li><b>Cenário 3</b>: a etapa nova numa linha da montagem, o filtro testado sozinho e a ordem das etapas que economiza 25 cotações de frete.</li>
+    <li><b>Cenário 4</b>: <code>Line</code> selado, etapas compostas com <code>andThen</code> e um <code>Stream</code> preguiçoso como pipe.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/designpatterns/architecture/pipes</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString("pt-BR");
+  const LINES = 10000, TRUNC = 7312;
+  const pad = (n, w) => String(n).padStart(w, "0");
+
+  // ---------- PartnerFile.java ----------
+  function line(i, fixed) {
+    if (i % 400 === 17) return line(i - 1, fixed);
+    const id = "MKT-" + pad(i, 5);
+    const sku = i % 900 === 11 ? "SKU-999" : "SKU-" + (100 + (i * 7) % 50);
+    const qty = 1 + i % 3;
+    const cents = 1990 + (i * 137) % 20000;
+    const value = Math.floor(cents / 100) + (i % 4 === 0 ? "," : ".") + pad(cents % 100, 2);
+    let cep = i % 600 === 5 ? "05501-" + pad(i % 1000, 3) : pad(1000 + (i * 31) % 98000, 5) + "-" + pad(i % 1000, 3);
+    if (i % 500 === 0) cep = cep.replace("-", "");
+    if (i % 700 === 303) cep = cep.slice(0, 2) + "O" + cep.slice(3);
+    const full = [id, sku, qty, value, cep].join(";");
+    return i === TRUNC && !fixed ? full.slice(0, 15) : full;
+  }
+  const hasSku = s => /^SKU-\d{3}$/.test(s) && +s.slice(4) >= 100 && +s.slice(4) <= 149;
+  const quote = (st, cep, qty) => { st.calls++; return 1500 + (+cep[0]) * 200 + qty * 100; };
+  class JavaError extends Error { constructor(type, msg) { super(msg); this.type = type; } }
+  const field = (f, i) => { if (i >= f.length) throw new JavaError("ArrayIndexOutOfBoundsException", "Index " + i + " out of bounds for length " + f.length); return f[i]; };
+  const parseInt_ = s => { if (!/^[+-]?\d+$/.test(s)) throw new JavaError("NumberFormatException", "For input string: \"" + s + "\""); return +s; };
+
+  // ---------- OrderStore.java ----------
+  const newStore = () => ({ rows: 0, ids: new Set() });
+  const insert = (store, id) => { store.rows++; store.ids.add(id); };
+  const upsert = (store, id) => { if (!store.ids.has(id)) insert(store, id); };
+  const dups = store => store.rows - store.ids.size;
+
+  // ---------- before/OrderImporter(.WithRiskArea) ----------
+  // trace: número da linha a acompanhar; devolve o caminho dela no laço
+  function runBefore(opts, store, traceNo) {
+    const st = { calls: 0, written: 0, error: null, path: null, read: 0 };
+    const seen = new Set();
+    for (let i = 1; i <= LINES; i++) {
+      const raw = line(i, opts.fixed); st.read = i;
+      const p = i === traceNo ? [] : null;
+      try {
+        const f = raw.split(";");
+        if (opts.risk) {
+          const region = parseInt_(field(f, 4).slice(0, 5));
+          if (region >= 5500 && region <= 5599) { if (p) { p.push(["ok", "split → 5 campos"], ["skip", "etapa nova: região " + pad(region, 5) + " → continue (descartada sem registro)"]); st.path = p; } continue; }
+          if (p) p.push(["ok", "etapa nova: região " + pad(region, 5) + " fora da área de risco"]);
+        }
+        const id = f[0], sku = f[1];
+        const qty = parseInt_(field(f, 2));
+        if (p && !opts.risk) p.push(["ok", "split → " + f.length + " campos"]);
+        const value = parseFloat(f[3].replace(",", "."));
+        const cep = f[4].replaceAll("-", "");
+        if (!/^\d{8}$/.test(cep)) { if (p) { p.push(["skip", "CEP \"" + f[4] + "\" não tem 8 dígitos → continue (sem registro)"]); st.path = p; } continue; }
+        if (!hasSku(sku)) { if (p) { p.push(["skip", sku + " fora do catálogo → continue (sem registro)"]); st.path = p; } continue; }
+        const sh = quote(st, cep, qty);
+        if (p) p.push(["ok", "frete cotado: R$ " + (sh / 100).toFixed(2).replace(".", ",") + " (chamada paga)"]);
+        if (seen.has(id)) { if (p) { p.push(["skip", id + " já visto nesta execução → continue (o frete já foi pago)"]); st.path = p; } continue; }
+        seen.add(id);
+        insert(store, id); st.written++;
+        if (p) { p.push(["ok", "store.insert(" + id + ", " + Math.round(value * 100) + " centavos)"]); st.path = p; }
+      } catch (e) {
+        st.error = { type: e.type, msg: e.message, line: i };
+        if (p) { p.push(["bad", "💥 " + e.type + ": " + e.message]); st.path = p; }
+        break;
+      }
+    }
+    return st;
+  }
+
+  // ---------- after/Filters + Pipeline (e modern/Import: as mesmas etapas como funções) ----------
+  function stages(opts) {
+    const firstLine = new Map();
+    const parse = { name: "separar campos", cls: "ParseLine", fn: (s) => { const f = s.split(";"); return f.length === 5 ? { v: { id: f[0], sku: f[1], qty: f[2], value: f[3], cep: f[4] } } : { r: "linha truncada: " + f.length + " de 5 campos" }; } };
+    const validate = { name: "validar", cls: "Validate", fn: (r) => {
+      if (!hasSku(r.sku)) return { r: "SKU inexistente: " + r.sku };
+      if (!/^[1-9]\d*$/.test(r.qty)) return { r: "quantidade inválida: " + r.qty };
+      if (!/^\d+[.,]\d{2}$/.test(r.value)) return { r: "valor inválido: " + r.value };
+      if (!/^\d{5}-?\d{3}$/.test(r.cep)) return { r: "CEP inválido: " + r.cep };
+      return { v: r }; } };
+    const normalize = { name: "normalizar", cls: "Normalize", fn: (r) => { const d = r.cep.replace("-", ""); return { v: { id: r.id, sku: r.sku, qty: +r.qty, cents: +r.value.replace(",", "").replace(".", ""), cep: d.slice(0, 5) + "-" + d.slice(5), fixed: (r.value.includes(",") ? "valor com vírgula corrigido" : "") + (r.cep.includes("-") ? "" : (r.value.includes(",") ? "; " : "") + "CEP sem hífen corrigido") } }; } };
+    const risk = { name: "bloquear área de risco", cls: "BlockRiskArea", isNew: true, fn: (o) => { const g = +o.cep.slice(0, 5); return g >= 5500 && g <= 5599 ? { r: "CEP em área de risco: " + o.cep } : { v: o }; } };
+    const dedupe = { name: "deduplicar", cls: "Deduplicate", fn: (o, n) => { const k = o.order ? o.order.id : o.id; const f = firstLine.get(k); if (f === undefined) { firstLine.set(k, n); return { v: o }; } return { r: "duplicado da linha " + f }; } };
+    const freight = { name: "cotar frete", cls: "QuoteFreight", hot: true, fn: (o, n, st) => ({ v: { order: o, freight: quote(st, o.cep, o.qty) } }) };
+    const list = [parse, validate, normalize];
+    if (opts.risk) list.push(risk);
+    if (opts.freightFirst) list.push(freight, dedupe); else list.push(dedupe, freight);
+    return { list, idsHeld: () => firstLine.size };
+  }
+  function runPipe(opts, store, traceNo) {
+    const st = { calls: 0, written: 0, rejects: [], path: null };
+    const { list, idsHeld } = stages(opts);
+    const ins = list.map(() => 0), outs = list.map(() => 0);
+    for (let n = 1; n <= LINES; n++) {
+      let item = line(n, opts.fixed);
+      const p = n === traceNo ? [] : null;
+      let s = 0;
+      for (; s < list.length; s++) {
+        ins[s]++;
+        const res = list[s].fn(item, n, st);
+        if (res.r !== undefined) {
+          st.rejects.push({ n, stage: list[s].name, reason: res.r });
+          if (p) { p.push(["bad", list[s].name + ": " + (impl === "modern" ? "Rejected(" + res.r + ")" : "ctx.reject(\"" + res.r + "\")")]); for (let k = s + 1; k < list.length; k++) p.push(["skip", list[k].name + ": " + (impl === "modern" ? "Rejected passa direto" : "não chamado")]); }
+          item = null; break;
+        }
+        item = res.v; outs[s]++;
+        if (p) p.push(["ok", list[s].name + ": " + describe(list[s], item)]);
+      }
+      if (item !== null) { const id = item.order ? item.order.id : item.id; const had = store.ids.has(id); upsert(store, id); st.written++; if (p) p.push(["ok", "store.upsert(" + id + ")" + (had ? " — já estava na tabela: substituído, não duplicado" : "")]); }
+      if (p) st.path = p;
+    }
+    st.stats = list.map((x, i) => ({ name: x.name, cls: x.cls, isNew: x.isNew, hot: x.hot, in: ins[i], out: outs[i], rej: ins[i] - outs[i] }));
+    st.ids = idsHeld();
+    return st;
+  }
+  function describe(stage, v) {
+    if (stage.cls === "ParseLine") return "RawOrder(" + v.id + ", " + v.sku + ", " + v.qty + ", " + v.value + ", " + v.cep + ")";
+    if (stage.cls === "Validate") return "ok";
+    if (stage.cls === "Normalize") return v.cents + " centavos, CEP " + v.cep + (v.fixed ? " (" + v.fixed + ")" : "");
+    if (stage.cls === "QuoteFreight") return "frete R$ " + (v.freight / 100).toFixed(2).replace(".", ",") + " (chamada paga)";
+    return "passa";
+  }
+
+  // ---------- estado da tela ----------
+  let impl = "before", store, runs, last;
+  const opts = () => ({ fixed: $("opt-fixed").checked, risk: $("opt-risk").checked, freightFirst: impl === "before" ? true : $("opt-order").checked });
+  function reset() { store = newStore(); runs = 0; last = null; render(); }
+  function runImport() {
+    runs++;
+    last = impl === "before" ? runBefore(opts(), store, -1) : runPipe(opts(), store, -1);
+    last.impl = impl; last.opts = opts(); last.run = runs;
+    render();
+  }
+  function trace(n) {
+    n = Math.max(1, Math.min(LINES, Math.floor(+n) || 1));
+    $("trace-in").value = n;
+    const o = opts(), scratch = newStore();
+    const r = impl === "before" ? runBefore(o, scratch, n) : runPipe(o, scratch, n);
+    $("trace-raw").textContent = "linha " + fmt(n) + ": " + line(n, o.fixed);
+    const ul = $("trace"); ul.replaceChildren();
+    let path = r.path;
+    if (!path && impl === "before" && r.error) path = [["bad", "💥 a importação abortou na linha " + fmt(r.error.line) + " (" + r.error.type + "): a linha " + fmt(n) + " nem foi lida"]];
+    (path || []).forEach(([c, t]) => { const li = document.createElement("li"); li.className = c; li.textContent = t; ul.append(li); });
+  }
+
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    const ord = $("opt-order"), lab = $("lab-order");
+    ord.disabled = impl === "before"; lab.className = impl === "before" ? "off" : "";
+    if (impl === "before") ord.checked = true;
+    lab.title = impl === "before" ? "no laço, o frete vem antes do dedupe e não dá para trocar sem reescrever" : "";
+
+    // etapas
+    const sg = $("stages"); sg.replaceChildren();
+    const o = opts();
+    const fresh = last && last.impl === impl && ["fixed", "risk", "freightFirst"].every(k => last.opts[k] === o[k]);
+    const chip = (cls, title, sub) => { const d = document.createElement("div"); d.className = "stage" + (cls ? " " + cls : ""); const b = document.createElement("b"); b.textContent = title; d.append(b); sub.forEach(([t, c]) => { const s = document.createElement("span"); s.textContent = t; if (c) s.className = c; d.append(s); }); return d; };
+    if (impl === "before") {
+      const sub = fresh
+        ? [["leu " + fmt(last.read) + " de 10.000 linhas"], ["gravou " + fmt(last.written) + " · rejeitadas: ?"], [last.error ? "💥 abortou na linha " + fmt(last.error.line) : "descartou " + fmt(last.read - last.written) + " sem dizer por quê", last.error ? "rj" : ""]]
+        : [["split, (área de risco), parseInt, CEP, catálogo, frete, dedupe, insert"], ["tudo no mesmo for"]];
+      sg.append(chip("mono", (o.risk ? "OrderImporterWithRiskArea" : "OrderImporter") + ".importFile(List<String>)", sub));
+      $("stage-note").textContent = "um laço";
+    } else {
+      const list = fresh ? last.stats : stages(o).list.map(x => ({ name: x.name, cls: x.cls, isNew: x.isNew, hot: x.hot }));
+      list.forEach((x, i) => {
+        if (i) { const a = document.createElement("span"); a.className = "arrow"; a.textContent = "→"; a.setAttribute("aria-hidden", "true"); sg.append(a); }
+        const sub = x.in === undefined ? [[impl === "modern" ? "stage(" + x.cls + ")" : x.cls]] : [["entrou " + fmt(x.in)], ["saiu " + fmt(x.out)], ["rejeitou " + fmt(x.rej), x.rej ? "rj" : ""]];
+        sg.append(chip(x.isNew ? "new" : x.hot ? "hot" : "", x.name, sub));
+      });
+      $("stage-note").textContent = impl === "modern" ? "stage(...).andThen(...)" : "Pipeline.of(...).then(...)";
+    }
+
+    // kpis
+    const set = (id, kid, t, cls) => { $(id).textContent = t; $(kid).className = "kpi" + (cls ? " " + cls : ""); };
+    const cur = last && last.impl === impl ? last : null;
+    set("mem", "k-mem", cur ? (impl === "before" ? "10.000" : "1 + " + fmt(cur.ids) + " ids") : "—", cur ? (impl === "before" ? "bad" : "ok") : "");
+    set("wr", "k-wr", cur ? fmt(cur.written) : "—", cur && cur.error ? "bad" : "");
+    set("tab", "k-tab", fmt(store.rows) + " / " + fmt(dups(store)), dups(store) ? "bad" : store.rows ? "ok" : "");
+    set("fr", "k-fr", cur ? fmt(cur.calls) : "—", cur && cur.calls > (cur.written || 0) && cur.written ? "bad" : "");
+
+    // rejeitados
+    const dl = $("dl"); dl.replaceChildren();
+    const li = (t, c) => { const x = document.createElement("li"); x.textContent = t; if (c) x.className = c; dl.append(x); };
+    if (!cur) { li("nenhuma importação ainda", "muted"); $("dl-n").textContent = "—"; }
+    else if (impl === "before") {
+      $("dl-n").textContent = "?";
+      li("o laço não registra recusas: " + fmt(cur.read - cur.written - (cur.error ? 1 : 0)) + " linhas descartadas com continue, sem linha nem motivo", "bad");
+      if (cur.error) li("💥 " + cur.error.type + ": " + cur.error.msg + " (a mensagem não diz a linha)", "bad");
+    } else {
+      $("dl-n").textContent = fmt(cur.rejects.length);
+      const by = {}; cur.rejects.forEach(r => { by[r.stage] = (by[r.stage] || 0) + 1; });
+      li("por etapa: " + Object.entries(by).map(([k, v]) => k + " " + v).join(" · "), "muted");
+      cur.rejects.slice(0, 60).forEach(r => li("linha " + pad(r.n, 5) + " · " + r.stage + " · " + r.reason));
+      if (cur.rejects.length > 60) li("... e mais " + (cur.rejects.length - 60), "muted");
+    }
+
+    // veredito
+    const v = $("verdict");
+    const say = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!cur) say("", impl === "before" ? "Um laço faz tudo. Importe o arquivo de hoje: a linha 7.312 veio cortada na transferência." : impl === "after" ? "Cada etapa é um filtro, e a montagem mostra a ordem. Importe o arquivo de hoje e veja a linha 7.312 nos rejeitados." : "As mesmas etapas como funções Ok → Line, compostas com andThen. Importe e rastreie a linha 7.312.");
+    else if (impl === "before" && cur.error && cur.error.type === "NumberFormatException") say("bad", "💥 A etapa nova entrou logo depois do split, antes da validação do CEP: a linha " + cur.error.line + " (CEP com letra), que era descartada mais abaixo, agora derruba o arquivo com " + fmt(cur.written) + " pedidos gravados.");
+    else if (impl === "before" && cur.error) say("bad", "💥 Abortou na linha " + fmt(cur.error.line) + " com " + fmt(cur.written) + " pedidos já gravados e " + fmt(cur.calls) + " cotações pagas. Marque \"arquivo corrigido\" e importe de novo, na mesma tabela.");
+    else if (impl === "before" && dups(store)) say("bad", "💥 Reprocessar gravou de novo os pedidos da execução anterior: " + fmt(dups(store)) + " repetidos. O dedupe do laço é um HashSet local.");
+    else if (impl === "before") say("bad", "Gravou " + fmt(cur.written) + ", mas " + fmt(cur.read - cur.written) + " linhas sumiram sem motivo registrado, e " + fmt(cur.calls - cur.written) + " cotações de frete foram pagas por linhas repetidas.");
+    else if (cur.opts.freightFirst) say("bad", "Frete antes do dedupe: " + fmt(cur.calls - cur.written) + " cotações pagas por linhas que o dedupe descartou logo depois. Desmarque e importe de novo: a troca é de duas linhas na montagem.");
+    else if (runs > 1 && !dups(store)) say("ok", "Reprocessar é seguro: o destino grava por upsert, e a tabela tem " + fmt(store.rows) + " pedidos, 0 repetidos.");
+    else if (cur.opts.risk) say("ok", "A etapa nova entrou depois de normalizar, que garante o formato do CEP: " + (cur.stats.find(s => s.isNew) || {}).rej + " linhas recusadas com motivo, e nenhum outro filtro mudou.");
+    else say("ok", "Nenhuma linha derrubou o arquivo: " + fmt(cur.rejects.length) + " recusadas com linha, etapa e motivo, " + fmt(cur.written) + " gravadas, só uma linha do arquivo em memória por vez.");
+
+    trace($("trace-in").value);
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; if (impl !== "before") $("opt-order").checked = false; reset(); }));
+  ["opt-fixed", "opt-risk", "opt-order"].forEach(id => $(id).addEventListener("change", render));
+  document.querySelectorAll("[data-line]").forEach(b => b.addEventListener("click", () => trace(b.dataset.line)));
+  $("trace-in").addEventListener("change", e => trace(e.target.value));
+  $("run").addEventListener("click", runImport);
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>
