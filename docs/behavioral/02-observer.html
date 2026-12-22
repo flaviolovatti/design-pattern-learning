@@ -118,6 +118,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
     <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
     <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../ui/56-mvvm.html">56 MVP e MVVM</a>
+    <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
   </nav>
   <span class="eyebrow">02 · Comportamental · GoF</span>
   <h1>Observer</h1>
@@ -433,6 +435,8 @@ bus.onAny(OrderEvent.class, e -> say("[auditoria] %s", describe(e)));
         <tr><td>Mediator</td><td>Todos conhecem o mediador, que conhece todos.</td><td>Mesmo processo.</td><td>O mediador <em>coordena</em> (decide quem faz o quê); o sujeito só <em>avisa</em>.</td></tr>
         <tr><td>Event Sourcing</td><td>—</td><td>Persistência.</td><td>Os eventos são a fonte da verdade do estado, não só notificações. Exemplo 16 do caderno de system design.</td></tr>
         <tr><td>Callback</td><td>Quem chama passa uma função para ser chamada uma vez.</td><td>Mesmo processo.</td><td>Um observador, uma resposta. Observer é o callback com lista e assinatura.</td></tr>
+        <tr><td><a href="../ui/56-mvvm.html">MVP e MVVM (56)</a></td><td>O ViewModel é um sujeito observável: as regiões da tela se inscrevem e recebem o estado novo a cada mudança.</td></tr>
+        <tr><td><a href="../ui/57-store-reducer.html">Store e reducer (57)</a></td><td>O Store avisa os inscritos depois de cada ação; o Observer é o canal, o reducer decide o estado.</td></tr>
       </tbody>
     </table>
   </div>

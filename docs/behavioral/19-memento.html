@@ -117,6 +117,8 @@ button.small { padding: 4px 10px; font-size: 0.78rem; }
     <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
     <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
     <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../ui/56-mvvm.html">56 MVP e MVVM</a>
+    <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
   </nav>
   <span class="eyebrow">19 · Comportamental · GoF</span>
   <h1>Memento</h1>
@@ -453,6 +455,7 @@ v1.lines().get(0) == v2.lines().get(0)   <span class="c">// false: notebooks mud
         <tr><td><a href="05-state.html">State</a></td><td>Com o estado modelado como dados (o pacote <code>modern</code> do 05), o estado atual já é um memento: guarde o valor.</td></tr>
         <tr><td>Iterator</td><td>Um iterador que precisa voltar a uma posição pode guardar um memento da posição, sem expor a estrutura que percorre.</td></tr>
         <tr><td>Event sourcing</td><td>Snapshots periódicos são mementos do agregado, e os eventos entre eles são comandos (o 22 do caderno de system design).</td></tr>
+        <tr><td><a href="../ui/57-store-reducer.html">Store e reducer (57)</a></td><td>Com estado imutável, o histórico guarda os próprios estados e desfazer é mover um ponteiro, sem memento à parte.</td></tr>
       </tbody>
     </table>
   </div>

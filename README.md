@@ -89,6 +89,8 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 53 | Content-Based Router | Integração (EIP) | Pedidos de uma loja roteados para logística, licenças e cobrança | `integration/router` | [docs](docs/integration/53-content-based-router.html) |
 | 54 | Splitter e Aggregator | Integração (EIP) | Cotar o prazo de um pedido com itens de quatro fornecedores | `integration/splitter` | [docs](docs/integration/54-splitter-aggregator.html) |
 | 55 | Tipos algébricos (sealed, records e switch) | Moderno | Taxas por meio de pagamento: Pix, cartão, boleto e carteira | `idioms/adt` | [docs](docs/idioms/55-algebraic-data-types.html) |
+| 56 | MVP e MVVM | UI | Carrinho de compras com tela principal e mini-carrinho no cabeçalho | `ui/mvvm` | [docs](docs/ui/56-mvvm.html) |
+| 57 | Store e reducer (Flux e Redux) | UI | Lista de tarefas com adicionar, concluir, remover, desfazer e refazer | `ui/store` | [docs](docs/ui/57-store-reducer.html) |
 
 ## Estrutura
 
@@ -105,7 +107,8 @@ src/main/java/designpatterns/
 ├── concurrency/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── api/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── dsl/<pattern>/{before,after,modern}/ + XxxDemo.java
-└── integration/<pattern>/{before,after,modern}/ + XxxDemo.java
+├── integration/<pattern>/{before,after,modern}/ + XxxDemo.java
+└── ui/<pattern>/{before,after,modern}/ + XxxDemo.java
 docs/
 ├── index.html
 ├── behavioral/NN-<pattern>.html
@@ -117,7 +120,8 @@ docs/
 ├── concurrency/NN-<pattern>.html
 ├── api/NN-<pattern>.html
 ├── dsl/NN-<pattern>.html
-└── integration/NN-<pattern>.html
+├── integration/NN-<pattern>.html
+└── ui/NN-<pattern>.html
 ```
 
 Para adicionar um exemplo: crie o pacote com os três subpacotes e a `XxxDemo`, registre uma linha em `Launcher.EXAMPLES`, crie a página em `docs/` e adicione a entrada em `docs/index.html` e nesta tabela.

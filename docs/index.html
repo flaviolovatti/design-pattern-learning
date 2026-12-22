@@ -12,15 +12,15 @@
    Teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência. Filtros por grupo não mudam a ordem. */
 :root {
   --bg: #F2F4F4; --surface: #FFFFFF; --fg: #172222; --muted: #586868; --line: #D4DDDC; --code-bg: #E8EEED;
-  --teal: #0E7C78; --amber: #B87400; --violet: #7A3FB5; --slate: #4B5D73; --olive: #5B6E1F; --rose: #A23B6E; --indigo: #3F4DB0; --blue: #1D6FA5; --sepia: #7A5C3E; --rust: #A24E2A;
+  --teal: #0E7C78; --amber: #B87400; --violet: #7A3FB5; --slate: #4B5D73; --olive: #5B6E1F; --rose: #A23B6E; --indigo: #3F4DB0; --blue: #1D6FA5; --sepia: #7A5C3E; --rust: #A24E2A; --plum: #87358F;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; --blue: #6CB4E6; --sepia: #C9A27E; --rust: #EE9468; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; --blue: #6CB4E6; --sepia: #C9A27E; --rust: #EE9468; --plum: #DB97E0; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; --blue: #6CB4E6; --sepia: #C9A27E; --rust: #EE9468; color-scheme: dark; }
+:root[data-theme="dark"] { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; --blue: #6CB4E6; --sepia: #C9A27E; --rust: #EE9468; --plum: #DB97E0; color-scheme: dark; }
 * { box-sizing: border-box; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
@@ -43,7 +43,7 @@ a.item:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .desc { color: var(--muted); font-size: 0.93rem; }
 .pkg { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
 code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-.g-bh { --g: var(--teal); } .g-st { --g: var(--amber); } .g-cr { --g: var(--violet); } .g-mx { --g: var(--slate); } .g-ar { --g: var(--slate); } .g-pr { --g: var(--olive); } .g-md { --g: var(--rose); } .g-cc { --g: var(--indigo); } .g-ap { --g: var(--blue); } .g-dl { --g: var(--sepia); } .g-ei { --g: var(--rust); }
+.g-bh { --g: var(--teal); } .g-st { --g: var(--amber); } .g-cr { --g: var(--violet); } .g-mx { --g: var(--slate); } .g-ar { --g: var(--slate); } .g-pr { --g: var(--olive); } .g-md { --g: var(--rose); } .g-cc { --g: var(--indigo); } .g-ap { --g: var(--blue); } .g-dl { --g: var(--sepia); } .g-ei { --g: var(--rust); } .g-ui { --g: var(--plum); }
 .tag { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters button {
@@ -84,7 +84,7 @@ li[hidden] { display: none; }
   </section>
 
   <nav class="filters" aria-label="Filtrar por grupo">
-    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">55</span></button>
+    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">57</span></button>
     <button type="button" class="g-bh" data-g="bh" aria-pressed="false">Comportamentais <span class="n">11</span></button>
     <button type="button" class="g-st" data-g="st" aria-pressed="false">Estruturais <span class="n">7</span></button>
     <button type="button" class="g-cr" data-g="cr" aria-pressed="false">Criacionais <span class="n">5</span></button>
@@ -95,10 +95,11 @@ li[hidden] { display: none; }
     <button type="button" class="g-ap" data-g="ap" aria-pressed="false">API e SDK <span class="n">2</span></button>
     <button type="button" class="g-dl" data-g="dl" aria-pressed="false">Linguagens e DSL <span class="n">1</span></button>
     <button type="button" class="g-ei" data-g="ei" aria-pressed="false">Integração (EIP) <span class="n">2</span></button>
+    <button type="button" class="g-ui" data-g="ui" aria-pressed="false">UI <span class="n">2</span></button>
   </nav>
 
   <section aria-label="Exemplos em ordem crescente" style="display:flex;flex-direction:column;gap:10px">
-    <p class="count" id="count" aria-live="polite">55 exemplos</p>
+    <p class="count" id="count" aria-live="polite">57 exemplos</p>
     <ol id="list">
       <li data-g="bh"><a class="item g-bh" href="behavioral/01-strategy.html"><span class="num">01</span><span class="name">Strategy</span><span class="tag">Comportamental</span><span class="desc">Cálculo de frete: o switch duplicado que esquece um caso em runtime, uma classe por modalidade com elegibilidade própria, a política de escolha como Comparator e a estratégia como record de lambdas.</span><span class="pkg">src/main/java/designpatterns/behavioral/strategy</span></a></li>
       <li data-g="bh"><a class="item g-bh" href="behavioral/02-observer.html"><span class="num">02</span><span class="name">Observer</span><span class="tag">Comportamental</span><span class="desc">Pedido pago: chamadas diretas em que o analytics derruba o pagamento, observadores isolados, síncrono × assíncrono, o lapsed listener que vaza memória, eventos selados e Flow com backpressure.</span><span class="pkg">src/main/java/designpatterns/behavioral/observer</span></a></li>
@@ -155,6 +156,8 @@ li[hidden] { display: none; }
       <li data-g="ei"><a class="item g-ei" href="integration/53-content-based-router.html"><span class="num">53</span><span class="name">Content-Based Router</span><span class="tag">Integração (EIP)</span><span class="desc">Quem envia não conhece quem recebe: o roteador olha a mensagem e escolhe o canal, e o que não casa vai para um canal de inválidas em vez de sumir.</span><span class="pkg">src/main/java/designpatterns/integration/router</span></a></li>
       <li data-g="ei"><a class="item g-ei" href="integration/54-splitter-aggregator.html"><span class="num">54</span><span class="name">Splitter e Aggregator</span><span class="tag">Integração (EIP)</span><span class="desc">Divida a mensagem em partes com um id de correlação e junte as respostas em qualquer ordem. Com partes faltando, o resultado é um piso, não a resposta.</span><span class="pkg">src/main/java/designpatterns/integration/splitter</span></a></li>
       <li data-g="md"><a class="item g-md" href="idioms/55-algebraic-data-types.html"><span class="num">55</span><span class="name">Tipos algébricos</span><span class="tag">Moderno</span><span class="desc">Taxas por meio de pagamento: o meio novo em texto que cai no <code>return 0</code> e passa a ser cobrado em R$ 0,00, o Visitor que torna o esquecimento um erro de build, e interface selada com records, <code>switch</code> exaustivo, guarda <code>when</code> e o construtor que impede o cartão em 0 parcelas.</span><span class="pkg">src/main/java/designpatterns/idioms/adt</span></a></li>
+      <li data-g="ui"><a class="item g-ui" href="ui/56-mvvm.html"><span class="num">56</span><span class="name">MVP e MVVM</span><span class="tag">UI</span><span class="desc">Carrinho com tela principal e mini-carrinho: a tela que calcula e deixa o cabeçalho parado em 1 item, o Presenter testado com uma lista no lugar da tela, e o ViewModel que publica um estado imutável para quantas regiões se inscreverem.</span><span class="pkg">src/main/java/designpatterns/ui/mvvm</span></a></li>
+      <li data-g="ui"><a class="item g-ui" href="ui/57-store-reducer.html"><span class="num">57</span><span class="name">Store e reducer (Flux e Redux)</span><span class="tag">UI</span><span class="desc">Lista de tarefas: a lista mutável com ids repetidos, um Store genérico com reducer puro, e ações seladas com middleware, desfazer e refazer e um registro que refaz o estado do zero, mesmo depois de desfazer.</span><span class="pkg">src/main/java/designpatterns/ui/store</span></a></li>
     </ol>
   </section>
 

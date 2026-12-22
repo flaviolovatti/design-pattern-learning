@@ -55,6 +55,8 @@ import designpatterns.structural.decorator.DecoratorDemo;
 import designpatterns.structural.facade.FacadeDemo;
 import designpatterns.structural.flyweight.FlyweightDemo;
 import designpatterns.structural.proxy.ProxyDemo;
+import designpatterns.ui.mvvm.MvvmDemo;
+import designpatterns.ui.store.StoreDemo;
 
 import java.util.Arrays;
 import java.util.List;
@@ -139,7 +141,9 @@ public final class Launcher {
             new Example("52", "parser-combinators", "Parser combinators", "dsl/52-parser-combinators.html", CombinatorsDemo::main),
             new Example("53", "content-based-router", "Content-Based Router", "integration/53-content-based-router.html", RouterDemo::main),
             new Example("54", "splitter-aggregator", "Splitter e Aggregator", "integration/54-splitter-aggregator.html", SplitterDemo::main),
-            new Example("55", "algebraic-data-types", "Tipos algébricos (sealed, records e switch)", "idioms/55-algebraic-data-types.html", AdtDemo::main)
+            new Example("55", "algebraic-data-types", "Tipos algébricos (sealed, records e switch)", "idioms/55-algebraic-data-types.html", AdtDemo::main),
+            new Example("56", "mvvm", "MVP e MVVM", "ui/56-mvvm.html", MvvmDemo::main),
+            new Example("57", "store-reducer", "Store e reducer (Flux e Redux)", "ui/57-store-reducer.html", StoreDemo::main)
     );
 
     private Launcher() {
