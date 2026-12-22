@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tipos algébricos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento rosa para os modernos (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F2F4; --surface: #FFFFFF; --fg: #23181D; --muted: #6A5560; --line: #E2D5DB;
+  --accent: #A23B6E; --accent-soft: #F6E3EC;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #F0E8EC;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+    --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161012; --surface: #1F171B; --fg: #EEE3E8; --muted: #B09AA5; --line: #3A2C33;
+  --accent: #F08DBA; --accent-soft: #33202A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191215;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de sim e não do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
+    <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
+    <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../idioms/55-algebraic-data-types.html" aria-current="page">55 Tipos algébricos</a>
+  </nav>
+  <span class="eyebrow">55 · Modernos</span>
+  <h1>Tipos algébricos: sealed, records e switch</h1>
+  <p class="lede">Um dado que é “um de poucos casos” costuma virar um campo de texto e uma cadeia de ifs. Um tipo algébrico modela esse dado como uma lista fechada de casos (o tipo soma, em Java a interface selada), cada um com os seus campos (o tipo produto, em Java o record). O compilador passa a conhecer os casos: recusa o <code>switch</code> que esquece um deles, e o construtor recusa o valor que não deveria existir. O <a href="../behavioral/22-visitor.html">Visitor (22)</a> mostra o despacho duplo dando lugar ao <code>switch</code>; aqui o foco é modelar o domínio.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Troque o modelo do tipo e veja o que o compilador passa a garantir</h2>
+  <p class="hint">O mesmo problema três vezes: uma Carteira nova é lançada e uma operação não foi atualizada. Veja em qual modelo isso chega à produção.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Como o tipo é modelado</span><div class="seg" data-k="estilo"><button data-v="txt" aria-pressed="true">Campo de texto solto</button><button data-v="vis" aria-pressed="false">Visitor (clássico)</button><button data-v="sel" aria-pressed="false">sealed + switch (Java 21)</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: texto no lugar do tipo, e um return 0 no fim</h2>
+  <p>O meio de pagamento é um <code>String</code> e cada função decide o que fazer com ele. Quando a Carteira é lançada, a função da taxa cai no <code>return 0</code> final e passa a cobrar nada. A função da descrição lança uma exceção, mas só em produção.</p><p>O defeito não está em nenhuma linha: está na ausência de uma lista fechada de casos que o compilador conheça.</p>
+  <div class="codecol"><span class="file-tag">ANTES · Taxas.java</span><pre><code><span class="k">public</span> <span class="k">static</span> <span class="k">long</span> taxa(Pagamento p) {
+    <span class="k">if</span> (p.meio.equals("PIX")) <span class="k">return</span> 0;
+    <span class="k">if</span> (p.meio.equals("CARTAO")) <span class="k">return</span> p.valor * (299 + 150L * (p.parcelas - 1)) / 10_000;
+    <span class="k">if</span> (p.meio.equals("BOLETO")) <span class="k">return</span> 350;
+    <span class="k">return</span> 0;                                  <span class="c">// meio novo? cai aqui e ninguém cobra nada</span>
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">String</span> descricao(Pagamento p) {
+    <span class="k">if</span> (p.meio.equals("PIX")) <span class="k">return</span> "Pix";
+    <span class="k">if</span> (p.meio.equals("CARTAO")) <span class="k">return</span> "Cartão em " + p.parcelas + "x";
+    <span class="k">if</span> (p.meio.equals("BOLETO")) <span class="k">return</span> "Boleto";
+    <span class="k">throw</span> <span class="k">new</span> IllegalStateException("meio desconhecido: " + p.meio);   <span class="c">// só estoura em produção</span>
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Um tipo fechado com variantes, e operações fora dele</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 110" role="img" aria-label="Interface selada, records e switch exaustivo"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="105" y="52" text-anchor="middle" class="t-title">Pagamento</text><text x="105" y="72" text-anchor="middle" class="t-small">sealed interface</text><path d="M190 55 H243" class="edge" marker-end="url(#ar)"/><rect x="245" y="20" width="290" height="70" rx="12" class="box"/><text x="390" y="52" text-anchor="middle" class="t-title">Pix · Cartao · Boleto · Carteira</text><text x="390" y="72" text-anchor="middle" class="t-small">records que a implementam</text><path d="M535 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">switch (p)</text><text x="675" y="72" text-anchor="middle" class="t-small">um case por variante</text></svg></div><figcaption>A cláusula permits fecha o conjunto. Cada operação é um switch sem default: o compilador só aceita se todas as variantes estiverem cobertas.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: o Visitor, que também torna o esquecimento um erro de build</h2>
+  <p>A solução clássica dá a cada variante um método <code>aceitar</code> e cada operação vira um visitante com um método por variante. Acrescentar uma variante quebra a compilação de todos os visitantes, que é o que se quer. O preço é a cerimônia.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">PagamentoVisitor.java</span><pre><code><span class="k">public</span> <span class="k">interface</span> Visitante&lt;R&gt; {
+    R pix(Pix p);
+
+    R cartao(Cartao c);
+
+    R boleto(Boleto b);
+    <span class="c">// acrescentar "Carteira" aqui quebra a compilação de todos os visitantes: o esquecimento vira erro de build</span>
+}
+
+<span class="k">public</span> <span class="k">interface</span> Pagamento {
+    <span class="k">long</span> valor();
+
+    &lt;R&gt; R aceitar(Visitante&lt;R&gt; v);
+}
+
+<span class="k">public</span> <span class="k">record</span> Pix(<span class="k">long</span> valor) <span class="k">implements</span> Pagamento {
+    <span class="k">public</span> &lt;R&gt; R aceitar(Visitante&lt;R&gt; v) {
+        <span class="k">return</span> v.pix(<span class="k">this</span>);
+    }
+}
+
+<span class="k">public</span> <span class="k">record</span> Cartao(<span class="k">long</span> valor, <span class="k">int</span> parcelas) <span class="k">implements</span> Pagamento {
+    <span class="k">public</span> &lt;R&gt; R aceitar(Visitante&lt;R&gt; v) {
+        <span class="k">return</span> v.cartao(<span class="k">this</span>);
+    }
+}
+
+<span class="k">public</span> <span class="k">record</span> Boleto(<span class="k">long</span> valor) <span class="k">implements</span> Pagamento {
+    <span class="k">public</span> &lt;R&gt; R aceitar(Visitante&lt;R&gt; v) {
+        <span class="k">return</span> v.boleto(<span class="k">this</span>);
+    }
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">final</span> Visitante&lt;Long&gt; TAXA = <span class="k">new</span> Visitante&lt;&gt;() {
+    <span class="k">public</span> Long pix(Pix p) {
+        <span class="k">return</span> 0L;
+    }
+
+    <span class="k">public</span> Long cartao(Cartao c) {
+        <span class="k">return</span> c.valor() * (299 + 150L * (c.parcelas() - 1)) / 10_000;
+    }
+
+    <span class="k">public</span> Long boleto(Boleto b) {
+        <span class="k">return</span> 350L;
+    }
+};</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: sealed, records e padrões de registro</h2>
+  <p>A interface selada diz quais são as variantes, e o <code>switch</code> sobre ela é verificado pelo compilador. Os padrões de registro desmontam o record no próprio <code>case</code>, e <code>when</code> acrescenta uma condição ao padrão: o mesmo <code>Cartao</code> vira “à vista” quando tem uma parcela. O construtor compacto garante que um cartão com zero parcelas nem exista.</p>
+  <div class="codecol"><span class="file-tag">Pagamentos.java</span><pre><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">interface</span> Pagamento <span class="k">permits</span> Pix, Cartao, Boleto, Carteira {
+    <span class="k">long</span> valor();
+}
+
+<span class="k">public</span> <span class="k">record</span> Pix(<span class="k">long</span> valor) <span class="k">implements</span> Pagamento {
+}
+
+<span class="k">public</span> <span class="k">record</span> Cartao(<span class="k">long</span> valor, <span class="k">int</span> parcelas) <span class="k">implements</span> Pagamento {
+    <span class="k">public</span> Cartao {
+        <span class="k">if</span> (parcelas &lt; 1) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("parcelas &gt;= 1");
+    }
+}
+
+<span class="k">public</span> <span class="k">record</span> Boleto(<span class="k">long</span> valor) <span class="k">implements</span> Pagamento {
+}
+
+<span class="k">public</span> <span class="k">record</span> Carteira(<span class="k">long</span> valor, <span class="k">String</span> apelido) <span class="k">implements</span> Pagamento {
+}
+
+<span class="c">/** Sem "default": se alguém acrescentar uma variante em "permits", este switch deixa de compilar. */</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">long</span> taxa(Pagamento p) {
+    <span class="k">return</span> <span class="k">switch</span> (p) {
+        <span class="k">case</span> Pix x -&gt; 0;
+        <span class="k">case</span> Cartao(<span class="k">long</span> v, <span class="k">int</span> n) -&gt; v * (299 + 150L * (n - 1)) / 10_000;
+        <span class="k">case</span> Boleto b -&gt; 350;
+        <span class="k">case</span> Carteira(<span class="k">long</span> v, <span class="k">String</span> apelido) -&gt; v * 120 / 10_000;
+    };
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">String</span> descricao(Pagamento p) {
+    <span class="k">return</span> <span class="k">switch</span> (p) {
+        <span class="k">case</span> Pix x -&gt; "Pix";
+        <span class="k">case</span> Cartao(<span class="k">var</span> v, <span class="k">var</span> n) <span class="k">when</span> n == 1 -&gt; "Cartão à vista";   <span class="c">// guarda: o mesmo record, outro caso</span>
+        <span class="k">case</span> Cartao(<span class="k">var</span> v, <span class="k">var</span> n) -&gt; "Cartão em " + n + "x";
+        <span class="k">case</span> Boleto b -&gt; "Boleto";
+        <span class="k">case</span> Carteira(<span class="k">var</span> v, <span class="k">var</span> apelido) -&gt; "Carteira " + apelido;
+    };
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Conjunto aberto</h3><p>Se terceiros precisam acrescentar variantes sem mexer no seu código (plugins), o sealed atrapalha. Use interface comum e polimorfismo normal.</p></div><div class="note warn"><h3>Dado e comportamento separados</h3><p>Com o switch fora dos records, a regra de cada variante fica longe dela. Com uma só operação central, um método no próprio tipo é mais legível.</p></div><div class="note bad"><h3>Não dispensa a conversão na borda</h3><p>Valores vindos de fora, como um texto de JSON, precisam ser convertidos numa variante antes, e o caso desconhecido precisa de tratamento explícito.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um campo <code>tipo</code> ou <code>status</code> em texto, <code>switch</code> com <code>default</code> que lança exceção e bugs de "esqueci um caso" depois de um lançamento.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="../behavioral/22-visitor.html">Visitor (22)</a></td><td>Resolve o mesmo problema com classes e double dispatch, e a seção moderna do 22 já mostra a troca pelo <code>switch</code>. Aqui o foco é outro: modelar o próprio dado como uma lista fechada de casos.</td></tr><tr><td><a href="../behavioral/23-interpreter.html">Interpreter (23)</a></td><td>A árvore de expressões da versão moderna é um tipo algébrico recursivo (<code>sealed interface Expr</code>), avaliada por um <code>switch</code>.</td></tr><tr><td><a href="../behavioral/05-state.html">State (05)</a></td><td>Um estado como variante selada, com a transição num switch.</td></tr><tr><td><a href="../behavioral/01-strategy.html">Strategy (01)</a></td><td>Troca o comportamento em execução; o tipo selado enumera casos de dados.</td></tr><tr><td><a href="../idioms/40-result.html">Result (Either) (40)</a></td><td>O caso mais comum de tipo algébrico: sucesso ou falha, com os erros também selados.</td></tr><tr><td>Enum</td><td>Variantes sem dados; o record é o enum que carrega dados diferentes em cada caso.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>O que é um tipo algébrico?</summary><p>Um tipo formado por "um destes casos" (soma, em Java a interface selada) em que cada caso tem seus campos (produto, em Java o record).</p></details><details><summary>Por que o switch não tem default?</summary><p>Porque o compilador conhece todos os casos. Sem default, um caso novo vira erro de compilação em vez de cair num ramo genérico sem aviso.</p></details><details><summary>Sealed ou enum?</summary><p>Enum quando as variantes não carregam dados. Sealed com records quando cada variante tem campos próprios.</p></details><details><summary>Quando o Visitor ainda vale?</summary><p>Em Java sem sealed (antes do 17), ou quando as variantes vêm de módulos diferentes e a operação precisa se estender sem recompilar.</p></details><details><summary>O que o <code>when</code> faz no case?</summary><p>Acrescenta uma condição ao padrão, como o cartão em uma parcela, que a descrição chama de “à vista”. Os casos são checados de cima para baixo, então o caso com guarda vem antes do caso geral do mesmo record.</p></details><details><summary>Como tratar o valor vindo de um JSON?</summary><p>Converta na borda para a variante, e o caso desconhecido vira um erro explícito ali, em vez de se espalhar.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=55
+./mvnw -q compile exec:java -Dexec.args=algebraic-data-types</pre>
+  <p class="hint">Cenários: o meio novo cobrado em R$ 0,00, o Visitor, o switch exaustivo e o conjunto fechado visível em execução. Saída real da demo:</p>
+  <pre class="where">================================================
+Cenário 1 — Antes: o meio novo cai no "return 0"
+================================================
+  Pix      R$ 100,00  taxa R$ 0,00
+  Cartão 3x R$ 100,00 taxa R$ 5,99
+  Carteira R$ 100,00  taxa R$ 0,00   ← deveria ser R$ 1,20
+  descricao(carteira) → meio desconhecido: CARTEIRA (só em produção)
+  o compilador não avisa nada: a taxa errada é silenciosa e a descrição só quebra na execução.
+
+===================================================================
+Cenário 2 — Depois: Visitor, o esquecimento vira erro de compilação
+===================================================================
+  taxa do cartão 3x: R$ 5,99
+  para acrescentar a Carteira: uma classe, um método no Visitante e um em cada visitante existente.
+  custo: cada classe precisa de um aceitar() e cada operação nova vira um visitante inteiro.
+
+=============================================================
+Cenário 3 — Java moderno: sealed + records + switch exaustivo
+=============================================================
+  Pix              taxa R$ 0,00
+  Cartão à vista   taxa R$ 2,99
+  Cartão em 3x     taxa R$ 5,99
+  Boleto           taxa R$ 3,50
+  Carteira MeuPay  taxa R$ 1,20
+
+── Estado inválido não nasce ───────────────────────────────────
+  new Cartao(10000, 0) → parcelas &gt;= 1
+
+=============================================================
+Cenário 4 — O conjunto fechado é visível em tempo de execução
+=============================================================
+  variantes permitidas: [Pix, Cartao, Boleto, Carteira]
+  o switch de taxa() e o de descricao() cobrem as 4. Uma quinta em "permits" faz os dois deixarem de compilar.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"estilo": "txt"};
+  const calc = function (sel) {
+  const e = sel.estilo;
+  const rows = [
+    ["O compilador avisa quando falta tratar uma variante nova", e !== "txt", e === "txt" ? "o meio novo cai no último if ou no default" : "o build quebra no lugar exato que falta"],
+    ["Uma taxa errada é barrada antes da produção", e !== "txt", e === "txt" ? "a Carteira passa a ser cobrada em R$ 0,00" : "não compila até todos os casos existirem"],
+    ["Impossível criar um valor inválido (cartão em 0 parcelas)", e === "sel", e === "sel" ? "o construtor compacto do record recusa" : "nada impede o objeto"],
+    ["Acrescentar uma operação sem mexer nas variantes", true, e === "vis" ? "um visitante novo" : "uma função nova com switch"],
+    ["Pouca cerimônia por variante", e !== "vis", e === "vis" ? "classe + aceitar() + um método em cada visitante" : e === "sel" ? "um record e uma linha por switch" : "um if por operação"]];
+  const bons = rows.filter(r => r[1]).length;
+  return { rows, verdict: [bons >= 5 ? "ok" : bons >= 3 ? "" : "bad", bons + " de 5 pontos a favor. " + (e === "txt" ? "Funciona até o dia em que alguém esquece um caso." : e === "vis" ? "Seguro, mas verboso." : "Seguro e curto.")], tip: "" };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>
