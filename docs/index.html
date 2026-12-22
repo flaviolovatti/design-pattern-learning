@@ -12,15 +12,15 @@
    Teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência. Filtros por grupo não mudam a ordem. */
 :root {
   --bg: #F2F4F4; --surface: #FFFFFF; --fg: #172222; --muted: #586868; --line: #D4DDDC; --code-bg: #E8EEED;
-  --teal: #0E7C78; --amber: #B87400; --violet: #7A3FB5; --slate: #4B5D73; --olive: #5B6E1F; --rose: #A23B6E; --indigo: #3F4DB0;
+  --teal: #0E7C78; --amber: #B87400; --violet: #7A3FB5; --slate: #4B5D73; --olive: #5B6E1F; --rose: #A23B6E; --indigo: #3F4DB0; --blue: #1D6FA5;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; --blue: #6CB4E6; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; color-scheme: dark; }
+:root[data-theme="dark"] { --bg: #0E1515; --surface: #162020; --fg: #E2EAEA; --muted: #94A6A5; --line: #2A3938; --code-bg: #111A1A; --teal: #3CC6BF; --amber: #F0A92E; --violet: #C29BF2; --slate: #9DB0C6; --olive: #B5C96A; --rose: #F08DBA; --indigo: #A3ADF5; --blue: #6CB4E6; color-scheme: dark; }
 * { box-sizing: border-box; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0;
@@ -43,7 +43,7 @@ a.item:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .desc { color: var(--muted); font-size: 0.93rem; }
 .pkg { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
 code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-.g-bh { --g: var(--teal); } .g-st { --g: var(--amber); } .g-cr { --g: var(--violet); } .g-mx { --g: var(--slate); } .g-ar { --g: var(--slate); } .g-pr { --g: var(--olive); } .g-md { --g: var(--rose); } .g-cc { --g: var(--indigo); }
+.g-bh { --g: var(--teal); } .g-st { --g: var(--amber); } .g-cr { --g: var(--violet); } .g-mx { --g: var(--slate); } .g-ar { --g: var(--slate); } .g-pr { --g: var(--olive); } .g-md { --g: var(--rose); } .g-cc { --g: var(--indigo); } .g-ap { --g: var(--blue); }
 .tag { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters button {
@@ -84,7 +84,7 @@ li[hidden] { display: none; }
   </section>
 
   <nav class="filters" aria-label="Filtrar por grupo">
-    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">49</span></button>
+    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">51</span></button>
     <button type="button" class="g-bh" data-g="bh" aria-pressed="false">Comportamentais <span class="n">11</span></button>
     <button type="button" class="g-st" data-g="st" aria-pressed="false">Estruturais <span class="n">7</span></button>
     <button type="button" class="g-cr" data-g="cr" aria-pressed="false">Criacionais <span class="n">5</span></button>
@@ -92,10 +92,11 @@ li[hidden] { display: none; }
     <button type="button" class="g-pr" data-g="pr" aria-pressed="false">Princípios <span class="n">5</span></button>
     <button type="button" class="g-md" data-g="md" aria-pressed="false">Modernos <span class="n">4</span></button>
     <button type="button" class="g-cc" data-g="cc" aria-pressed="false">Concorrência <span class="n">3</span></button>
+    <button type="button" class="g-ap" data-g="ap" aria-pressed="false">API e SDK <span class="n">2</span></button>
   </nav>
 
   <section aria-label="Exemplos em ordem crescente" style="display:flex;flex-direction:column;gap:10px">
-    <p class="count" id="count" aria-live="polite">49 exemplos</p>
+    <p class="count" id="count" aria-live="polite">51 exemplos</p>
     <ol id="list">
       <li data-g="bh"><a class="item g-bh" href="behavioral/01-strategy.html"><span class="num">01</span><span class="name">Strategy</span><span class="tag">Comportamental</span><span class="desc">Cálculo de frete: o switch duplicado que esquece um caso em runtime, uma classe por modalidade com elegibilidade própria, a política de escolha como Comparator e a estratégia como record de lambdas.</span><span class="pkg">src/main/java/designpatterns/behavioral/strategy</span></a></li>
       <li data-g="bh"><a class="item g-bh" href="behavioral/02-observer.html"><span class="num">02</span><span class="name">Observer</span><span class="tag">Comportamental</span><span class="desc">Pedido pago: chamadas diretas em que o analytics derruba o pagamento, observadores isolados, síncrono × assíncrono, o lapsed listener que vaza memória, eventos selados e Flow com backpressure.</span><span class="pkg">src/main/java/designpatterns/behavioral/observer</span></a></li>
@@ -146,6 +147,8 @@ li[hidden] { display: none; }
       <li data-g="md"><a class="item g-md" href="idioms/47-execute-around.html"><span class="num">47</span><span class="name">Execute Around e Fluent Interface</span><span class="tag">Moderno</span><span class="desc">Pool de 10 conexões: cancelamentos recusados que vazam conexões e travam o checkout, o <code>return</code> no meio da transação que perde estoque num COMMIT implícito, o <code>close()</code> que esconde a causa do erro e o relatório montado com setters, <code>inTransaction</code> e <code>withExportFile</code> com ROLLBACK e suprimidas, e try-with-resources com um relatório fluente e imutável.</span><span class="pkg">src/main/java/designpatterns/idioms/executearound</span></a></li>
       <li data-g="ar"><a class="item g-ar" href="architecture/48-aggregate.html"><span class="num">48</span><span class="name">Aggregate</span><span class="tag">Arquitetura</span><span class="desc">Pedido montado por carrinho, cupom, estoque e back-office: o modelo anêmico que aceita 4 de 7 comandos inválidos e cobra R$ 379,70 em vez de R$ 399,80, a raiz que guarda as invariantes, referencia outros agregados por id e recusa item depois do pagamento, 200 checkouts que travam 2 linhas em vez de 140, e um record imutável com <code>Accepted | Rejected</code> reconstruído pelos eventos.</span><span class="pkg">src/main/java/designpatterns/architecture/aggregate</span></a></li>
       <li data-g="ar"><a class="item g-ar" href="architecture/49-optimistic-offline-lock.html"><span class="num">49</span><span class="name">Optimistic Offline Lock</span><span class="tag">Arquitetura</span><span class="desc">Dois editores no mesmo produto do back-office: o salvar que apaga o preço da colega sem erro e o check-then-update que perde na corrida, a versão no WHERE que vira conflito, merge de três vias, last-writer-wins auditado e o lock pessimista abandonado por 30 minutos, e <code>Saved | Conflict</code> com ETag, If-Match e 412.</span><span class="pkg">src/main/java/designpatterns/architecture/optimisticlock</span></a></li>
+      <li data-g="ap"><a class="item g-ap" href="api/50-tolerant-reader.html"><span class="num">50</span><span class="name">Tolerant Reader e evolução de API</span><span class="tag">API e SDK</span><span class="desc">Leia só o que você usa e aceite o que ainda não conhece: o cliente sobrevive às mudanças compatíveis do servidor.</span><span class="pkg">src/main/java/designpatterns/api/tolerant</span></a></li>
+      <li data-g="ap"><a class="item g-ap" href="api/51-retry-backoff.html"><span class="num">51</span><span class="name">Retry com backoff, jitter e idempotência</span><span class="tag">API e SDK</span><span class="desc">Repita só o que adianta, espere cada vez mais com sorteio, respeite um prazo e use a mesma chave em toda tentativa.</span><span class="pkg">src/main/java/designpatterns/api/retry</span></a></li>
     </ol>
   </section>
 

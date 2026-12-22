@@ -83,6 +83,8 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 47 | Execute Around   | Moderno        | Pool de conexões, transação e relatório fluente | `idioms/executearound` | [docs](docs/idioms/47-execute-around.html) |
 | 48 | Aggregate        | Arquitetura    | Pedido com invariantes protegidas pela raiz | `architecture/aggregate` | [docs](docs/architecture/48-aggregate.html) |
 | 49 | Optimistic Offline Lock | Arquitetura    | Dois editores no mesmo produto do back-office | `architecture/optimisticlock` | [docs](docs/architecture/49-optimistic-offline-lock.html) |
+| 50 | Tolerant Reader e evolução de API | API e SDK      | SDK de cobranças diante de três versões da resposta da API | `api/tolerant` | [docs](docs/api/50-tolerant-reader.html) |
+| 51 | Retry com backoff, jitter e idempotência | API e SDK      | SDK de cobranças diante de um servidor instável | `api/retry` | [docs](docs/api/51-retry-backoff.html) |
 
 ## Estrutura
 
@@ -96,7 +98,8 @@ src/main/java/designpatterns/
 ├── architecture/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── principles/<princípio>/{before,after,modern}/ + XxxDemo.java
 ├── idioms/<pattern>/{before,after,modern}/ + XxxDemo.java   (grupo "Modernos")
-└── concurrency/<pattern>/{before,after,modern}/ + XxxDemo.java
+├── concurrency/<pattern>/{before,after,modern}/ + XxxDemo.java
+└── api/<pattern>/{before,after,modern}/ + XxxDemo.java
 docs/
 ├── index.html
 ├── behavioral/NN-<pattern>.html
@@ -105,7 +108,8 @@ docs/
 ├── architecture/NN-<pattern>.html
 ├── principles/NN-<princípio>.html
 ├── idioms/NN-<pattern>.html
-└── concurrency/NN-<pattern>.html
+├── concurrency/NN-<pattern>.html
+└── api/NN-<pattern>.html
 ```
 
 Para adicionar um exemplo: crie o pacote com os três subpacotes e a `XxxDemo`, registre uma linha em `Launcher.EXAMPLES`, crie a página em `docs/` e adicione a entrada em `docs/index.html` e nesta tabela.

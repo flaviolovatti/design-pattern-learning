@@ -1,5 +1,7 @@
 package designpatterns;
 
+import designpatterns.api.retry.RetryDemo;
+import designpatterns.api.tolerant.TolerantDemo;
 import designpatterns.architecture.acl.AclDemo;
 import designpatterns.architecture.aggregate.AggregateDemo;
 import designpatterns.architecture.datamapper.DataMapperDemo;
@@ -127,7 +129,9 @@ public final class Launcher {
             new Example("46", "immutability", "Imutabilidade, confinamento e locks", "concurrency/46-immutability.html", ImmutabilityDemo::main),
             new Example("47", "execute-around", "Execute Around e Fluent Interface", "idioms/47-execute-around.html", ExecuteAroundDemo::main),
             new Example("48", "aggregate", "Aggregate", "architecture/48-aggregate.html", AggregateDemo::main),
-            new Example("49", "optimistic-lock", "Optimistic Offline Lock", "architecture/49-optimistic-offline-lock.html", OptimisticLockDemo::main)
+            new Example("49", "optimistic-lock", "Optimistic Offline Lock", "architecture/49-optimistic-offline-lock.html", OptimisticLockDemo::main),
+            new Example("50", "tolerant-reader", "Tolerant Reader e evolução de API", "api/50-tolerant-reader.html", TolerantDemo::main),
+            new Example("51", "retry-backoff", "Retry com backoff, jitter e idempotência", "api/51-retry-backoff.html", RetryDemo::main)
     );
 
     private Launcher() {
