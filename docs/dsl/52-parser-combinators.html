@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parser combinators</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento sépia para Linguagens e DSL (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência, azul = API e SDK).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F5F3F0; --surface: #FFFFFF; --fg: #221D18; --muted: #6A6056; --line: #DED6CC;
+  --accent: #7A5C3E; --accent-soft: #F1E9E0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EEE8E1;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14110E; --surface: #1D1915; --fg: #EDE6DE; --muted: #A99C8F; --line: #3A322A;
+    --accent: #C9A27E; --accent-soft: #2C2218; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #17130F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14110E; --surface: #1D1915; --fg: #EDE6DE; --muted: #A99C8F; --line: #3A322A;
+  --accent: #C9A27E; --accent-soft: #2C2218; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #17130F;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de sim e não do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html" aria-current="page">52 Parser combinators</a>
+  </nav>
+  <span class="eyebrow">52 · Linguagens e DSL</span>
+  <h1>Parser combinators</h1>
+  <p class="lede">Uma DSL externa precisa de um parser. Cortar o texto com split funciona até o primeiro parêntese. A descida recursiva, que o Interpreter (23) já mostra, é o caminho clássico. Os combinadores deixam a gramática declarada em poucas linhas, composta de funções pequenas que casam um pedaço do texto.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Escolha a técnica e o filtro digitado</h2>
+  <p class="hint">Veja qual técnica aguenta parênteses, precedência e um operador novo.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Como o filtro é lido</span><div class="seg" data-k="tec"><button data-v="split" aria-pressed="true">split de texto</button><button data-v="rec" aria-pressed="false">Descida recursiva</button><button data-v="comb" aria-pressed="false">Combinadores</button></div></div><div><span class="group-label">O que o usuário digita</span><div class="seg" data-k="pedido"><button data-v="simples" aria-pressed="true">valor > 100 and pais = BR</button><button data-v="paren" aria-pressed="false">valor > 100 and (pais = BR or tipo = FISICO)</button><button data-v="novo" aria-pressed="false">not pais = BR</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: split por "or" e por "and", e a resposta errada sem erro</h2>
+  <p>O filtro é cortado em pedaços por <code>or</code> e <code>and</code>. Com um parêntese, o nome do campo vira <code>(pais</code>, e o resultado é a lista vazia, sem nenhum erro. O único jeito de expressar a regra é repetir o que está dentro dos parênteses.</p>
+  <div class="codecol"><span class="file-tag">ANTES · FiltroPorString.java</span><pre><code><span class="k">public</span> <span class="k">static</span> <span class="k">boolean</span> aceita(<span class="k">String</span> filtro, Map&lt;<span class="k">String</span>, Object&gt; dados) {
+    <span class="k">for</span> (<span class="k">String</span> ou : filtro.split(" or ")) {            <span class="c">  // "or" primeiro: acidentalmente certo...</span>
+        <span class="k">boolean</span> todos = <span class="k">true</span>;
+        <span class="k">for</span> (<span class="k">String</span> e : ou.split(" and ")) {
+            <span class="k">String</span>[] p = e.trim().split(" ");             <span class="c">  // campo op valor</span>
+            Object real = dados.get(p[0]);
+            <span class="k">boolean</span> ok = p[1].equals("=") ? <span class="k">String</span>.valueOf(real).equals(p[2])
+                    : p[1].equals("&gt;") ? ((Number) real).longValue() &gt; Long.parseLong(p[2])
+                    : ((Number) real).longValue() &lt; Long.parseLong(p[2]);
+            todos &amp;= ok;                                  <span class="c">  // ...mas com "(" o campo vira "(valor" e quebra</span>
+        }
+        <span class="k">if</span> (todos) <span class="k">return</span> <span class="k">true</span>;
+    }
+    <span class="k">return</span> <span class="k">false</span>;
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Texto, parser, árvore, avaliação</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 150" role="img" aria-label="Do texto à árvore sintática e à avaliação"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">Texto</text><text x="105" y="72" text-anchor="middle" class="t-small">valor > 100 and (…)</text><path d="M190 55 H208" class="edge" marker-end="url(#ar)"/><rect x="210" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="295" y="52" text-anchor="middle" class="t-title">Parser</text><text x="295" y="72" text-anchor="middle" class="t-small">gramática</text><path d="M380 55 H398" class="edge" marker-end="url(#ar)"/><rect x="400" y="20" width="170" height="70" rx="12" class="box"/><text x="485" y="52" text-anchor="middle" class="t-title">Ast</text><text x="485" y="72" text-anchor="middle" class="t-small">E, Ou, Nao, Cmp</text><path d="M570 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">avaliar</text><text x="675" y="72" text-anchor="middle" class="t-small">switch sobre a árvore</text></svg></div><figcaption>O parser transforma texto em uma árvore selada. A avaliação é um switch exaustivo sobre essa árvore, separado do parser.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">A base</span>
+  <h2 id="af-h">A base: a descida recursiva do Interpreter (23)</h2>
+  <p>O <a href="../behavioral/23-interpreter.html">Interpreter (23)</a> já constrói este parser, no <code>RuleParser</code> das regras de promoção. A demo traz uma versão compacta na gramática do filtro só para comparar as duas técnicas sobre o mesmo texto: <code>expr</code> trata o <code>or</code>, <code>term</code> trata o <code>and</code> (que liga mais forte) e <code>factor</code> trata parênteses e comparações. A precedência vem da estrutura, e os erros dizem o token e o que era esperado. É essa mensagem que os combinadores simples não dão de graça.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">ParserRecursivo.java</span><pre><code><span class="k">private</span> <span class="k">final</span> List&lt;<span class="k">String</span>&gt; tokens = <span class="k">new</span> ArrayList&lt;&gt;();
+<span class="k">private</span> <span class="k">int</span> i = 0;
+
+<span class="k">public</span> ParserRecursivo(<span class="k">String</span> texto) {
+    Matcher m = TOKEN.matcher(texto);
+    <span class="k">int</span> fim = 0;
+    <span class="k">while</span> (m.find() &amp;&amp; m.start() == fim) {
+        tokens.add(m.group(1));
+        fim = m.end();
+    }
+    <span class="k">if</span> (fim != texto.stripTrailing().length()) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("caractere inesperado na posição " + fim);
+}
+
+<span class="k">public</span> <span class="k">static</span> Ast analisar(<span class="k">String</span> texto) {
+    <span class="k">var</span> p = <span class="k">new</span> ParserRecursivo(texto);
+    Ast a = p.expr();
+    <span class="k">if</span> (p.i &lt; p.tokens.size()) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("sobrou \"" + p.tokens.get(p.i) + "\" no token " + (p.i + 1));
+    <span class="k">return</span> a;
+}
+
+<span class="k">private</span> Ast expr() {                                 <span class="c">  // expr := term ("or" term)*</span>
+    Ast a = term();
+    <span class="k">while</span> (tem("or")) {
+        i++;
+        a = <span class="k">new</span> Ast.Ou(a, term());
+    }
+    <span class="k">return</span> a;
+}
+
+<span class="k">private</span> Ast term() {                                 <span class="c">  // term := factor ("and" factor)*</span>
+    Ast a = factor();
+    <span class="k">while</span> (tem("and")) {
+        i++;
+        a = <span class="k">new</span> Ast.E(a, factor());
+    }
+    <span class="k">return</span> a;
+}
+
+<span class="k">private</span> Ast factor() {                               <span class="c">  // factor := "(" expr ")" | comparação</span>
+    <span class="k">if</span> (tem("(")) {
+        i++;
+        Ast a = expr();
+        esperar(")");
+        <span class="k">return</span> a;
+    }
+    <span class="k">String</span> campo = proximo("um nome de campo");
+    <span class="k">String</span> op = proximo("um operador");
+    <span class="k">if</span> (!op.matches("[&lt;&gt;=]")) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("esperava um operador (&lt;, &gt; ou =) mas veio \"" + op + "\" no token " + i);
+    <span class="k">String</span> valor = proximo("um valor");
+    Object v = valor.chars().allMatch(Character::isDigit) ? (Object) Long.parseLong(valor) : valor;
+    <span class="k">return</span> <span class="k">new</span> Ast.Cmp(campo, op, v);
+}
+
+<span class="k">private</span> <span class="k">boolean</span> tem(<span class="k">String</span> t) {
+    <span class="k">return</span> i &lt; tokens.size() &amp;&amp; tokens.get(i).equals(t);
+}
+
+<span class="k">private</span> <span class="k">void</span> esperar(<span class="k">String</span> t) {
+    <span class="k">if</span> (!tem(t)) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("esperava \"" + t + "\" no token " + (i + 1));
+    i++;
+}
+
+<span class="k">private</span> <span class="k">String</span> proximo(<span class="k">String</span> o) {
+    <span class="k">if</span> (i &gt;= tokens.size()) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("esperava " + o + " mas o texto acabou");
+    <span class="k">return</span> tokens.get(i++);
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: parser como função e a gramática por composição</h2>
+  <p>Cada <code>Parser&lt;T&gt;</code> é uma função de texto e posição para valor e nova posição. <code>ou</code>, <code>e</code> e <code>map</code> combinam parsers, e <code>encadear</code> cria a associação à esquerda. Acrescentar o <code>not</code> é uma linha, o que o parser recursivo exigiria em vários pontos.</p>
+  <div class="codecol"><span class="file-tag">Combinadores.java</span><pre><code><span class="k">public</span> <span class="k">record</span> Passo&lt;T&gt;(T valor, <span class="k">int</span> proximo) { }
+
+@FunctionalInterface
+<span class="k">public</span> <span class="k">interface</span> Parser&lt;T&gt; {
+    Optional&lt;Passo&lt;T&gt;&gt; analisar(<span class="k">String</span> in, <span class="k">int</span> pos);
+
+    <span class="k">default</span> &lt;U&gt; Parser&lt;U&gt; map(Function&lt;T, U&gt; f) {
+        <span class="k">return</span> (in, pos) -&gt; analisar(in, pos).map(p -&gt; <span class="k">new</span> Passo&lt;&gt;(f.apply(p.valor()), p.proximo()));
+    }
+
+    <span class="k">default</span> Parser&lt;T&gt; ou(Parser&lt;T&gt; outro) {
+        <span class="k">return</span> (in, pos) -&gt; analisar(in, pos).or(() -&gt; outro.analisar(in, pos));
+    }
+
+    <span class="k">default</span> &lt;U, R&gt; Parser&lt;R&gt; e(Parser&lt;U&gt; depois, java.util.function.BiFunction&lt;T, U, R&gt; junta) {
+        <span class="k">return</span> (in, pos) -&gt; analisar(in, pos).flatMap(a -&gt; depois.analisar(in, a.proximo())
+                .map(b -&gt; <span class="k">new</span> Passo&lt;&gt;(junta.apply(a.valor(), b.valor()), b.proximo())));
+    }
+}
+
+<span class="k">static</span> Parser&lt;<span class="k">String</span>&gt; regex(<span class="k">String</span> r) {                <span class="c">  // pula espaços e casa uma expressão regular</span>
+    Pattern p = Pattern.compile("\\s*(" + r + ")");
+    <span class="k">return</span> (in, pos) -&gt; {
+        <span class="k">var</span> m = p.matcher(in).region(pos, in.length());
+        <span class="k">return</span> m.lookingAt() ? Optional.of(<span class="k">new</span> Passo&lt;&gt;(m.group(1), m.end())) : Optional.empty();
+    };
+}
+
+<span class="k">static</span> &lt;T&gt; Parser&lt;T&gt; preguica(Supplier&lt;Parser&lt;T&gt;&gt; s) { <span class="c">  // permite a recursão da gramática</span>
+    <span class="k">return</span> (in, pos) -&gt; s.get().analisar(in, pos);
+}
+
+<span class="k">static</span> &lt;T&gt; Parser&lt;T&gt; encadear(Parser&lt;T&gt; p, Parser&lt;BinaryOperator&lt;T&gt;&gt; op) {
+    <span class="k">return</span> (in, pos) -&gt; p.analisar(in, pos).map(primeiro -&gt; {
+        T acc = primeiro.valor();
+        <span class="k">int</span> at = primeiro.proximo();
+        <span class="k">while</span> (<span class="k">true</span>) {
+            <span class="k">var</span> o = op.analisar(in, at);
+            <span class="k">if</span> (o.isEmpty()) break;
+            <span class="k">var</span> prox = p.analisar(in, o.get().proximo());
+            <span class="k">if</span> (prox.isEmpty()) break;
+            acc = o.get().valor().apply(acc, prox.get().valor());
+            at = prox.get().proximo();
+        }
+        <span class="k">return</span> <span class="k">new</span> Passo&lt;&gt;(acc, at);
+    });
+}
+
+<span class="k">public</span> <span class="k">static</span> Parser&lt;Ast&gt; gramatica(<span class="k">boolean</span> comNao) {
+    Parser&lt;<span class="k">String</span>&gt; campo = regex("(?!(?:and|or|not)\\b)[A-Za-z_]\\w*");
+    Parser&lt;<span class="k">String</span>&gt; operador = regex("[&lt;&gt;=]");
+    Parser&lt;Object&gt; valor = regex("\\d+").map(s -&gt; (Object) Long.parseLong(s)).ou(regex("[A-Za-z_]\\w*").map(s -&gt; (Object) s));
+    Parser&lt;Ast&gt; comparacao = campo.e(operador, (c, o) -&gt; <span class="k">new</span> <span class="k">String</span>[]{c, o}).e(valor, (co, v) -&gt; (Ast) <span class="k">new</span> Ast.Cmp(co[0], co[1], v));
+    Parser&lt;Ast&gt; parenteses = regex("\\(").e(preguica(() -&gt; expr(comNao)), (p, a) -&gt; a).e(regex("\\)"), (a, p) -&gt; a);
+    Parser&lt;Ast&gt; fator = parenteses.ou(comparacao);
+    <span class="k">if</span> (comNao) fator = regex("not\\b").e(preguica(() -&gt; gramatica(<span class="k">true</span>)), (n, a) -&gt; (Ast) <span class="k">new</span> Ast.Nao(a)).ou(fator);
+    <span class="k">return</span> fator;
+}
+
+<span class="k">private</span> <span class="k">static</span> Parser&lt;Ast&gt; expr(<span class="k">boolean</span> comNao) {
+    Parser&lt;Ast&gt; termo = encadear(gramatica(comNao), regex("and\\b").map(x -&gt; (BinaryOperator&lt;Ast&gt;) Ast.E::<span class="k">new</span>));
+    <span class="k">return</span> encadear(termo, regex("or\\b").map(x -&gt; (BinaryOperator&lt;Ast&gt;) Ast.Ou::<span class="k">new</span>));
+}
+
+<span class="k">public</span> <span class="k">static</span> Ast analisar(<span class="k">String</span> texto, <span class="k">boolean</span> comNao) {
+    <span class="k">var</span> r = expr(comNao).analisar(texto, 0).orElseThrow(() -&gt; <span class="k">new</span> IllegalArgumentException("não entendi o filtro"));
+    <span class="k">if</span> (!texto.substring(r.proximo()).isBlank()) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("sobrou \"" + texto.substring(r.proximo()).strip() + "\" na posição " + r.proximo());
+    <span class="k">return</span> r.valor();
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Mensagens de erro</h3><p>Combinadores simples só sabem dizer "não casou". Boas mensagens exigem trabalho extra, como rastrear o ponto de falha mais distante.</p></div><div class="note warn"><h3>Recursão à esquerda</h3><p>Uma regra que começa chamando a si mesma entra em laço. A gramática precisa ser reescrita, como o `encadear` faz.</p></div><div class="note bad"><h3>Não use para formatos que já têm parser</h3><p>JSON, XML, YAML e SQL têm bibliotecas maduras. O parser feito à mão é para linguagens suas, pequenas.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma linguagem pequena (filtros, regras, expressões) escrita por quem não é programador, ou guardada em configuração.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="../behavioral/23-interpreter.html">Interpreter (23)</a></td><td>O mesmo parser de descida recursiva e a avaliação da árvore. Aqui o foco é a outra forma de produzir a árvore: por composição de funções.</td></tr><tr><td><a href="../idioms/47-execute-around.html">Execute Around e Fluent Interface (47)</a></td><td>A DSL interna, escrita em Java, dispensa o parser. A seção "Da Fluent Interface à DSL interna" do 47 compara as duas.</td></tr><tr><td>Composite (13)</td><td>A árvore sintática é um composite.</td></tr><tr><td>Visitor (22)</td><td>O switch sobre a árvore substitui o visitante.</td></tr><tr><td>Specification (25)</td><td>O filtro avaliado é uma specification montada a partir de texto.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>O que é um parser combinator?</summary><p>Uma função que casa um pedaço de texto, junto com operadores que combinam parsers menores em maiores (sequência, alternativa, repetição).</p></details><details><summary>Por que "and" liga mais forte que "or"?</summary><p>Por causa da estrutura da gramática: "or" combina termos, e cada termo já agrupa os "and". Não existe uma tabela de precedência.</p></details><details><summary>Descida recursiva ou gerador de parser?</summary><p>A mão serve para linguagens pequenas e dá o controle dos erros. Um gerador (ANTLR) compensa para gramáticas grandes.</p></details><details><summary>O que é recursão à esquerda?</summary><p>Uma regra como expr := expr "or" term, que chama a si mesma antes de consumir um caractere. Resolve-se com repetição, como no `encadear`.</p></details><details><summary>Como testar um parser?</summary><p>Com casos que devem passar, com a árvore esperada e com casos que devem falhar, conferindo a posição do erro.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=52
+./mvnw -q compile exec:java -Dexec.args=parser-combinators</pre>
+  <p class="hint">Cenários: o split que devolve lista vazia, a descida recursiva do 23 com erros úteis, os combinadores com os mesmos textos errados lado a lado, e a extensão com o not. Saída real da demo:</p>
+  <pre class="where">=================================================
+Cenário 1 — Antes: split de texto, sem parênteses
+=================================================
+  "valor &gt; 100 and pais = BR" → [p1]
+  "valor &gt; 100 and (pais = BR or tipo = FISICO)" → []   ← sem erro nenhum, e a resposta certa seria [p1, p2]
+  sem parênteses, o único jeito de escrever a regra é duplicar o que está dentro deles.
+
+======================================================================================
+Cenário 2 — A base: a descida recursiva do Interpreter (23), na gramática deste filtro
+======================================================================================
+  é o desenho do RuleParser do 23: uma função por regra, do que liga mais fraco (or) ao mais forte (parênteses).
+  "valor &gt; 100 and (pais = BR or tipo = FISICO)" → [p1, p2]
+  "valor &gt; 100 and pais = BR or tipo = FISICO" → [p1, p2, p4]
+  a segunda não tem parênteses: "and" liga antes de "or", então é (valor &gt; 100 e BR) ou FISICO.
+  "valor 100" → esperava um operador (&lt;, &gt; ou =) mas veio "100" no token 2
+  "(valor &gt; 100" → esperava ")" no token 5
+  "valor &gt; 100 pais = BR" → sobrou "pais" no token 4
+
+=========================================================================
+Cenário 3 — Java moderno: combinadores, a gramática é a própria definição
+=========================================================================
+  "valor &gt; 100 and (pais = BR or tipo = FISICO)" → [p1, p2]
+  árvore: E[a=Cmp[campo=valor, op=&gt;, valor=100], b=Ou[a=Cmp[campo=pais, op==, valor=BR], b=Cmp[campo=tipo, op==, valor=FISICO]]]
+  os mesmos textos errados do cenário 2, nos dois parsers:
+    "valor 100"
+      à mão:        esperava um operador (&lt;, &gt; ou =) mas veio "100" no token 2
+      combinadores: não entendi o filtro
+    "(valor &gt; 100"
+      à mão:        esperava ")" no token 5
+      combinadores: não entendi o filtro
+    "valor &gt; 100 pais = BR"
+      à mão:        sobrou "pais" no token 4
+      combinadores: sobrou "pais = BR" na posição 11
+  o combinador simples só sabe que não casou. A mensagem boa da descida recursiva tem de ser construída à parte.
+
+============================================================================
+Cenário 4 — Estender a linguagem: acrescentar "not" é uma linha na gramática
+============================================================================
+  sem a extensão: não entendi o filtro
+  com a extensão: "not pais = BR and valor &gt; 100" → [p2, p3]
+  árvore: E[a=Nao[a=Cmp[campo=pais, op==, valor=BR]], b=Cmp[campo=valor, op=&gt;, valor=100]]
+  no RuleParser do 23, o "não" também é um método curto. O ganho dos combinadores não é tamanho:
+  é a gramática virar um valor que se monta, se combina e se estende em tempo de execução.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"tec": "split", "pedido": "simples"};
+  const calc = function (sel) {
+  const t = sel.tec, p = sel.pedido;
+  const suporta = p === "simples" || (p === "paren" && t !== "split") || (p === "novo" && t === "comb");
+  const rows = [
+    ["Entende \"" + (p === "simples" ? "and" : p === "paren" ? "parênteses" : "not") + "\"", suporta, suporta ? "interpretado corretamente" : t === "split" ? "devolve lista vazia sem aviso" : "erro de sintaxe (o parser não conhece a palavra)"],
+    ["Precedência de and sobre or", t !== "split", t === "split" ? "só por acaso, pela ordem dos splits" : "faz parte da gramática"],
+    ["Erro aponta a posição do problema", t === "rec", t === "split" ? "nenhuma, ou uma exceção sem relação" : t === "rec" ? "informa o token e o que esperava" : "só diz que não casou: \"não entendi o filtro\""],
+    ["A gramática se lê no código", t === "comb", t === "comb" ? "uma linha por regra, em forma declarativa" : t === "rec" ? "uma função por regra, escondida entre ifs" : "não existe gramática"],
+    ["Estender com um operador novo", t !== "split", t === "comb" ? "uma linha na gramática" : t === "rec" ? "um método curto, como o \"não\" do RuleParser do 23" : "reescrever"]];
+  const total = rows.filter(r => r[1]).length;
+  return { rows, verdict: [total >= 5 ? "ok" : total >= 3 ? "" : "bad", total + " de 5 pontos a favor."], tip: "Combinadores simples dão mensagens de erro mais pobres que a descida recursiva escrita à mão. Mensagens boas exigem rastrear o ponto de falha mais distante." };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>
