@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Store e reducer (Flux e Redux)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento ameixa para UI (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência, azul = API e SDK, sépia = Linguagens e DSL, ferrugem = integração).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F5F2F5; --surface: #FFFFFF; --fg: #211A22; --muted: #665A68; --line: #DDD3DE;
+  --accent: #87358F; --accent-soft: #F3E4F4;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EEE7EF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141015; --surface: #1D171E; --fg: #ECE3ED; --muted: #A99BAB; --line: #382D3A;
+    --accent: #DB97E0; --accent-soft: #2E2030; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #171218;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141015; --surface: #1D171E; --fg: #ECE3ED; --muted: #A99BAB; --line: #382D3A;
+  --accent: #DB97E0; --accent-soft: #2E2030; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #171218;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de sim e não do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
+    <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
+    <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../ui/56-mvvm.html">56 MVP e MVVM</a>
+    <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../ui/56-mvvm.html">56 MVP e MVVM</a>
+    <a href="../ui/57-store-reducer.html" aria-current="page">57 Store e reducer</a>
+  </nav>
+  <span class="eyebrow">57 · UI</span>
+  <h1>Store e reducer (Flux e Redux)</h1>
+  <p class="lede">Quando muitas partes da tela mexem no mesmo dado, ninguém sabe quem mudou o quê. O Flux inverte: o estado só muda por ações nomeadas, passando por uma função pura. Disso saem, quase de graça, o desfazer, o registro e a reprodução de um erro. O <a href="../behavioral/21-mediator.html">Mediator (21)</a> já usa um reducer para coordenar uma tela; aqui o Store vira a arquitetura do estado da aplicação, com inscrição, middleware e histórico.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Compare três formas de manter o estado de uma tela</h2>
+  <p class="hint">Troque o modelo e veja que capacidades aparecem quando toda mudança passa por uma ação.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Como o estado é mantido</span><div class="seg" data-k="modelo"><button data-v="mut" aria-pressed="true">Lista mutável compartilhada</button><button data-v="store" aria-pressed="false">Store + reducer puro</button><button data-v="hist" aria-pressed="false">Store com histórico e registro</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: ids repetidos e nenhuma pista de como se chegou lá</h2>
+  <p>A lista é pública e mutável. Depois de remover a primeira tarefa, o id da próxima usa o tamanho da lista e repete um id existente, então <code>concluir(2)</code> marca duas tarefas. Quando algo assim aparece, não há registro do que aconteceu nem como desfazer.</p>
+  <div class="codecol"><span class="file-tag">ANTES · ListaMutavel.java</span><pre><code><span class="k">public</span> <span class="k">final</span> List&lt;Tarefa&gt; tarefas = <span class="k">new</span> ArrayList&lt;&gt;();    <span class="c">// qualquer parte da tela lê e altera</span>
+
+<span class="k">public</span> <span class="k">void</span> adicionar(<span class="k">String</span> titulo) {
+    tarefas.add(<span class="k">new</span> Tarefa(tarefas.size() + 1, titulo));   <span class="c">// ids repetem depois de remover</span>
+}
+
+<span class="k">public</span> <span class="k">void</span> concluir(<span class="k">int</span> id) {
+    <span class="k">for</span> (Tarefa t : tarefas) <span class="k">if</span> (t.id == id) t.feita = <span class="k">true</span>;
+}
+
+<span class="k">public</span> <span class="k">void</span> remover(<span class="k">int</span> id) {
+    tarefas.removeIf(t -&gt; t.id == id);
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Ação, reducer, estado, tela</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 110" role="img" aria-label="Fluxo de dados em um só sentido"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">Tela</text><text x="105" y="72" text-anchor="middle" class="t-small">despacha uma ação</text><path d="M190 55 H208" class="edge" marker-end="url(#ar)"/><rect x="210" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="295" y="52" text-anchor="middle" class="t-title">Reducer</text><text x="295" y="72" text-anchor="middle" class="t-small">(estado, ação) → estado</text><path d="M380 55 H398" class="edge" marker-end="url(#ar)"/><rect x="400" y="20" width="170" height="70" rx="12" class="box"/><text x="485" y="52" text-anchor="middle" class="t-title">Estado</text><text x="485" y="72" text-anchor="middle" class="t-small">imutável, único</text><path d="M570 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">Tela</text><text x="675" y="72" text-anchor="middle" class="t-small">lê e se redesenha</text></svg></div><figcaption>O fluxo é de mão única: a tela nunca altera o estado, só pede uma ação. O reducer é a única linha que produz o estado seguinte.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: o Store genérico</h2>
+  <p>O <code>Store</code> guarda o estado e uma função <code>Reducer</code>. <code>despachar</code> aplica o reducer e avisa quem se inscreveu. Como o reducer é puro, um teste só chama a função.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">Store.java</span><pre><code>@FunctionalInterface
+<span class="k">public</span> <span class="k">interface</span> Reducer&lt;S, A&gt; {
+    S reduce(S estado, A acao);
+}
+
+<span class="k">private</span> <span class="k">final</span> Reducer&lt;S, A&gt; reducer;
+<span class="k">private</span> <span class="k">final</span> List&lt;Consumer&lt;S&gt;&gt; inscritos = <span class="k">new</span> ArrayList&lt;&gt;();
+<span class="k">private</span> S estado;
+
+<span class="k">public</span> Store(S inicial, Reducer&lt;S, A&gt; reducer) {
+    <span class="k">this</span>.estado = inicial;
+    <span class="k">this</span>.reducer = reducer;
+}
+
+<span class="k">public</span> S estado() {
+    <span class="k">return</span> estado;
+}
+
+<span class="k">public</span> <span class="k">void</span> inscrever(Consumer&lt;S&gt; c) {
+    inscritos.add(c);
+}
+
+<span class="k">public</span> <span class="k">void</span> despachar(A acao) {
+    estado = reducer.reduce(estado, acao);        <span class="c">// a única linha que altera o estado</span>
+    inscritos.forEach(c -&gt; c.accept(estado));
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: ações seladas, histórico e middleware</h2>
+  <p>As ações são records de uma interface selada e o reducer é um <code>switch</code> exaustivo, então uma ação nova que ninguém tratou nem compila. O histórico guarda cada estado, e o registro de ações permite refazer tudo do zero. Ao voltar e despachar uma ação nova, o futuro sai do histórico e do registro ao mesmo tempo; se ficasse no registro, o replay traria ações que o usuário desfez. Cada middleware envolve o despacho e os middlewares anteriores, como decorators empilhados.</p>
+  <div class="codecol"><span class="file-tag">Tarefas.java</span><pre><code><span class="k">public</span> <span class="k">record</span> Tarefa(<span class="k">int</span> id, <span class="k">String</span> titulo, <span class="k">boolean</span> feita) { }
+
+<span class="k">public</span> <span class="k">record</span> Estado(List&lt;Tarefa&gt; tarefas, <span class="k">int</span> proximoId) {
+    <span class="k">public</span> Estado {
+        tarefas = List.copyOf(tarefas);
+    }
+}
+
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">interface</span> Acao {
+    <span class="k">record</span> Adicionar(<span class="k">String</span> titulo) <span class="k">implements</span> Acao { }
+    <span class="k">record</span> Concluir(<span class="k">int</span> id) <span class="k">implements</span> Acao { }
+    <span class="k">record</span> Remover(<span class="k">int</span> id) <span class="k">implements</span> Acao { }
+}
+
+<span class="k">public</span> <span class="k">static</span> Estado reduzir(Estado e, Acao a) {
+    <span class="k">return</span> <span class="k">switch</span> (a) {
+        <span class="k">case</span> Acao.Adicionar(<span class="k">var</span> titulo) -&gt; {
+            <span class="k">var</span> novas = <span class="k">new</span> ArrayList&lt;&gt;(e.tarefas());
+            novas.add(<span class="k">new</span> Tarefa(e.proximoId(), titulo, <span class="k">false</span>));
+            <span class="k">yield</span> <span class="k">new</span> Estado(novas, e.proximoId() + 1);
+        }
+        <span class="k">case</span> Acao.Concluir(<span class="k">var</span> id) -&gt; <span class="k">new</span> Estado(e.tarefas().stream()
+                .map(t -&gt; t.id() == id ? <span class="k">new</span> Tarefa(t.id(), t.titulo(), <span class="k">true</span>) : t).toList(), e.proximoId());
+        <span class="k">case</span> Acao.Remover(<span class="k">var</span> id) -&gt; <span class="k">new</span> Estado(e.tarefas().stream().filter(t -&gt; t.id() != id).toList(), e.proximoId());
+    };
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">final</span> <span class="k">class</span> Loja {
+    <span class="k">private</span> <span class="k">final</span> List&lt;Estado&gt; historico = <span class="k">new</span> ArrayList&lt;&gt;(List.of(<span class="k">new</span> Estado(List.of(), 1)));
+    <span class="k">private</span> <span class="k">final</span> List&lt;Acao&gt; registro = <span class="k">new</span> ArrayList&lt;&gt;();
+    <span class="k">private</span> <span class="k">int</span> posicao = 0;
+    <span class="k">private</span> UnaryOperator&lt;Consumer&lt;Acao&gt;&gt; middleware = proximo -&gt; proximo;
+
+    <span class="k">public</span> Estado estado() {
+        <span class="k">return</span> historico.get(posicao);
+    }
+
+    <span class="c">/** As ações que levam do estado inicial ao atual: as desfeitas não entram. */</span>
+    <span class="k">public</span> List&lt;Acao&gt; registro() {
+        <span class="k">return</span> List.copyOf(registro.subList(0, posicao));
+    }
+
+    <span class="c">/** Cada middleware novo envolve os anteriores: o primeiro registrado é o primeiro a ver a ação. */</span>
+    <span class="k">public</span> <span class="k">void</span> usar(UnaryOperator&lt;Consumer&lt;Acao&gt;&gt; m) {
+        <span class="k">var</span> anteriores = middleware;
+        middleware = proximo -&gt; anteriores.apply(m.apply(proximo));
+    }
+
+    <span class="k">public</span> <span class="k">void</span> despachar(Acao a) {
+        middleware.apply(<span class="k">this</span>::aplicar).accept(a);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> aplicar(Acao a) {
+        historico.subList(posicao + 1, historico.size()).clear();     <span class="c">// uma ação nova descarta o "futuro"</span>
+        registro.subList(posicao, registro.size()).clear();           <span class="c">// e as ações que levavam a ele</span>
+        historico.add(reduzir(estado(), a));
+        registro.add(a);
+        posicao++;
+    }
+
+    <span class="k">public</span> <span class="k">boolean</span> voltar() {
+        <span class="k">if</span> (posicao == 0) <span class="k">return</span> <span class="k">false</span>;
+        posicao--;
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">public</span> <span class="k">boolean</span> avancar() {
+        <span class="k">if</span> (posicao == historico.size() - 1) <span class="k">return</span> <span class="k">false</span>;
+        posicao++;
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Cerimônia</h3><p>Para um formulário simples, ação, reducer e Store são muito mais código do que um campo.</p></div><div class="note warn"><h3>Cópia do estado</h3><p>Cada ação cria um estado novo. Em coleções grandes, use estruturas persistentes ou divida o estado.</p></div><div class="note bad"><h3>Efeitos colaterais não entram no reducer</h3><p>Chamar a rede ou gravar em disco não cabe numa função pura. Eles vão para o middleware ou para quem despacha.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Estado compartilhado por várias partes da tela, necessidade de desfazer, de depurar sequências de ações ou de reproduzir o erro de um usuário.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="56-mvvm.html">MVP e MVVM (56)</a></td><td>O ViewModel guarda um estado observável; o Store acrescenta ações explícitas e histórico.</td></tr><tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>A ação é um comando como dado; o histórico faz o papel do undo.</td></tr><tr><td><a href="../behavioral/19-memento.html">Memento (19)</a></td><td>O histórico de estados imutáveis dispensa o memento.</td></tr><tr><td><a href="../behavioral/02-observer.html">Observer (02)</a></td><td>As telas se inscrevem no Store.</td></tr><tr><td><a href="../behavioral/21-mediator.html">Mediator (21)</a></td><td>A versão moderna do 21 já é um reducer: eventos selados e uma visão derivada, numa tela só. O 57 leva a mesma função pura para o estado da aplicação, com Store, inscrição, middleware e histórico.</td></tr><tr><td>Event Sourcing</td><td>É o mesmo registro de ações, aplicado ao servidor e guardado de forma durável.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>Por que o reducer precisa ser puro?</summary><p>Para que o mesmo estado e a mesma ação deem sempre o mesmo resultado. Só assim dá para reproduzir, testar e voltar no tempo.</p></details><details><summary>O que é um middleware?</summary><p>Uma camada em torno do despacho, onde entram log, métricas e chamadas de rede, sem sujar o reducer.</p></details><details><summary>Como desfazer funciona?</summary><p>Cada estado é imutável e fica numa lista. Desfazer é mover um ponteiro; uma ação nova descarta o futuro, no histórico e no registro de ações.</p></details><details><summary>Redux é Event Sourcing?</summary><p>Tem a mesma ideia de registrar as ações, mas no Redux o registro vive na memória do cliente. No Event Sourcing ele é a fonte de verdade durável.</p></details><details><summary>Uma loja global ou várias?</summary><p>Um estado por assunto costuma escalar melhor que um gigante. O ponto é cada mudança passar por uma ação.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=57
+./mvnw -q compile exec:java -Dexec.args=store-reducer</pre>
+  <p class="hint">Cenários: a lista mutável com ids repetidos, o Store genérico, o histórico com middleware e o estado refeito a partir do registro, mesmo depois de desfazer uma ação. Saída real da demo:</p>
+  <pre class="where">==================================================
+Cenário 1 — Antes: uma lista mutável compartilhada
+==================================================
+  id 2 [ ] Pagar boleto
+  id 2 [ ] Ligar para o banco
+  ids repetidos: duas tarefas com id 2. concluir(2) marca as duas.
+  id 2 [x] Pagar boleto
+  id 2 [x] Ligar para o banco
+  e não há como saber que ação levou a este estado, nem como desfazer.
+
+=========================================================
+Cenário 2 — Depois: um Store genérico com um reducer puro
+=========================================================
+  estado → 1
+  estado → 2
+  estado → 1
+  o reducer é uma função (estado, ação) → estado: testável sem Store e sem tela.
+
+================================================================================
+Cenário 3 — Java moderno: ações seladas, estado imutável, middleware e histórico
+================================================================================
+  → ação Adicionar[titulo=Comprar café]
+  → ação Adicionar[titulo=Pagar boleto]
+  → ação Concluir[id=1]
+  → ação Remover[id=2]
+  estado: [Tarefa[id=1, titulo=Comprar café, feita=true]]
+  voltar:  [Tarefa[id=1, titulo=Comprar café, feita=true], Tarefa[id=2, titulo=Pagar boleto, feita=false]]
+  voltar:  [Tarefa[id=1, titulo=Comprar café, feita=false], Tarefa[id=2, titulo=Pagar boleto, feita=false]]
+  avançar: [Tarefa[id=1, titulo=Comprar café, feita=true], Tarefa[id=2, titulo=Pagar boleto, feita=false]]
+
+=========================================================================
+Cenário 4 — O registro de ações reproduz o estado (e o bug de um usuário)
+=========================================================================
+  registro de 3 ações: [Adicionar[titulo=A], Adicionar[titulo=C], Remover[id=1]]
+  estado refeito do zero: [Tarefa[id=2, titulo=C, feita=false]]
+  idêntico ao da loja: true
+  o B desfeito saiu do registro junto com o futuro do histórico: se ficasse, o replay traria uma tarefa a mais.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"modelo": "mut"};
+  const calc = function (sel) {
+  const m = sel.modelo;
+  const rows = [
+    ["Um único lugar altera o estado", m !== "mut", m === "mut" ? "qualquer parte da tela mexe na lista" : "só o reducer, chamado pelo despachar"],
+    ["Cada mudança é uma ação com nome", m !== "mut", m === "mut" ? "só se vê o resultado" : "Adicionar, Concluir, Remover"],
+    ["Testar é chamar uma função", m !== "mut", m === "mut" ? "é preciso montar o objeto e mexer nele" : "reduzir(estado, ação) devolve o novo estado"],
+    ["Desfazer e refazer", m === "hist", m === "hist" ? "o histórico guarda cada estado" : "não existe"],
+    ["Reproduzir o bug de um usuário", m === "hist", m === "hist" ? "o registro de ações refaz o estado do zero" : "só com o relato dele"]];
+  const bons = rows.filter(r => r[1]).length;
+  return { rows, verdict: [bons >= 5 ? "ok" : bons >= 3 ? "" : "bad", bons + " de 5 pontos a favor."], tip: "O preço: cada mudança copia o estado. Com listas enormes, use estruturas persistentes." };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>

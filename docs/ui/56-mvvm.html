@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MVP e MVVM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento ameixa para UI (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência, azul = API e SDK, sépia = Linguagens e DSL, ferrugem = integração).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F5F2F5; --surface: #FFFFFF; --fg: #211A22; --muted: #665A68; --line: #DDD3DE;
+  --accent: #87358F; --accent-soft: #F3E4F4;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #EEE7EF;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141015; --surface: #1D171E; --fg: #ECE3ED; --muted: #A99BAB; --line: #382D3A;
+    --accent: #DB97E0; --accent-soft: #2E2030; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #171218;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141015; --surface: #1D171E; --fg: #ECE3ED; --muted: #A99BAB; --line: #382D3A;
+  --accent: #DB97E0; --accent-soft: #2E2030; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #171218;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de sim e não do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
+    <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
+    <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../ui/56-mvvm.html">56 MVP e MVVM</a>
+    <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
+    <a href="../ui/56-mvvm.html" aria-current="page">56 MVP e MVVM</a>
+    <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
+  </nav>
+  <span class="eyebrow">56 · UI</span>
+  <h1>MVP e MVVM</h1>
+  <p class="lede">Uma tela que calcula, formata e se atualiza sozinha não pode ser testada sem a tela e deixa as regiões se desencontrarem. MVP e MVVM separam o que decidir do que mostrar. A diferença entre eles é quem empurra: o Presenter chama a tela; o ViewModel publica um estado e as telas se inscrevem. O MVC clássico, em que o controlador recebe o evento e a visão lê o modelo, fica como contraste nas perguntas do fim.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Mude a arquitetura e o número de regiões da tela</h2>
+  <p class="hint">Em cada arquitetura, veja o que é testável sem interface, se as regiões ficam consistentes e quanto custa acrescentar mais uma.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Arquitetura da tela</span><div class="seg" data-k="arq"><button data-v="mon" aria-pressed="true">Tela que faz tudo</button><button data-v="mvp" aria-pressed="false">MVP (Presenter + Tela)</button><button data-v="mvvm" aria-pressed="false">MVVM (estado observável)</button></div></div><div><span class="group-label">Regiões na tela</span><div class="seg" data-k="vistas"><button data-v="2" aria-pressed="true">2 regiões</button><button data-v="5" aria-pressed="false">5 regiões</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: o mini-carrinho fica em 1 item depois de mudar a quantidade</h2>
+  <p>A tela guarda a quantidade, calcula o total com o cupom e atualiza duas regiões. Em <code>aoMudarQuantidade</code>, alguém esqueceu a segunda região, e o cabeçalho continua mostrando 1 item. A regra do cupom está dentro da tela, e testá-la exige uma tela.</p>
+  <div class="codecol"><span class="file-tag">ANTES · TelaCarrinhoLegada.java</span><pre><code><span class="k">private</span> <span class="k">int</span> quantidade = 1;
+<span class="k">private</span> <span class="k">final</span> <span class="k">long</span> preco = 2_500;
+<span class="k">private</span> <span class="k">String</span> cupom = "";
+<span class="k">public</span> <span class="k">String</span> textoTotal = "Total: " + brl(2_500);      <span class="c">// a região principal</span>
+<span class="k">public</span> <span class="k">String</span> textoMini = "1 item · " + brl(2_500);     <span class="c">// o mini-carrinho do cabeçalho</span>
+
+<span class="k">public</span> <span class="k">void</span> aoMudarQuantidade(<span class="k">int</span> nova) {
+    quantidade = nova;
+    textoTotal = "Total: " + brl(calcular());
+    <span class="c">// esqueceu de atualizar textoMini</span>
+}
+
+<span class="k">public</span> <span class="k">void</span> aoAplicarCupom(<span class="k">String</span> c) {
+    cupom = c;
+    textoTotal = "Total: " + brl(calcular());
+    textoMini = quantidade + " itens · " + brl(calcular());
+}
+
+<span class="k">private</span> <span class="k">long</span> calcular() {                                 <span class="c">// a regra de negócio dentro da tela</span>
+    <span class="k">long</span> sub = quantidade * preco;
+    <span class="k">if</span> (cupom.equals("BEMVINDO")) sub -= sub / 10;
+    <span class="k">if</span> (cupom.equals("FRETE5")) sub -= 500;
+    <span class="k">return</span> sub;
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Quem sabe o quê</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 110" role="img" aria-label="Tela, Presenter ou ViewModel e modelo de domínio"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">Tela(s)</text><text x="105" y="72" text-anchor="middle" class="t-small">só mostra e captura eventos</text><path d="M190 55 H303" class="edge" marker-end="url(#ar)"/><rect x="305" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="390" y="52" text-anchor="middle" class="t-title">Presenter / ViewModel</text><text x="390" y="72" text-anchor="middle" class="t-small">decide e guarda o estado</text><path d="M475 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">Carrinho</text><text x="675" y="72" text-anchor="middle" class="t-small">regra de negócio, sem tela</text></svg></div><figcaption>A dependência aponta sempre para o modelo. A tela conhece o Presenter, o Presenter conhece o modelo, e o modelo não conhece ninguém.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: MVP, com a tela como interface</h2>
+  <p>O <code>CarrinhoPresenter</code> recebe os eventos, chama o modelo e diz à <code>Tela</code> o que mostrar. Como a tela é uma interface, um teste a troca por uma lista e confere o fluxo. Mas cada região nova exige um método novo na interface e uma chamada nova no Presenter.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">CarrinhoPresenter.java</span><pre><code><span class="k">public</span> <span class="k">interface</span> Tela {
+    <span class="k">void</span> mostrarTotal(<span class="k">String</span> texto);
+
+    <span class="k">void</span> mostrarMini(<span class="k">String</span> texto);
+
+    <span class="k">void</span> mostrarErro(<span class="k">String</span> texto);
+}
+
+<span class="k">private</span> <span class="k">final</span> Tela tela;
+<span class="k">private</span> Carrinho carrinho = <span class="k">new</span> Carrinho(1, 2_500, "");
+
+<span class="k">public</span> CarrinhoPresenter(Tela tela) {
+    <span class="k">this</span>.tela = tela;
+    atualizar();
+}
+
+<span class="k">public</span> <span class="k">void</span> aoMudarQuantidade(<span class="k">int</span> q) {
+    carrinho = <span class="k">new</span> Carrinho(q, carrinho.precoUnitario(), carrinho.cupom());
+    atualizar();
+}
+
+<span class="k">public</span> <span class="k">void</span> aoAplicarCupom(<span class="k">String</span> c) {
+    <span class="k">var</span> novo = <span class="k">new</span> Carrinho(carrinho.quantidade(), carrinho.precoUnitario(), c);
+    <span class="k">if</span> (novo.desconto().isEmpty()) {
+        tela.mostrarErro("Cupom inválido: " + c);
+        <span class="k">return</span>;
+    }
+    carrinho = novo;
+    atualizar();
+}
+
+<span class="k">private</span> <span class="k">void</span> atualizar() {
+    tela.mostrarTotal("Total: " + brl(carrinho.total()));
+    tela.mostrarMini(carrinho.quantidade() + (carrinho.quantidade() == 1 ? " item · " : " itens · ") + brl(carrinho.total()));
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: estado como record e telas como funções puras</h2>
+  <p>O ViewModel mantém um <code>Estado</code> imutável e o publica a quem se inscreveu. As telas são funções do estado para texto, o que dá um teste de uma linha por estado. Uma região nova só se inscreve.</p>
+  <div class="codecol"><span class="file-tag">CarrinhoViewModel.java</span><pre><code><span class="k">public</span> <span class="k">record</span> Estado(<span class="k">int</span> quantidade, <span class="k">String</span> cupom, <span class="k">long</span> subtotal, <span class="k">long</span> desconto, <span class="k">long</span> total, <span class="k">String</span> erro) {
+    <span class="k">static</span> Estado de(Carrinho c, <span class="k">String</span> erro) {
+        <span class="k">return</span> <span class="k">new</span> Estado(c.quantidade(), c.cupom(), c.subtotal(), c.desconto().orElse(0L), c.total(), erro);
+    }
+}
+
+<span class="k">private</span> <span class="k">final</span> List&lt;Consumer&lt;Estado&gt;&gt; inscritos = <span class="k">new</span> ArrayList&lt;&gt;();
+<span class="k">private</span> Carrinho carrinho = <span class="k">new</span> Carrinho(1, 2_500, "");
+<span class="k">private</span> Estado estado = Estado.de(carrinho, <span class="k">null</span>);
+
+<span class="k">public</span> <span class="k">void</span> observar(Consumer&lt;Estado&gt; tela) {
+    inscritos.add(tela);
+    tela.accept(estado);                               <span class="c">// quem entra já recebe o estado atual</span>
+}
+
+<span class="k">public</span> <span class="k">void</span> mudarQuantidade(<span class="k">int</span> q) {
+    carrinho = <span class="k">new</span> Carrinho(q, carrinho.precoUnitario(), carrinho.cupom());
+    publicar(<span class="k">null</span>);
+}
+
+<span class="k">public</span> <span class="k">void</span> aplicarCupom(<span class="k">String</span> c) {
+    <span class="k">var</span> novo = <span class="k">new</span> Carrinho(carrinho.quantidade(), carrinho.precoUnitario(), c);
+    <span class="k">if</span> (novo.desconto().isEmpty()) {
+        publicar("Cupom inválido: " + c);
+        <span class="k">return</span>;
+    }
+    carrinho = novo;
+    publicar(<span class="k">null</span>);
+}
+
+<span class="k">private</span> <span class="k">void</span> publicar(<span class="k">String</span> erro) {
+    estado = Estado.de(carrinho, erro);
+    inscritos.forEach(t -&gt; t.accept(estado));
+}
+
+<span class="c">// As telas são funções puras do estado: o mesmo estado sempre produz o mesmo texto.</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">String</span> principal(Estado e) {
+    <span class="k">return</span> "Total: " + brl(e.total()) + (e.desconto() &gt; 0 ? " (desconto " + brl(e.desconto()) + ")" : "") + (e.erro() != <span class="k">null</span> ? " ⚠ " + e.erro() : "");
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">String</span> mini(Estado e) {
+    <span class="k">return</span> e.quantidade() + (e.quantidade() == 1 ? " item · " : " itens · ") + brl(e.total());
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Estado grande demais</h3><p>Um estado único que cresce sem parar vira um saco de campos. Divida por tela ou por assunto.</p></div><div class="note warn"><h3>Observável sem cancelamento</h3><p>Quem se inscreve e nunca sai vaza memória (o lapsed listener do Observer). Prefira um cancelamento explícito.</p></div><div class="note bad"><h3>Não é um framework</h3><p>O exemplo é a ideia. Em Android, SwiftUI ou React, o framework já traz o mecanismo de observação.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>A mesma informação aparece em mais de um lugar da tela, a regra precisa de teste rápido, ou há mais de uma interface (web, app) sobre o mesmo fluxo.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="../behavioral/02-observer.html">Observer (02)</a></td><td>É o mecanismo por baixo do MVVM: as telas observam o estado.</td></tr><tr><td><a href="../behavioral/21-mediator.html">Mediator (21)</a></td><td>O Presenter faz o papel de mediador entre a tela e o modelo.</td></tr><tr><td><a href="57-store-reducer.html">Store e reducer (57)</a></td><td>Leva o estado único e imutável mais longe, com ações explícitas.</td></tr><tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>Os eventos da tela viram comandos, o que permite desfazer e registrar.</td></tr><tr><td><a href="../architecture/26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>A Tela do MVP é uma porta; a interface gráfica é um adaptador.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>Qual a diferença entre MVC, MVP e MVVM?</summary><p>No MVC o controlador recebe o evento e a visão lê o modelo. No MVP o Presenter manda a visão mostrar. No MVVM o ViewModel expõe um estado e a visão o observa.</p></details><details><summary>Por que a tela deve ser "burra"?</summary><p>Para que a única parte difícil de testar seja a mais simples. Toda decisão fica onde dá para testar sem interface.</p></details><details><summary>O estado imutável ajuda em quê?</summary><p>Cada mudança é um valor novo, e comparar, registrar e repetir um estado é trivial. Evita telas lendo um valor pela metade.</p></details><details><summary>O ViewModel pode conhecer a tela?</summary><p>Não. Se conhecer, volta a ser um monolito disfarçado. Ele publica o estado e ignora quem lê.</p></details><details><summary>Onde fica a validação?</summary><p>A regra de negócio no modelo, e a decisão de como mostrar o erro no ViewModel.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=56
+./mvnw -q compile exec:java -Dexec.args=mvvm</pre>
+  <p class="hint">Cenários: a tela que esquece uma região, o MVP testado sem tela, o MVVM com duas regiões em sincronia e o estado comparado em teste. Saída real da demo:</p>
+  <pre class="where">=======================================================================
+Cenário 1 — Antes: a tela calcula e esquece de atualizar a outra região
+=======================================================================
+  principal: Total: R$ 75,00
+  mini:      1 item · R$ 25,00   ← parou em 1 item
+  depois do cupom: Total: R$ 67,50 | 3 itens · R$ 67,50
+  a regra do desconto mora na tela: para testá-la é preciso uma tela, e o outro canal de venda a reescreve.
+
+=====================================================
+Cenário 2 — MVP: o Presenter decide, a Tela só mostra
+=====================================================
+  total=Total: R$ 25,00
+  mini=1 item · R$ 25,00
+  total=Total: R$ 75,00
+  mini=3 itens · R$ 75,00
+  erro=Cupom inválido: INVENTADO
+  total=Total: R$ 70,00
+  mini=3 itens · R$ 70,00
+  a Tela foi trocada por uma lista: o fluxo inteiro foi verificado sem nenhuma interface gráfica.
+
+============================================================
+Cenário 3 — MVVM: um estado imutável, várias telas inscritas
+============================================================
+  [principal] Total: R$ 25,00
+  [mini]      1 item · R$ 25,00
+  — o usuário muda a quantidade para 3 —
+  [principal] Total: R$ 75,00
+  [mini]      3 itens · R$ 75,00
+  — o usuário digita um cupom inválido —
+  [principal] Total: R$ 75,00 ⚠ Cupom inválido: INVENTADO
+  [mini]      3 itens · R$ 75,00
+  — o usuário aplica BEMVINDO —
+  [principal] Total: R$ 67,50 (desconto R$ 7,50)
+  [mini]      3 itens · R$ 67,50
+
+=============================================================
+Cenário 4 — O estado é um valor: testar vira comparar records
+=============================================================
+  estados emitidos: 3
+  último: Estado[quantidade=2, cupom=FRETE5, subtotal=5000, desconto=500, total=4500, erro=null]
+  total esperado 2 × 25,00 − 5,00 = R$ 45,00 → ✓</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"arq": "mon", "vistas": "2"};
+  const calc = function (sel) {
+  const a = sel.arq, n = +sel.vistas;
+  const rows = [
+    ["A regra de negócio roda sem criar uma tela", a !== "mon", a === "mon" ? "o cálculo está dentro do evento da tela" : "o Presenter/ViewModel usa o modelo de domínio"],
+    ["Todas as regiões mostram sempre o mesmo valor", a !== "mon", a === "mon" ? "cada região tem seu código de atualização: " + n + " lugares para esquecer" : a === "mvp" ? "o atualizar() do Presenter chama todas as regiões juntas" : "todas observam o mesmo estado"],
+    ["Uma região nova entra sem mexer na lógica", a === "mvvm", a === "mvvm" ? "só se inscreve no estado" : a === "mvp" ? "um método novo na Tela e uma chamada nova no Presenter" : "mais um ponto de atualização em cada evento"],
+    ["O estado é um valor que se compara em teste", a === "mvvm", a === "mvvm" ? "assertEquals(estadoEsperado, estado)" : "é preciso inspecionar a tela ou uma tela falsa"],
+    ["Troca de tecnologia de interface sem reescrever a lógica", a !== "mon", a === "mon" ? "a lógica está colada na interface" : "só a camada de exibição muda"]];
+  const bons = rows.filter(r => r[1]).length;
+  return { rows, verdict: [bons >= 5 ? "ok" : bons >= 3 ? "" : "bad", bons + " de 5 pontos a favor."], tip: a === "mon" ? "Com " + n + " regiões, são " + n + " pontos em que uma atualização pode ser esquecida." : a === "mvp" ? "Com " + n + " regiões, o atualizar() do Presenter faz " + n + " chamadas: fica consistente, mas toda região nova passa por ele." : "" };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>
