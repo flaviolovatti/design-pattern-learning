@@ -86,6 +86,8 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 50 | Tolerant Reader e evolução de API | API e SDK      | SDK de cobranças diante de três versões da resposta da API | `api/tolerant` | [docs](docs/api/50-tolerant-reader.html) |
 | 51 | Retry com backoff, jitter e idempotência | API e SDK      | SDK de cobranças diante de um servidor instável | `api/retry` | [docs](docs/api/51-retry-backoff.html) |
 | 52 | Parser combinators | Linguagens e DSL | Filtros de pedidos escritos como texto: valor > 100 and (pais = BR or tipo = FISICO) | `dsl/combinators` | [docs](docs/dsl/52-parser-combinators.html) |
+| 53 | Content-Based Router | Integração (EIP) | Pedidos de uma loja roteados para logística, licenças e cobrança | `integration/router` | [docs](docs/integration/53-content-based-router.html) |
+| 54 | Splitter e Aggregator | Integração (EIP) | Cotar o prazo de um pedido com itens de quatro fornecedores | `integration/splitter` | [docs](docs/integration/54-splitter-aggregator.html) |
 
 ## Estrutura
 
@@ -101,7 +103,8 @@ src/main/java/designpatterns/
 ├── idioms/<pattern>/{before,after,modern}/ + XxxDemo.java   (grupo "Modernos")
 ├── concurrency/<pattern>/{before,after,modern}/ + XxxDemo.java
 ├── api/<pattern>/{before,after,modern}/ + XxxDemo.java
-└── dsl/<pattern>/{before,after,modern}/ + XxxDemo.java
+├── dsl/<pattern>/{before,after,modern}/ + XxxDemo.java
+└── integration/<pattern>/{before,after,modern}/ + XxxDemo.java
 docs/
 ├── index.html
 ├── behavioral/NN-<pattern>.html
@@ -112,7 +115,8 @@ docs/
 ├── idioms/NN-<pattern>.html
 ├── concurrency/NN-<pattern>.html
 ├── api/NN-<pattern>.html
-└── dsl/NN-<pattern>.html
+├── dsl/NN-<pattern>.html
+└── integration/NN-<pattern>.html
 ```
 
 Para adicionar um exemplo: crie o pacote com os três subpacotes e a `XxxDemo`, registre uma linha em `Launcher.EXAMPLES`, crie a página em `docs/` e adicione a entrada em `docs/index.html` e nesta tabela.

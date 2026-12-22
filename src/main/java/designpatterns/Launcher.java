@@ -40,6 +40,8 @@ import designpatterns.idioms.executearound.ExecuteAroundDemo;
 import designpatterns.idioms.nullobject.NullObjectDemo;
 import designpatterns.idioms.result.ResultDemo;
 import designpatterns.idioms.valueobject.ValueObjectDemo;
+import designpatterns.integration.router.RouterDemo;
+import designpatterns.integration.splitter.SplitterDemo;
 import designpatterns.principles.dip.DipDemo;
 import designpatterns.principles.isp.IspDemo;
 import designpatterns.principles.lsp.LspDemo;
@@ -133,7 +135,9 @@ public final class Launcher {
             new Example("49", "optimistic-lock", "Optimistic Offline Lock", "architecture/49-optimistic-offline-lock.html", OptimisticLockDemo::main),
             new Example("50", "tolerant-reader", "Tolerant Reader e evolução de API", "api/50-tolerant-reader.html", TolerantDemo::main),
             new Example("51", "retry-backoff", "Retry com backoff, jitter e idempotência", "api/51-retry-backoff.html", RetryDemo::main),
-            new Example("52", "parser-combinators", "Parser combinators", "dsl/52-parser-combinators.html", CombinatorsDemo::main)
+            new Example("52", "parser-combinators", "Parser combinators", "dsl/52-parser-combinators.html", CombinatorsDemo::main),
+            new Example("53", "content-based-router", "Content-Based Router", "integration/53-content-based-router.html", RouterDemo::main),
+            new Example("54", "splitter-aggregator", "Splitter e Aggregator", "integration/54-splitter-aggregator.html", SplitterDemo::main)
     );
 
     private Launcher() {
