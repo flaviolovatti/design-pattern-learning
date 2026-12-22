@@ -118,6 +118,7 @@ pre.caret { margin: 0; padding: 6px 8px; font-size: 0.78rem; color: var(--bad); 
     <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
     <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
     <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
   </nav>
   <span class="eyebrow">23 · Comportamental · GoF</span>
   <h1>Interpreter</h1>
@@ -409,6 +410,8 @@ Customers.ALL.stream().filter(compiled) → [Bruno]</pre>
         <tr><td><a href="../structural/16-flyweight.html">Flyweight</a></td><td>Terminais repetidos (o mesmo campo, o mesmo literal) podem ser compartilhados entre regras.</td></tr>
         <tr><td><a href="20-iterator.html">Iterator</a></td><td>O lexer é um iterador de tokens, e o parser o consome com <code>peek</code> e <code>next</code>.</td></tr>
         <tr><td>Specification (DDD)</td><td>As mesmas combinações <code>and</code>, <code>or</code> e <code>not</code> sobre predicados de domínio, montadas em código em vez de texto. É o que <code>compile</code> devolve.</td></tr>
+        <tr><td><a href="../dsl/52-parser-combinators.html">Parser combinators (52)</a></td><td>Outra forma de construir o parser: a gramática montada por composição de funções, comparada com esta descida recursiva sobre o mesmo tipo de regra. A gramática fica declarada; as mensagens de erro ficam mais pobres.</td></tr>
+        <tr><td><a href="../idioms/47-execute-around.html">Fluent Interface (47)</a></td><td>A DSL interna: a regra escrita em Java, sem texto e sem parser, quando quem a escreve é o time de engenharia.</td></tr>
       </tbody>
     </table>
   </div>

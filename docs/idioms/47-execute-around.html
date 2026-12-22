@@ -114,6 +114,7 @@
     <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
     <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
     <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
   </nav>
   <span class="eyebrow">47 · Modernos · Java</span>
   <h1>Execute Around e Fluent Interface</h1>
@@ -488,6 +489,17 @@ Reports.Report como record: of(orders, DECEMBER).where(PAGO)
     na interface fluente, cada passo já é um objeto válido e a cadeia é a própria API.</p>
 </section>
 
+<section aria-labelledby="dsl-h">
+  <span class="eyebrow">DSL interna</span>
+  <h2 id="dsl-h">Da Fluent Interface à DSL interna</h2>
+  <p>A cadeia <code>Report.of(orders).where(PAGO).in(DECEMBER).top(3)</code> já se lê como o pedido de quem quer o relatório. Quando o vocabulário é o do domínio e a API só deixa escrever frases que fazem sentido, a Fluent Interface vira uma DSL interna, no sentido do livro <em>Domain-Specific Languages</em>, de Fowler: uma linguagem pequena, escrita dentro do Java, que o compilador já sabe ler.</p>
+  <div class="notes">
+    <div class="note"><h3>Vocabulário do domínio</h3><p>Os nomes vêm de quem pede (<code>where</code>, <code>in</code>, <code>top</code>), não da implementação (<code>setFilter</code>, <code>setLimit</code>). Devolver <code>this</code> em todo método não faz uma linguagem: sem vocabulário e sem restrição, é só outra sintaxe.</p></div>
+    <div class="note"><h3>Um modelo por trás da frase</h3><p>A cadeia é só a sintaxe. O que ela monta é o modelo semântico: no Java moderno, o record <code>Report</code>, um valor que pode ser executado, impresso e testado sem passar pela cadeia.</p></div>
+    <div class="note"><h3>A gramática nos tipos</h3><p>Quando a ordem e a completude importam, cada passo devolve um tipo diferente: <code>top(...)</code> só existe em <code>Period</code>, que só <code>in(...)</code> devolve, como no step builder do <a href="../creational/08-builder.html">Builder (08)</a>. A frase errada não compila. O custo é uma interface por passo, e erros de compilação que falam de tipos, não da regra.</p></div>
+    <div class="note"><h3>Interna ou externa</h3><p>Se quem escreve a regra é o time de engenharia, a DSL interna dispensa o parser e ganha autocomplete, refatoração e checagem de tipos. Se a regra vem de fora do código (configuração, back-office, usuário), ela vira texto e precisa de um parser: é a DSL externa do <a href="../behavioral/23-interpreter.html">Interpreter (23)</a> e dos <a href="../dsl/52-parser-combinators.html">Parser combinators (52)</a>.</p></div>
+  </div>
+</section>
 <section aria-labelledby="when-h">
   <span class="eyebrow">Trade-offs</span>
   <h2 id="when-h">Quando não usar, e o que os patterns não resolvem</h2>
@@ -510,6 +522,8 @@ Reports.Report como record: of(orders, DECEMBER).where(PAGO)
       <tbody>
         <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>O <code>JdbcTemplate</code> é um Template Method em que o passo variável é um callback: exatamente o Execute Around, sem subclasse.</td></tr>
         <tr><td><a href="../creational/08-builder.html">Builder (08)</a></td><td>Também encadeia chamadas, mas acumula e termina num <code>build()</code>. A Fluent Interface não tem esse fim: cada passo já é o objeto.</td></tr>
+        <tr><td><a href="../behavioral/23-interpreter.html">Interpreter (23)</a></td><td>A DSL externa: a regra vira texto, e um parser monta a árvore que o Interpreter avalia. A Fluent Interface é a DSL interna, que dispensa o parser.</td></tr>
+        <tr><td><a href="../dsl/52-parser-combinators.html">Parser combinators (52)</a></td><td>Outra forma de escrever o parser da DSL externa: a gramática montada por composição de funções.</td></tr>
         <tr><td><a href="../structural/03-decorator.html">Decorator (03)</a></td><td>Medição e log em volta de uma operação podem ser um decorador da interface; o <code>timed(...)</code> faz o mesmo em volta de uma chamada só.</td></tr>
         <tr><td><a href="../structural/12-proxy.html">Proxy (12)</a></td><td><code>@Transactional</code> é Execute Around aplicado por um proxy, com a armadilha da autoinvocação.</td></tr>
         <tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>O trabalho passado ao helper é um comando: um objeto que representa uma ação a executar depois.</td></tr>
@@ -636,6 +650,7 @@ Reports.Report como record: of(orders, DECEMBER).where(PAGO)
     <details><summary>O que são exceções suprimidas?</summary><p>Quando o bloco lança e o <code>close()</code> também, a do bloco é a principal e a do close é anexada com <code>addSuppressed</code>. Sem isso, um <code>finally</code> que lança substitui a exceção original, e a causa real some do log.</p></details>
     <details><summary>Por que um return no meio da transação é perigoso?</summary><p>Sai sem COMMIT nem ROLLBACK, e o que acontece fica a cargo do driver no fechamento: alguns descartam, outros confirmam. O exemplo mostra 10 unidades de estoque sumindo por um COMMIT implícito.</p></details>
     <details><summary>Como impedir que um passo obrigatório seja esquecido numa API fluente?</summary><p>Com tipos diferentes por passo: o método que vem depois só existe no objeto que o passo obrigatório devolve. No exemplo, <code>top(...)</code> só existe em <code>Period</code>, que só <code>in(...)</code> cria. É o mesmo truque do step builder do Builder (08).</p></details>
+    <details><summary>Qual é a diferença entre uma DSL interna e uma externa?</summary><p>A interna é escrita na própria linguagem de programação, como a cadeia do relatório: não precisa de parser e ganha os tipos e as ferramentas do Java, mas só quem programa a escreve. A externa tem texto próprio, guardado em configuração ou digitado por quem não programa, e por isso precisa de um parser e de mensagens de erro feitas para o usuário.</p></details>
     <details><summary>Como você encontraria um vazamento de conexões numa aplicação em produção?</summary>
       <p>Pelas métricas do pool (ativas no máximo, pendentes crescendo), depois pela detecção de vazamento do pool, que loga a pilha de quem pegou a conexão. Um thread dump mostra as threads esperando conexão.</p>
       <p>A causa costuma ser um caminho de saída sem devolução (<code>return</code> ou exceção antes do <code>close</code>), um <code>Stream</code> de banco não fechado ou uma transação aberta por código fora do helper.</p></details>

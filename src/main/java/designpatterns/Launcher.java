@@ -35,6 +35,7 @@ import designpatterns.creational.builder.BuilderDemo;
 import designpatterns.creational.factorymethod.FactoryMethodDemo;
 import designpatterns.creational.prototype.PrototypeDemo;
 import designpatterns.creational.singleton.SingletonDemo;
+import designpatterns.dsl.combinators.CombinatorsDemo;
 import designpatterns.idioms.executearound.ExecuteAroundDemo;
 import designpatterns.idioms.nullobject.NullObjectDemo;
 import designpatterns.idioms.result.ResultDemo;
@@ -131,7 +132,8 @@ public final class Launcher {
             new Example("48", "aggregate", "Aggregate", "architecture/48-aggregate.html", AggregateDemo::main),
             new Example("49", "optimistic-lock", "Optimistic Offline Lock", "architecture/49-optimistic-offline-lock.html", OptimisticLockDemo::main),
             new Example("50", "tolerant-reader", "Tolerant Reader e evolução de API", "api/50-tolerant-reader.html", TolerantDemo::main),
-            new Example("51", "retry-backoff", "Retry com backoff, jitter e idempotência", "api/51-retry-backoff.html", RetryDemo::main)
+            new Example("51", "retry-backoff", "Retry com backoff, jitter e idempotência", "api/51-retry-backoff.html", RetryDemo::main),
+            new Example("52", "parser-combinators", "Parser combinators", "dsl/52-parser-combinators.html", CombinatorsDemo::main)
     );
 
     private Launcher() {
