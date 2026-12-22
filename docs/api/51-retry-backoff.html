@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retry com backoff, jitter e idempotência</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento azul para API e SDK (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F5F8; --surface: #FFFFFF; --fg: #16202A; --muted: #556575; --line: #D3DCE5;
+  --accent: #1D6FA5; --accent-soft: #E0EDF7;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E7EDF3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151B; --surface: #172029; --fg: #E3EAF1; --muted: #98A8B8; --line: #2B3946;
+    --accent: #6CB4E6; --accent-soft: #16283A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #121A22;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151B; --surface: #172029; --fg: #E3EAF1; --muted: #98A8B8; --line: #2B3946;
+  --accent: #6CB4E6; --accent-soft: #16283A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #121A22;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de ok e quebra do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html" aria-current="page">51 Retry com backoff</a>
+  </nav>
+  <span class="eyebrow">51 · API e SDK</span>
+  <h1>Retry com backoff, jitter e idempotência</h1>
+  <p class="lede">O retry ingênuo piora o problema: repete erros que nunca vão passar, derruba o servidor que está se recuperando e, num POST, cobra duas vezes. Um SDK maduro separa o erro que vale repetir do definitivo, espera de forma exponencial com sorteio e manda a mesma chave de idempotência em todas as tentativas.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Combine a estratégia, a resposta do servidor e a chave de idempotência</h2>
+  <p class="hint">Veja quais garantias cada combinação dá, e qual cenário é o mais perigoso: o timeout depois que o servidor já processou.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Estratégia de retry</span><div class="seg" data-k="est"><button data-v="imed" aria-pressed="true">Imediato</button><button data-v="exp" aria-pressed="false">Backoff exponencial</button><button data-v="jit" aria-pressed="false">Backoff + jitter</button></div></div><div><span class="group-label">Resposta do servidor</span><div class="seg" data-k="erro"><button data-v="503" aria-pressed="true">503 (instável)</button><button data-v="400" aria-pressed="false">400 (pedido inválido)</button><button data-v="timeout" aria-pressed="false">Timeout depois de processar</button></div></div><div><span class="group-label">Idempotency-Key</span><div class="seg" data-k="chave"><button data-v="nao" aria-pressed="true">Sem chave</button><button data-v="sim" aria-pressed="false">Com chave</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: cinco chamadas idênticas para um erro 400, e nenhuma espera</h2>
+  <p>O laço repete qualquer exceção, imediatamente. Um 400 (cartão inválido) é repetido cinco vezes e recusado cinco vezes. Um 503 é repetido em microssegundos, sobre um servidor que acabou de cair, e todos os clientes fazem o mesmo ao mesmo tempo.</p>
+  <div class="codecol"><span class="file-tag">ANTES · RetryImediato.java</span><pre><code><span class="k">public</span> <span class="k">static</span> &lt;T&gt; T tentar(<span class="k">int</span> maximo, Supplier&lt;T&gt; operacao) {
+    RuntimeException ultimo = <span class="k">null</span>;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; maximo; i++) {
+        <span class="k">try</span> {
+            <span class="k">return</span> operacao.get();
+        } <span class="k">catch</span> (RuntimeException e) {       <span class="c">  // 400 e 503 são tratados do mesmo jeito</span>
+            ultimo = e;                       <span class="c">  // e a próxima tentativa começa agora, sem espera</span>
+        }
+    }
+    <span class="k">throw</span> ultimo;
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Tentar, classificar, esperar, tentar de novo</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 150" role="img" aria-label="Ciclo de retry com classificação, espera e prazo"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">Tentativa n</text><text x="105" y="72" text-anchor="middle" class="t-small">mesma chave</text><path d="M190 55 H208" class="edge" marker-end="url(#ar)"/><rect x="210" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="295" y="52" text-anchor="middle" class="t-title">Resposta</text><text x="295" y="72" text-anchor="middle" class="t-small">Ok · Retentável · Definitivo</text><path d="M380 55 H398" class="edge" marker-end="url(#ar)"/><rect x="400" y="20" width="170" height="70" rx="12" class="box"/><text x="485" y="52" text-anchor="middle" class="t-title">Espera</text><text x="485" y="72" text-anchor="middle" class="t-small">exp. com teto + jitter</text><path d="M570 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">Prazo total</text><text x="675" y="72" text-anchor="middle" class="t-small">para quando acaba</text></svg></div><figcaption>Só o erro retentável (429, 503, timeout) entra no ciclo. O definitivo (400, 401, 422) encerra na hora. A espera cresce a cada volta e o prazo total limita o conjunto.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: a espera exponencial com jitter</h2>
+  <p>A espera é <code>base × 2^n</code>, com um teto. Sem jitter, todos os clientes que falharam juntos voltam juntos, em ondas. Com jitter completo, cada um sorteia um valor entre zero e o teto, e a carga se espalha. A simulação com 200 clientes mostra a diferença.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">Backoff.java</span><pre><code>/** tentativa começa em 1. Sem jitter: 100, 200, 400... Com jitter completo: um valor sorteado entre 0 e esse teto. */
+<span class="k">public</span> <span class="k">static</span> <span class="k">long</span> espera(<span class="k">int</span> tentativa, <span class="k">long</span> baseMs, <span class="k">long</span> tetoMs, <span class="k">boolean</span> jitter, Random r) {
+    <span class="k">long</span> exponencial = Math.min(tetoMs, baseMs &lt;&lt; (tentativa - 1));
+    <span class="k">return</span> jitter ? (<span class="k">long</span>) (r.nextDouble() * exponencial) : exponencial;
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: resposta selada, política em record e relógio injetado</h2>
+  <p>A resposta é <code>Ok</code>, <code>Retentavel</code> ou <code>Definitivo</code>, e o <code>switch</code> decide o que fazer. A política é um record com tentativas, base, teto e prazo total. O relógio (<code>Dormidor</code>) e o <code>Random</code> são injetados, o que torna os testes instantâneos e determinísticos. A chave de idempotência é gerada uma vez e reaproveitada.</p>
+  <div class="codecol"><span class="file-tag">ClienteResiliente.java</span><pre><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">interface</span> Resposta {
+    <span class="k">record</span> Ok(<span class="k">String</span> corpo) <span class="k">implements</span> Resposta { }
+    <span class="k">record</span> Retentavel(<span class="k">int</span> codigo) <span class="k">implements</span> Resposta { }      <span class="c">  // 429, 503, timeout</span>
+    <span class="k">record</span> Definitivo(<span class="k">int</span> codigo, <span class="k">String</span> motivo) <span class="k">implements</span> Resposta { } <span class="c">  // 400, 401, 404, 422</span>
+}
+
+<span class="k">public</span> <span class="k">record</span> Politica(<span class="k">int</span> maximoDeTentativas, <span class="k">long</span> baseMs, <span class="k">long</span> tetoMs, <span class="k">long</span> prazoTotalMs) { }
+
+<span class="k">public</span> <span class="k">record</span> Tentativa(<span class="k">String</span> chaveIdempotencia, <span class="k">int</span> numero) { }
+
+<span class="k">public</span> <span class="k">record</span> Resultado(Resposta resposta, <span class="k">int</span> tentativas, <span class="k">long</span> esperadoMs, <span class="k">String</span> motivoDeParada) { }
+
+@FunctionalInterface
+<span class="k">public</span> <span class="k">interface</span> Dormidor {
+    <span class="k">void</span> dormir(<span class="k">long</span> ms);
+}
+
+<span class="k">public</span> <span class="k">static</span> Resultado executar(Function&lt;Tentativa, Resposta&gt; transporte, Politica p, Dormidor relogio, Random r) {
+    <span class="k">String</span> chave = UUID.nameUUIDFromBytes(Long.toString(r.nextLong()).getBytes()).toString(); <span class="c">  // a MESMA em todas as tentativas</span>
+    <span class="k">long</span> esperado = 0;
+    <span class="k">for</span> (<span class="k">int</span> n = 1; n &lt;= p.maximoDeTentativas(); n++) {
+        Resposta resp = transporte.apply(<span class="k">new</span> Tentativa(chave, n));
+        <span class="k">switch</span> (resp) {
+            <span class="k">case</span> Resposta.Ok ok -&gt; {
+                <span class="k">return</span> <span class="k">new</span> Resultado(ok, n, esperado, "sucesso");
+            }
+            <span class="k">case</span> Resposta.Definitivo d -&gt; {
+                <span class="k">return</span> <span class="k">new</span> Resultado(d, n, esperado, "erro definitivo: não adianta repetir");
+            }
+            <span class="k">case</span> Resposta.Retentavel rt -&gt; {
+                <span class="k">if</span> (n == p.maximoDeTentativas()) <span class="k">return</span> <span class="k">new</span> Resultado(rt, n, esperado, "tentativas esgotadas");
+                <span class="k">long</span> espera = Backoff.espera(n, p.baseMs(), p.tetoMs(), <span class="k">true</span>, r);
+                <span class="k">if</span> (esperado + espera &gt; p.prazoTotalMs()) <span class="k">return</span> <span class="k">new</span> Resultado(rt, n, esperado, "prazo total estourado");
+                relogio.dormir(espera);
+                esperado += espera;
+            }
+        }
+    }
+    <span class="k">throw</span> <span class="k">new</span> IllegalStateException("inalcançável");
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Retry amplifica falhas</h3><p>Se cada camada repete três vezes, três camadas geram 27 chamadas. Repita em um só lugar, ou use um orçamento de retry.</p></div><div class="note warn"><h3>Idempotência é do servidor</h3><p>A chave só protege se o servidor a respeita. Verifique no contrato da API antes de repetir um POST.</p></div><div class="note bad"><h3>Retry não cura servidor em colapso</h3><p>Se a falha dura, o certo é abrir um circuit breaker e falhar rápido, em vez de insistir.</p></div><div class="note warn"><h3>O servidor pode dizer quanto esperar</h3><p>Um 429 ou um 503 costuma vir com o cabeçalho <code>Retry-After</code>. Quando ele existe, vale mais do que o backoff calculado pelo cliente. A demo não o lê.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Chamadas de rede a serviços que ficam instáveis por poucos segundos, e qualquer cliente que será usado por muitos ao mesmo tempo.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="https://flaviolovatti.github.io/system-design-learning/resilience/08-retry-backoff.html">Retry with Backoff (system-design-learning, 08)</a></td><td>O mesmo tema visto pelo sistema, com mais profundidade: amplificação entre camadas, deadline propagado, configurações de mercado, gRPC e Envoy. Esta página fica no desenho da política dentro do código do SDK.</td></tr><tr><td><a href="https://flaviolovatti.github.io/system-design-learning/resilience/06-circuit-breaker.html">Circuit breaker (system-design-learning, 06)</a></td><td>Para de tentar quando a falha persiste; o retry cobre a falha curta.</td></tr><tr><td>Decorator (03)</td><td>O retry como camada em torno do cliente.</td></tr><tr><td>Tolerant Reader (50)</td><td>Outra defesa do SDK contra um servidor que evolui.</td></tr><tr><td>Command (04)</td><td>A operação como objeto que pode ser repetida.</td></tr><tr><td>Idempotency keys</td><td>O mecanismo que torna a repetição segura em operações que alteram estado.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>Por que o jitter?</summary><p>Sem ele, os clientes que falharam juntos esperam o mesmo tempo e voltam juntos, em ondas. O sorteio desfaz a sincronia.</p></details><details><summary>Quais erros devem ser repetidos?</summary><p>Os transitórios: timeout, 429, 502, 503, 504. Erros 4xx de pedido inválido não mudam com a repetição.</p></details><details><summary>Como o retry causa cobrança duplicada?</summary><p>Quando o servidor processa e a resposta se perde, o cliente vê um timeout e repete. Sem chave de idempotência, o servidor processa duas vezes.</p></details><details><summary>A chave de idempotência muda a cada tentativa?</summary><p>Não. Ela é gerada uma vez por operação e repetida em todas as tentativas, para que o servidor reconheça a repetição.</p></details><details><summary>Quanto esperar no total?</summary><p>Um prazo explícito, menor que o do chamador. Sem ele, o retry pode esgotar o tempo de quem espera por você.</p></details><details><summary>O que é a tempestade de retries?</summary><p>Quando todos os clientes repetem ao mesmo tempo e transformam uma falha curta em uma queda prolongada.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=51
+./mvnw -q compile exec:java -Dexec.args=retry-backoff</pre>
+  <p class="hint">Cenários: o retry que repete um 400, a multidão com e sem jitter, a política que só repete o que adianta e a cobrança duplicada evitada pela chave. Saída real da demo:</p>
+  <pre class="where">==============================================================================
+Cenário 1 — Antes: o retry imediato repete tudo, até o que nunca vai funcionar
+==============================================================================
+  400: cartão inválido → o servidor recebeu 5 chamadas idênticas e recusou todas
+  com um 503, as 5 tentativas acontecem em microssegundos, sobre um servidor que acabou de cair.
+
+==========================================================================================
+Cenário 2 — 200 clientes falharam juntos e fazem 3 retentativas: picos ou carga espalhada?
+==========================================================================================
+
+── IMEDIATO — pico de 600 retentativas em 100 ms ───────────────
+     0 ms ████████████████████████████████████████ 600
+
+── BACKOFF — pico de 200 retentativas em 100 ms ────────────────
+   200 ms ████████████████████████████████████████ 200
+   600 ms ████████████████████████████████████████ 200
+  1400 ms ████████████████████████████████████████ 200
+
+── BACKOFF_COM_JITTER — pico de 154 retentativas em 100 ms ─────
+     0 ms ██████████████████████ 86
+   100 ms ████████████████████████████████████████ 154
+   200 ms ███████████████████ 75
+   300 ms ████████████████ 62
+   400 ms ██████████████ 55
+   500 ms ██████████ 40
+   600 ms ████ 19
+   700 ms ███████ 30
+   800 ms █████ 23
+   900 ms █████ 22
+  1000 ms ████ 17
+  1100 ms ██ 10
+  1200 ms █ 7
+  o backoff sem jitter apenas empurra a multidão: ela volta junta, em ondas. Com jitter o pico cai e as ondas somem.
+
+=====================================================================
+Cenário 3 — Java moderno: política explícita, só repete o que adianta
+=====================================================================
+  3 tentativa(s), esperou 20 ms, parou por: sucesso | esperas [7, 13]
+  1 tentativa(s), esperou 0 ms, parou por: erro definitivo: não adianta repetir | esperas []
+  5 tentativa(s), esperou 508 ms, parou por: tentativas esgotadas | esperas [7, 13, 307, 181]
+
+====================================================================================
+Cenário 4 — O timeout depois de processar: sem chave, o cliente é cobrado duas vezes
+====================================================================================
+  sem chave           → cobranças feitas pelo servidor: 2, comprovante cob-2
+  com Idempotency-Key → cobranças feitas pelo servidor: 1, comprovante cob-1
+  repetir só é seguro quando a operação é idempotente: a chave é o que torna o retry de um POST seguro.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"est": "imed", "erro": "503", "chave": "nao"};
+  const calc = function (sel) {
+  const e = sel.est, r = sel.erro, k = sel.chave;
+  const repete = r !== "400" || e === "imed";
+  const rows = [
+    ["Evita repetir o que nunca vai funcionar", !(r === "400" && e === "imed"), r === "400" ? (e === "imed" ? "repete o 400 cinco vezes" : "a versão moderna classifica o 400 como definitivo e não repete") : "sem erro definitivo neste caso"],
+    ["Dá fôlego ao servidor que está se recuperando", e !== "imed", e === "imed" ? "as tentativas chegam todas de uma vez" : "a espera cresce a cada tentativa"],
+    ["Os clientes não voltam todos juntos", e === "jit", e === "jit" ? "o sorteio espalha as retentativas" : e === "exp" ? "ondas sincronizadas em 200, 600 e 1400 ms" : "um único pico"],
+    ["Uma cobrança não é feita duas vezes", r !== "timeout" || k === "sim", r === "timeout" ? (k === "sim" ? "o servidor reconhece a chave e devolve o comprovante" : "o servidor processou, a resposta se perdeu e a repetição cobra de novo") : "sem risco de duplicar neste caso"],
+    ["Respeita um prazo total", e !== "imed", e === "imed" ? "só conta tentativas" : "a política para quando o prazo acaba"]];
+  const total = rows.filter(x => x[1]).length;
+  return { rows, verdict: [total >= 5 ? "ok" : total >= 3 ? "" : "bad", total + " de 5 pontos a favor."], tip: "Em um POST, o retry só é seguro com idempotência: a chave é o que o torna repetível." };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>

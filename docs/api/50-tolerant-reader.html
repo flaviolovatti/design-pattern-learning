@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tolerant Reader e evolução de API</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento azul para API e SDK (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F5F8; --surface: #FFFFFF; --fg: #16202A; --muted: #556575; --line: #D3DCE5;
+  --accent: #1D6FA5; --accent-soft: #E0EDF7;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E7EDF3;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151B; --surface: #172029; --fg: #E3EAF1; --muted: #98A8B8; --line: #2B3946;
+    --accent: #6CB4E6; --accent-soft: #16283A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #121A22;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151B; --surface: #172029; --fg: #E3EAF1; --muted: #98A8B8; --line: #2B3946;
+  --accent: #6CB4E6; --accent-soft: #16283A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #121A22;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de ok e quebra do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html" aria-current="page">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+  </nav>
+  <span class="eyebrow">50 · API e SDK</span>
+  <h1>Tolerant Reader e evolução de API</h1>
+  <p class="lede">O servidor acrescenta um campo e um valor de enum, e o SDK que estava em produção para de funcionar. A lei de Postel dita o remédio: seja conservador no que envia e liberal no que aceita. O Tolerant Reader lê só o necessário, ignora o resto e transforma o desconhecido em um caso explícito.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Escolha o leitor do SDK e a mudança que o servidor faz</h2>
+  <p class="hint">Compare o que sobrevive em cada combinação: acrescentar é compatível, renomear e mudar o tipo não são.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Leitor do SDK</span><div class="seg" data-k="leitor"><button data-v="rig" aria-pressed="true">Rígido (campos e enum fechados)</button><button data-v="tol" aria-pressed="false">Tolerante</button><button data-v="tip" aria-pressed="false">Tolerante tipado (status aberto)</button></div></div><div><span class="group-label">Mudança no servidor</span><div class="seg" data-k="mudanca"><button data-v="nada" aria-pressed="true">Nenhuma</button><button data-v="campo" aria-pressed="false">Campo e status novos</button><button data-v="renome" aria-pressed="false">Campo renomeado</button><button data-v="tipo" aria-pressed="false">Tipo de um campo mudou</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: o SDK exige os campos exatos e um enum fechado</h2>
+  <p>O leitor confere que o JSON tem exatamente os campos esperados e converte o status com <code>Status.valueOf</code>. Quando o servidor acrescenta <code>metodo</code> e o status <code>ESTORNADA_PARCIAL</code>, que é uma mudança compatível, o SDK lança uma exceção em todos os clientes ao mesmo tempo.</p>
+  <div class="codecol"><span class="file-tag">ANTES · ClienteRigido.java</span><pre><code><span class="k">private</span> <span class="k">static</span> <span class="k">final</span> Set&lt;<span class="k">String</span>&gt; CAMPOS = Set.of("id", "valor", "status");
+
+<span class="k">public</span> <span class="k">static</span> Cobranca ler(Map&lt;<span class="k">String</span>, Object&gt; json) {
+    <span class="k">if</span> (!json.keySet().equals(CAMPOS)) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("campos inesperados: " + json.keySet());
+    <span class="k">return</span> <span class="k">new</span> Cobranca((<span class="k">String</span>) json.get("id"), (Long) json.get("valor"), Status.valueOf((<span class="k">String</span>) json.get("status")));
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">O que o leitor exige e o que ignora</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 150" role="img" aria-label="O leitor filtra o que chega para o modelo do SDK"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">JSON do servidor</text><text x="105" y="72" text-anchor="middle" class="t-small">campos conhecidos e novos</text><path d="M190 55 H303" class="edge" marker-end="url(#ar)"/><rect x="305" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="390" y="52" text-anchor="middle" class="t-title">Leitor tolerante</text><text x="390" y="72" text-anchor="middle" class="t-small">pega só o que usa</text><path d="M475 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">Modelo do SDK</text><text x="675" y="72" text-anchor="middle" class="t-small">campos obrigatórios + opcionais + Desconhecido</text></svg></div><figcaption>O leitor depende do mínimo: os campos de que o SDK precisa de verdade. O resto passa sem efeito, e o que é desconhecido vira um caso explícito.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: o Tolerant Reader</h2>
+  <p>O leitor extrai <code>id</code> e <code>valor</code>, que são obrigatórios, e trata o status como texto. Campos novos são ignorados. Mas a tolerância tem limite: se um campo obrigatório muda de nome, o leitor falha, e é o comportamento certo.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">LeitorTolerante.java</span><pre><code><span class="k">public</span> <span class="k">static</span> Cobranca ler(Map&lt;<span class="k">String</span>, Object&gt; json) {
+    <span class="k">String</span> id = obrigatorio(json, "id", <span class="k">String</span>.<span class="k">class</span>);            <span class="c">  // sem id não há o que fazer</span>
+    <span class="k">long</span> valor = obrigatorio(json, "valor", Long.<span class="k">class</span>);          <span class="c">  // o SDK depende deste campo</span>
+    <span class="k">String</span> status = json.get("status") <span class="k">instanceof</span> <span class="k">String</span> s ? s : "DESCONHECIDO";
+    <span class="k">return</span> <span class="k">new</span> Cobranca(id, valor, status);                       <span class="c">  // "metodo" e o que mais vier é ignorado</span>
+}
+
+<span class="k">private</span> <span class="k">static</span> &lt;T&gt; T obrigatorio(Map&lt;<span class="k">String</span>, Object&gt; json, <span class="k">String</span> campo, Class&lt;T&gt; tipo) {
+    Object v = json.get(campo);
+    <span class="k">if</span> (!tipo.isInstance(v)) <span class="k">throw</span> <span class="k">new</span> IllegalArgumentException("campo obrigatório ausente ou de outro tipo: " + campo);
+    <span class="k">return</span> tipo.cast(v);
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: enum aberto, Optional e migração entre nomes</h2>
+  <p>O status é uma interface selada com um caso <code>Desconhecido</code>, e o <code>switch</code> obriga o código a decidir o que fazer com ele. O campo opcional é um <code>Optional</code>. Durante uma migração, o leitor aceita o nome antigo e o novo do campo.</p>
+  <div class="codecol"><span class="file-tag">CobrancaCompativel.java</span><pre><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">interface</span> Status {
+    <span class="k">record</span> Pendente() <span class="k">implements</span> Status { }
+    <span class="k">record</span> Paga() <span class="k">implements</span> Status { }
+    <span class="k">record</span> Cancelada() <span class="k">implements</span> Status { }
+    <span class="k">record</span> Desconhecido(<span class="k">String</span> texto) <span class="k">implements</span> Status { }   <span class="c">  // o que o servidor inventar amanhã</span>
+
+    <span class="k">static</span> Status de(Object texto) {
+        <span class="k">return</span> <span class="k">switch</span> (<span class="k">String</span>.valueOf(texto)) {
+            <span class="k">case</span> "PENDENTE" -&gt; <span class="k">new</span> Pendente();
+            <span class="k">case</span> "PAGA" -&gt; <span class="k">new</span> Paga();
+            <span class="k">case</span> "CANCELADA" -&gt; <span class="k">new</span> Cancelada();
+            <span class="k">default</span> -&gt; <span class="k">new</span> Desconhecido(<span class="k">String</span>.valueOf(texto));
+        };
+    }
+}
+
+<span class="k">public</span> <span class="k">record</span> Cobranca(<span class="k">String</span> id, <span class="k">long</span> valor, Status status, Optional&lt;<span class="k">String</span>&gt; metodo) { }
+
+<span class="k">public</span> <span class="k">static</span> Cobranca ler(Map&lt;<span class="k">String</span>, Object&gt; json) {
+    <span class="k">long</span> valor = json.get("valor") <span class="k">instanceof</span> Long v ? v : (Long) json.get("valor_centavos"); <span class="c">  // aceita o nome antigo e o novo</span>
+    <span class="k">return</span> <span class="k">new</span> Cobranca((<span class="k">String</span>) json.get("id"), valor, Status.de(json.get("status")),
+            Optional.ofNullable((<span class="k">String</span>) json.get("metodo")));
+}
+
+/** O que fazer com cada status. O caso Desconhecido existe e obriga a decidir: aqui, tratar como "em análise". */
+<span class="k">public</span> <span class="k">static</span> <span class="k">String</span> rotulo(Status s) {
+    <span class="k">return</span> <span class="k">switch</span> (s) {
+        <span class="k">case</span> Status.Pendente p -&gt; "aguardando pagamento";
+        <span class="k">case</span> Status.Paga p -&gt; "paga";
+        <span class="k">case</span> Status.Cancelada c -&gt; "cancelada";
+        <span class="k">case</span> Status.Desconhecido d -&gt; "em análise (" + d.texto() + ")";
+    };
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Tolerar demais esconde erros</h3><p>Ignorar tudo faz um campo obrigatório que sumiu virar um valor padrão perigoso, como um valor de cobrança igual a zero. Os campos de que o SDK depende devem ser exigidos.</p></div><div class="note warn"><h3>Desconhecido tem que ser decidido</h3><p>Tratar um status novo como "paga" por conveniência é pior que quebrar. O padrão seguro é o conservador.</p></div><div class="note bad"><h3>Não substitui o versionamento</h3><p>Mudanças incompatíveis (remover, renomear, mudar o tipo) pedem uma versão nova da API e um prazo de migração.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um SDK ou cliente que você não controla, usado por muitos, e uma API que evolui sem versão nova a cada mudança.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td>Contract testing (software-architecture-learning, 10)</td><td>Mostra ao servidor quais campos cada consumidor realmente lê.</td></tr><tr><td>Adapter (11)</td><td>Converte o formato do servidor para o modelo do SDK.</td></tr><tr><td>Tipos algébricos (27)</td><td>O enum aberto é uma interface selada com um caso Desconhecido.</td></tr><tr><td>Facade (14)</td><td>O SDK é a fachada que esconde a API e sua evolução.</td></tr><tr><td>Retry e backoff (51)</td><td>Outra proteção do cliente contra um servidor que não se comporta como o esperado.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>O que é o Tolerant Reader?</summary><p>Um leitor que depende apenas dos campos de que precisa, ignora o resto e não quebra com adições do servidor.</p></details><details><summary>Quais mudanças são compatíveis?</summary><p>Acrescentar um campo opcional e acrescentar um valor de enum, desde que o cliente saiba lidar com o desconhecido. Remover, renomear e mudar o tipo não são.</p></details><details><summary>Por que o enum fechado é perigoso em SDK?</summary><p>Porque o servidor evolui em outro ritmo. Um valor novo faz o SDK de todos os clientes lançar exceção ao mesmo tempo.</p></details><details><summary>Posso ignorar um campo obrigatório que sumiu?</summary><p>Não. A tolerância é para o que o SDK não usa. O que ele usa deve ser exigido, para falhar cedo e com uma mensagem clara.</p></details><details><summary>Como o servidor ajuda?</summary><p>Documentando o que é estável, acrescentando em vez de mudar, e avisando o prazo antes de remover. Contratos de consumidores mostram quem seria afetado.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=50
+./mvnw -q compile exec:java -Dexec.args=tolerant-reader</pre>
+  <p class="hint">Cenários: o leitor rígido quebrando com uma adição, o leitor tolerante, o status aberto e a matriz de compatibilidade. Saída real da demo:</p>
+  <pre class="where">=========================================================================================
+Cenário 1 — Antes: o leitor rígido quebra com uma mudança que o servidor considera segura
+=========================================================================================
+  v1 (a conhecida):          ok → Cobranca[id=cob_1, valor=15990, status=PAGA]
+  v2 (campo e status novos): QUEBROU (IllegalArgumentException: campos inesperados: [id, valor, status, metodo])
+  o servidor só acrescentou; o SDK, que está em produção em centenas de clientes, parou.
+
+===============================================================
+Cenário 2 — Depois: o leitor tolerante ignora o que não conhece
+===============================================================
+  v1: ok → Cobranca[id=cob_1, valor=15990, status=PAGA]
+  v2: ok → Cobranca[id=cob_1, valor=15990, status=ESTORNADA_PARCIAL]
+  v3: QUEBROU (IllegalArgumentException: campo obrigatório ausente ou de outro tipo: valor)
+  na v3 o campo obrigatório mudou de nome: a tolerância acaba onde o SDK depende do campo.
+
+===============================================================================
+Cenário 3 — Java moderno: status aberto, campos opcionais e nome antigo ou novo
+===============================================================================
+  cob_1 | paga | método: — | valor 15990
+  cob_1 | em análise (ESTORNADA_PARCIAL) | método: PIX | valor 15990
+  cob_1 | paga | método: — | valor 15990
+  o status desconhecido não derruba o SDK, e o switch obriga a decidir o que ele significa.
+
+===============================================================
+Cenário 4 — O que é mudança compatível, vista por três leitores
+===============================================================
+  mudança do servidor        rígido    tolerante  tolerante tipado
+  sem mudança                ok        ok         ok
+  campo novo + status novo   quebra    ok         ok
+  campo renomeado            quebra    quebra     ok
+  acrescentar campo e valor de enum é compatível; renomear, remover e mudar tipo não são.
+  o leitor tipado só sobrevive à renomeação porque foi escrito já conhecendo os dois nomes: é uma migração, não mágica.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"leitor": "rig", "mudanca": "nada"};
+  const calc = function (sel) {
+  const l = sel.leitor, m = sel.mudanca;
+  let sobrevive;
+  if (m === "nada") sobrevive = true;
+  else if (m === "campo") sobrevive = l !== "rig";
+  else if (m === "renome") sobrevive = l === "tip";
+  else sobrevive = false;
+  const rows = [
+    ["Ignora um campo que não conhece", l !== "rig", l === "rig" ? "recusa o JSON com campos extras" : "só lê o que usa"],
+    ["Aceita um status novo no enum", l === "tip", l === "tip" ? "cai em Desconhecido(texto)" : l === "tol" ? "guarda o texto, sem tipo" : "Status.valueOf lança exceção"],
+    ["Campos opcionais explícitos no tipo", l === "tip", l === "tip" ? "Optional<String> metodo" : "não modelado"],
+    ["Sobrevive a esta mudança do servidor", sobrevive, sobrevive ? "o SDK continua funcionando" : m === "tipo" ? "nenhuma tolerância cobre uma mudança de tipo" : "o SDK para de funcionar"],
+    ["A decisão sobre o desconhecido é consciente", l === "tip", l === "tip" ? "o switch exige tratar Desconhecido" : "acontece por acaso"]];
+  const total = rows.filter(r => r[1]).length;
+  return { rows, verdict: [total >= 5 ? "ok" : total >= 3 ? "" : "bad", total + " de 5 pontos a favor."], tip: "O servidor também tem sua parte: só acrescentar, nunca remover nem mudar o tipo de um campo na mesma versão." };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>
