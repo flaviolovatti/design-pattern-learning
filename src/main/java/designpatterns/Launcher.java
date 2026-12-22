@@ -36,6 +36,7 @@ import designpatterns.creational.factorymethod.FactoryMethodDemo;
 import designpatterns.creational.prototype.PrototypeDemo;
 import designpatterns.creational.singleton.SingletonDemo;
 import designpatterns.dsl.combinators.CombinatorsDemo;
+import designpatterns.idioms.adt.AdtDemo;
 import designpatterns.idioms.executearound.ExecuteAroundDemo;
 import designpatterns.idioms.nullobject.NullObjectDemo;
 import designpatterns.idioms.result.ResultDemo;
@@ -137,7 +138,8 @@ public final class Launcher {
             new Example("51", "retry-backoff", "Retry com backoff, jitter e idempotência", "api/51-retry-backoff.html", RetryDemo::main),
             new Example("52", "parser-combinators", "Parser combinators", "dsl/52-parser-combinators.html", CombinatorsDemo::main),
             new Example("53", "content-based-router", "Content-Based Router", "integration/53-content-based-router.html", RouterDemo::main),
-            new Example("54", "splitter-aggregator", "Splitter e Aggregator", "integration/54-splitter-aggregator.html", SplitterDemo::main)
+            new Example("54", "splitter-aggregator", "Splitter e Aggregator", "integration/54-splitter-aggregator.html", SplitterDemo::main),
+            new Example("55", "algebraic-data-types", "Tipos algébricos (sealed, records e switch)", "idioms/55-algebraic-data-types.html", AdtDemo::main)
     );
 
     private Launcher() {

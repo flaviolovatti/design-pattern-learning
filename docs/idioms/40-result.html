@@ -114,6 +114,7 @@
     <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
     <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
     <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
   </nav>
   <span class="eyebrow">40 · Modernos · funcional</span>
   <h1>Result (Either)</h1>
@@ -456,7 +457,7 @@ erro novo cairia no default, em produção.</pre>
     <div class="note warn"><h3>Cadeias longas</h3><p>Dez <code>flatMap</code> encadeados com lambdas aninhadas ficam piores que o código com <code>if</code>. Dê nome aos passos (métodos que devolvem Result) e mantenha a cadeia curta.</p></div>
     <div class="note warn"><h3>Misturar os dois mundos</h3><p>Um Result que às vezes lança, ou uma exceção que carrega um Result, é o pior dos dois. Converta na borda, num lugar só (<code>CardPayments</code>, <code>Result.attempt</code>).</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Erros que fazem parte do fluxo normal, com resposta própria para cada um, e quem chama precisa decidir o que fazer: checkout, cadastro, importação.</p></div>
-    <div class="note ok"><h3>Quando a exceção é melhor</h3><p>Invariante violada, estado impossível, argumento que é bug de quem chamou: aí ninguém vai tratar, e a pilha de chamadas é justamente o que você quer no log.</p></div>
+    <div class="note ok"><h3>Quando a exceção é melhor</h3><p>Invariante violada, estado impossível, argumento que é bug de quem chamou: aí ninguém vai tratar, e a pilha de chamadas é justamente o que você quer no log. Regra prática: se um chamador razoável trataria o erro no ponto da chamada, ele é <code>Result</code>; se não, é exceção.</p></div>
   </div>
 </section>
 
@@ -474,6 +475,7 @@ erro novo cairia no default, em produção.</pre>
         <tr><td><a href="../architecture/26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td>O adaptador é a borda onde a exceção do SDK vira Result (<code>CardPayments</code>). O núcleo só vê valores.</td></tr>
         <tr><td><a href="../behavioral/17-template-method.html">Template Method (17)</a></td><td>validar → reservar → cobrar é um esqueleto fixo; cada passo é um gancho que pode encerrar o fluxo devolvendo uma falha.</td></tr>
         <tr><td><a href="../principles/37-dip.html">DIP (37)</a></td><td>A porta do domínio declara o Result (<code>Quoted | Unavailable</code>), e a infraestrutura se adapta a ele, não o contrário.</td></tr>
+        <tr><td><a href="55-algebraic-data-types.html">Tipos algébricos (55)</a></td><td>O <code>Result</code> selado é o tipo algébrico mais comum: dois casos, cada um com seus dados. O 55 mostra a mesma técnica fora do tratamento de erro.</td></tr>
       </tbody>
     </table>
   </div>

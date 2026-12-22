@@ -127,6 +127,7 @@
     <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
     <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
     <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
   </nav>
   <span class="eyebrow">22 · Comportamental · GoF</span>
   <h1>Visitor</h1>
@@ -436,6 +437,7 @@ e-mail:  2 linha(s) para 2 item(ns)</pre>
         <tr><td><a href="01-strategy.html">Strategy</a></td><td>Os dois tiram um algoritmo do objeto. A estratégia é uma operação para um tipo; o visitante é uma operação para todos os tipos de uma hierarquia, com um método para cada.</td></tr>
         <tr><td>Interpreter (23, próximo)</td><td>Uma AST com <code>interpret()</code> em cada nó é o "método no tipo"; com várias operações sobre a AST (avaliar, imprimir, otimizar), ela costuma ganhar um visitante.</td></tr>
         <tr><td><a href="04-command.html">Command</a>, <a href="21-mediator.html">Mediator</a></td><td>Os eventos selados dos pacotes <code>modern</code> são tratados com o mesmo <code>switch</code> exaustivo: é o Visitor moderno aplicado a mensagens.</td></tr>
+        <tr><td><a href="../idioms/55-algebraic-data-types.html">Tipos algébricos (55)</a></td><td>A seção moderna daqui troca o despacho duplo pelo <code>switch</code>; o 55 parte do outro lado, de modelar o dado como lista fechada de casos, com guarda <code>when</code> e construtor que recusa o valor inválido.</td></tr>
       </tbody>
     </table>
   </div>

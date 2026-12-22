@@ -121,6 +121,7 @@ pre.caret { margin: 0; padding: 6px 8px; font-size: 0.78rem; color: var(--bad); 
     <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
     <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
     <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+    <a href="../idioms/55-algebraic-data-types.html">55 Tipos algébricos</a>
   </nav>
   <span class="eyebrow">23 · Comportamental · GoF</span>
   <h1>Interpreter</h1>
@@ -414,6 +415,7 @@ Customers.ALL.stream().filter(compiled) → [Bruno]</pre>
         <tr><td>Specification (DDD)</td><td>As mesmas combinações <code>and</code>, <code>or</code> e <code>not</code> sobre predicados de domínio, montadas em código em vez de texto. É o que <code>compile</code> devolve.</td></tr>
         <tr><td><a href="../dsl/52-parser-combinators.html">Parser combinators (52)</a></td><td>Outra forma de construir o parser: a gramática montada por composição de funções, comparada com esta descida recursiva sobre o mesmo tipo de regra. A gramática fica declarada; as mensagens de erro ficam mais pobres.</td></tr>
         <tr><td><a href="../idioms/47-execute-around.html">Fluent Interface (47)</a></td><td>A DSL interna: a regra escrita em Java, sem texto e sem parser, quando quem a escreve é o time de engenharia.</td></tr>
+        <tr><td><a href="../idioms/55-algebraic-data-types.html">Tipos algébricos (55)</a></td><td>A <code>sealed interface Expr</code> da versão moderna é um tipo algébrico recursivo. O 55 trata a ideia em si: tipo soma, tipo produto e o <code>switch</code> que o compilador confere.</td></tr>
       </tbody>
     </table>
   </div>

@@ -88,6 +88,7 @@ Na IDE, abra a pasta como projeto Maven (pelo `pom.xml`) e rode o `main` de qual
 | 52 | Parser combinators | Linguagens e DSL | Filtros de pedidos escritos como texto: valor > 100 and (pais = BR or tipo = FISICO) | `dsl/combinators` | [docs](docs/dsl/52-parser-combinators.html) |
 | 53 | Content-Based Router | Integração (EIP) | Pedidos de uma loja roteados para logística, licenças e cobrança | `integration/router` | [docs](docs/integration/53-content-based-router.html) |
 | 54 | Splitter e Aggregator | Integração (EIP) | Cotar o prazo de um pedido com itens de quatro fornecedores | `integration/splitter` | [docs](docs/integration/54-splitter-aggregator.html) |
+| 55 | Tipos algébricos (sealed, records e switch) | Moderno | Taxas por meio de pagamento: Pix, cartão, boleto e carteira | `idioms/adt` | [docs](docs/idioms/55-algebraic-data-types.html) |
 
 ## Estrutura
 

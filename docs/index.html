@@ -84,13 +84,13 @@ li[hidden] { display: none; }
   </section>
 
   <nav class="filters" aria-label="Filtrar por grupo">
-    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">54</span></button>
+    <button type="button" data-g="" aria-pressed="true">Todos <span class="n">55</span></button>
     <button type="button" class="g-bh" data-g="bh" aria-pressed="false">Comportamentais <span class="n">11</span></button>
     <button type="button" class="g-st" data-g="st" aria-pressed="false">Estruturais <span class="n">7</span></button>
     <button type="button" class="g-cr" data-g="cr" aria-pressed="false">Criacionais <span class="n">5</span></button>
     <button type="button" class="g-ar" data-g="ar" aria-pressed="false">Arquitetura <span class="n">14</span></button>
     <button type="button" class="g-pr" data-g="pr" aria-pressed="false">Princípios <span class="n">5</span></button>
-    <button type="button" class="g-md" data-g="md" aria-pressed="false">Modernos <span class="n">4</span></button>
+    <button type="button" class="g-md" data-g="md" aria-pressed="false">Modernos <span class="n">5</span></button>
     <button type="button" class="g-cc" data-g="cc" aria-pressed="false">Concorrência <span class="n">3</span></button>
     <button type="button" class="g-ap" data-g="ap" aria-pressed="false">API e SDK <span class="n">2</span></button>
     <button type="button" class="g-dl" data-g="dl" aria-pressed="false">Linguagens e DSL <span class="n">1</span></button>
@@ -98,7 +98,7 @@ li[hidden] { display: none; }
   </nav>
 
   <section aria-label="Exemplos em ordem crescente" style="display:flex;flex-direction:column;gap:10px">
-    <p class="count" id="count" aria-live="polite">54 exemplos</p>
+    <p class="count" id="count" aria-live="polite">55 exemplos</p>
     <ol id="list">
       <li data-g="bh"><a class="item g-bh" href="behavioral/01-strategy.html"><span class="num">01</span><span class="name">Strategy</span><span class="tag">Comportamental</span><span class="desc">Cálculo de frete: o switch duplicado que esquece um caso em runtime, uma classe por modalidade com elegibilidade própria, a política de escolha como Comparator e a estratégia como record de lambdas.</span><span class="pkg">src/main/java/designpatterns/behavioral/strategy</span></a></li>
       <li data-g="bh"><a class="item g-bh" href="behavioral/02-observer.html"><span class="num">02</span><span class="name">Observer</span><span class="tag">Comportamental</span><span class="desc">Pedido pago: chamadas diretas em que o analytics derruba o pagamento, observadores isolados, síncrono × assíncrono, o lapsed listener que vaza memória, eventos selados e Flow com backpressure.</span><span class="pkg">src/main/java/designpatterns/behavioral/observer</span></a></li>
@@ -154,6 +154,7 @@ li[hidden] { display: none; }
       <li data-g="dl"><a class="item g-dl" href="dsl/52-parser-combinators.html"><span class="num">52</span><span class="name">Parser combinators</span><span class="tag">Linguagens e DSL</span><span class="desc">Monte o parser de uma linguagem pequena juntando funções, e compare com a descida recursiva do Interpreter: a gramática fica declarada, as mensagens de erro ficam mais pobres.</span><span class="pkg">src/main/java/designpatterns/dsl/combinators</span></a></li>
       <li data-g="ei"><a class="item g-ei" href="integration/53-content-based-router.html"><span class="num">53</span><span class="name">Content-Based Router</span><span class="tag">Integração (EIP)</span><span class="desc">Quem envia não conhece quem recebe: o roteador olha a mensagem e escolhe o canal, e o que não casa vai para um canal de inválidas em vez de sumir.</span><span class="pkg">src/main/java/designpatterns/integration/router</span></a></li>
       <li data-g="ei"><a class="item g-ei" href="integration/54-splitter-aggregator.html"><span class="num">54</span><span class="name">Splitter e Aggregator</span><span class="tag">Integração (EIP)</span><span class="desc">Divida a mensagem em partes com um id de correlação e junte as respostas em qualquer ordem. Com partes faltando, o resultado é um piso, não a resposta.</span><span class="pkg">src/main/java/designpatterns/integration/splitter</span></a></li>
+      <li data-g="md"><a class="item g-md" href="idioms/55-algebraic-data-types.html"><span class="num">55</span><span class="name">Tipos algébricos</span><span class="tag">Moderno</span><span class="desc">Taxas por meio de pagamento: o meio novo em texto que cai no <code>return 0</code> e passa a ser cobrado em R$ 0,00, o Visitor que torna o esquecimento um erro de build, e interface selada com records, <code>switch</code> exaustivo, guarda <code>when</code> e o construtor que impede o cartão em 0 parcelas.</span><span class="pkg">src/main/java/designpatterns/idioms/adt</span></a></li>
     </ol>
   </section>
 
