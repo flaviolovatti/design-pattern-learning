@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Content-Based Router</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento ferrugem para Integração (EIP) (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência, azul = API e SDK, sépia = Linguagens e DSL).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F2F0; --surface: #FFFFFF; --fg: #241A16; --muted: #6C5A52; --line: #E2D6D0;
+  --accent: #A24E2A; --accent-soft: #F7E6DE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #F0E7E2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15100E; --surface: #1F1815; --fg: #EFE5E0; --muted: #AE9C93; --line: #3D2F29;
+    --accent: #EE9468; --accent-soft: #35201A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191310;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15100E; --surface: #1F1815; --fg: #EFE5E0; --muted: #AE9C93; --line: #3D2F29;
+  --accent: #EE9468; --accent-soft: #35201A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191310;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de sim e não do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
+    <a href="../integration/53-content-based-router.html" aria-current="page">53 Content-Based Router</a>
+    <a href="../integration/54-splitter-aggregator.html">54 Splitter e Aggregator</a>
+  </nav>
+  <span class="eyebrow">53 · Integração (EIP)</span>
+  <h1>Content-Based Router</h1>
+  <p class="lede">Em integração por mensagens, quem envia não deveria saber quem recebe. O roteador por conteúdo olha a mensagem e escolhe o canal. Tem que ter um canal de inválidas para o que não casa com nada: sem ele, a mensagem desaparece sem aviso.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Mude como o pedido é encaminhado e o que acontece no negócio</h2>
+  <p class="hint">Escolha o modelo e depois um evento do negócio: um tipo novo de pedido ou um valor desconhecido.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Como o pedido chega ao destino</span><div class="seg" data-k="modelo"><button data-v="if" aria-pressed="true">if/else no processador</button><button data-v="rot" aria-pressed="false">Roteador com regras</button><button data-v="sel" aria-pressed="false">switch sobre tipos selados</button></div></div><div><span class="group-label">Mudança do negócio</span><div class="seg" data-k="evento"><button data-v="nenhuma" aria-pressed="true">Nada mudou</button><button data-v="tipo" aria-pressed="false">Surge o tipo ASSINATURA</button><button data-v="desconhecido" aria-pressed="false">Chega um tipo desconhecido</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: um if com dois destinos, e pedidos que somem</h2>
+  <p>O processador chama diretamente a lista de logística ou a de licenças. As assinaturas, que passaram a existir depois, não casam com nenhum ramo e são ignoradas sem erro. Cada destino novo exige mexer no código que recebe o pedido.</p>
+  <div class="codecol"><span class="file-tag">ANTES · ProcessadorDePedidos.java</span><pre><code><span class="k">public</span> <span class="k">void</span> processar(Pedido p) {
+    <span class="k">if</span> (p.tipo().equals("FISICO")) {
+        logistica.add(p.id());
+    } <span class="k">else</span> <span class="k">if</span> (p.tipo().equals("DIGITAL")) {
+        licencas.add(p.id());
+    }
+    <span class="c">// ASSINATURA, ou qualquer outro tipo: nenhum ramo, o pedido some sem erro</span>
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Entrada, regras, canais</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 150" role="img" aria-label="Origem, roteador por conteúdo e canais de destino"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">Quem envia</text><text x="105" y="72" text-anchor="middle" class="t-small">não conhece destinos</text><path d="M190 55 H303" class="edge" marker-end="url(#ar)"/><rect x="305" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="390" y="52" text-anchor="middle" class="t-title">Roteador</text><text x="390" y="72" text-anchor="middle" class="t-small">regras em ordem</text><path d="M475 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">Canais</text><text x="675" y="72" text-anchor="middle" class="t-small">logística · licenças · cobrança</text></svg></div><figcaption>O roteador é o único componente que conhece a relação entre conteúdo e destino. O que não casa vai para um canal de mensagens inválidas, que alguém monitora.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: regras num roteador e um canal de inválidas</h2>
+  <p>O roteador mantém uma lista de regras (condição e destino) e entrega ao primeiro destino cuja condição casa. Se nenhuma casa, a mensagem vai para o canal de inválidas. Para acrescentar um destino, acrescenta-se uma regra, e quem envia não muda.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">RoteadorPorConteudo.java</span><pre><code><span class="k">public</span> <span class="k">record</span> Regra(<span class="k">String</span> nome, Predicate&lt;Pedido&gt; condicao, Consumer&lt;Pedido&gt; destino) { }
+
+<span class="k">private</span> <span class="k">final</span> List&lt;Regra&gt; regras = <span class="k">new</span> ArrayList&lt;&gt;();
+<span class="k">private</span> <span class="k">final</span> Consumer&lt;Pedido&gt; invalidas;<span class="c">                 // Invalid Message Channel</span>
+
+<span class="k">public</span> RoteadorPorConteudo(Consumer&lt;Pedido&gt; invalidas) {
+    <span class="k">this</span>.invalidas = invalidas;
+}
+
+<span class="k">public</span> RoteadorPorConteudo quando(<span class="k">String</span> nome, Predicate&lt;Pedido&gt; condicao, Consumer&lt;Pedido&gt; destino) {
+    regras.add(<span class="k">new</span> Regra(nome, condicao, destino));
+    <span class="k">return</span> <span class="k">this</span>;
+}
+
+<span class="k">public</span> <span class="k">String</span> rotear(Pedido p) {
+    <span class="k">for</span> (Regra r : regras) {
+        <span class="k">if</span> (r.condicao().test(p)) {
+            r.destino().accept(p);
+            <span class="k">return</span> r.nome();
+        }
+    }
+    invalidas.accept(p);<span class="c">                                    // nunca descarta em silêncio</span>
+    <span class="k">return</span> "invalidas";
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: o switch sobre tipos selados é o roteador</h2>
+  <p>Quando as mensagens têm um conjunto conhecido de tipos, o roteador é um <code>switch</code> exaustivo com guardas. Um tipo novo sem destino não compila. A desvantagem é que as regras ficam no código, e não em configuração.</p>
+  <div class="codecol"><span class="file-tag">RoteadorSelado.java</span><pre><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">interface</span> Pedido {
+    <span class="k">String</span> id();
+
+    <span class="k">record</span> Fisico(<span class="k">String</span> id, <span class="k">long</span> valor, <span class="k">String</span> pais) <span class="k">implements</span> Pedido { }
+
+    <span class="k">record</span> Digital(<span class="k">String</span> id, <span class="k">long</span> valor) <span class="k">implements</span> Pedido { }
+
+    <span class="k">record</span> Assinatura(<span class="k">String</span> id, <span class="k">long</span> valor, <span class="k">int</span> meses) <span class="k">implements</span> Pedido { }
+}
+
+<span class="k">public</span> <span class="k">record</span> Destinos(Consumer&lt;Pedido&gt; logistica, Consumer&lt;Pedido&gt; licencas, Consumer&lt;Pedido&gt; cobrancaRecorrente,
+                       Consumer&lt;Pedido&gt; alfandega) { }
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">String</span> rotear(Pedido p, Destinos d) {
+    <span class="k">return</span> <span class="k">switch</span> (p) {
+        <span class="k">case</span> Pedido.Fisico f when !f.pais().equals("BR") -&gt; {
+            d.alfandega().accept(f);
+            <span class="k">yield</span> "alfandega";
+        }
+        <span class="k">case</span> Pedido.Fisico f -&gt; {
+            d.logistica().accept(f);
+            <span class="k">yield</span> "logistica";
+        }
+        <span class="k">case</span> Pedido.Digital x -&gt; {
+            d.licencas().accept(x);
+            <span class="k">yield</span> "licencas";
+        }
+        <span class="k">case</span> Pedido.Assinatura a -&gt; {
+            d.cobrancaRecorrente().accept(a);
+            <span class="k">yield</span> "cobranca-recorrente";
+        }
+    };
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Ordem das regras</h3><p>A primeira regra que casa vence, e uma regra ampla antes de uma específica a esconde. Teste a ordem.</p></div><div class="note warn"><h3>Roteador como gargalo e ponto único</h3><p>Ele precisa ser simples e sem estado. Lógica de negócio dentro dele vira um monólito escondido.</p></div><div class="note bad"><h3>Não é um filtro</h3><p>Filtro descarta; o roteador sempre entrega a algum canal, inclusive o de inválidas.</p></div><div class="note warn"><h3>O switch selado não protege a fronteira</h3><p>O compilador só garante a exaustividade depois que a mensagem virou um tipo Java. Um JSON com <code>tipo: "VALE_PRESENTE"</code> ainda precisa ir para o canal de inválidas na conversão, antes do switch.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Vários consumidores com interesses diferentes sobre a mesma entrada, e destinos que mudam com mais frequência que os produtores.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="../behavioral/01-strategy.html">Strategy (01)</a></td><td>Escolhe um algoritmo em execução; o roteador escolhe um destino.</td></tr><tr><td><a href="../behavioral/18-chain-of-responsibility.html">Chain of Responsibility (18)</a></td><td>Cada elo decide se trata; o roteador decide por todos, em um lugar.</td></tr><tr><td><a href="../behavioral/22-visitor.html">Visitor (22)</a></td><td>O switch exaustivo sobre tipos selados, que aqui vira um roteador verificado pelo compilador.</td></tr><tr><td><a href="../behavioral/02-observer.html">Observer (02)</a></td><td>Todos os inscritos recebem; no roteador, apenas um destino.</td></tr><tr><td><a href="54-splitter-aggregator.html">Splitter e Aggregator (54)</a></td><td>Quebra a mensagem em partes e as junta depois.</td></tr><tr><td><a href="../architecture/32-pipes-and-filters.html">Pipes and Filters (32)</a></td><td>O mesmo livro de padrões: o roteador é um filtro especial, com várias saídas, numa cadeia de mensagens.</td></tr><tr><td><a href="https://flaviolovatti.github.io/system-design-learning/messaging/13-dead-letter-queue.html">Dead Letter Queue (system-design-learning, 13)</a></td><td>O canal de inválidas no nível do broker: a mensagem que ninguém consegue tratar vai para uma fila própria, com alerta e reprocessamento.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>O que é um canal de mensagens inválidas?</summary><p>Um destino para tudo que nenhuma regra reconhece, para que a mensagem não desapareça e alguém possa investigar.</p></details><details><summary>Roteador, filtro ou broker?</summary><p>O roteador escolhe um destino por mensagem. O filtro descarta. O broker entrega a vários inscritos.</p></details><details><summary>Onde ficam as regras: no código ou na configuração?</summary><p>Código dá segurança de compilação; configuração permite mudar sem implantar. Depende de quem muda a regra e com que frequência.</p></details><details><summary>O roteador pode alterar a mensagem?</summary><p>Não deveria. Ele só encaminha. A transformação é de um tradutor de mensagens.</p></details><details><summary>E se duas regras casarem?</summary><p>A primeira vence. Se isso incomodar, a regra está ambígua e precisa ser reescrita.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=53
+./mvnw -q compile exec:java -Dexec.args=content-based-router</pre>
+  <p class="hint">Cenários: pedidos que somem, regras com canal de inválidas, um destino novo só com uma regra e o switch selado. Saída real da demo:</p>
+  <pre class="where">==========================================================================
+Cenário 1 — Antes: o processador conhece os destinos, e dois pedidos somem
+==========================================================================
+  logística: [p1, p4]
+  licenças:  [p2]
+  p3 (assinatura) e p5 (vale-presente) não foram para lugar nenhum, e ninguém foi avisado.
+
+===========================================================================================
+Cenário 2 — Depois: as regras num roteador, e o que não casa vai para um canal de inválidos
+===========================================================================================
+  p1 → logistica
+  p2 → licencas
+  p3 → invalidas
+  p4 → logistica
+  p5 → invalidas
+  inválidas: [p3, p5] (alguém precisa olhar, em vez de o pedido sumir)
+
+===================================================================
+Cenário 3 — Um destino novo é uma regra nova, e quem envia não muda
+===================================================================
+  p1 → logistica
+  p2 → licencas
+  p3 → cobranca-recorrente
+  p4 → logistica
+  p5 → invalidas
+  cobrança recorrente recebeu [p3]; inválidas: [p5]
+  atenção à ordem: p4 (R$ 300,00 físico) foi para logística antes de chegar na regra de alta vigilância.
+
+==========================================================
+Cenário 4 — Java moderno: o roteador é um switch exaustivo
+==========================================================
+  p1 → logistica
+  p2 → licencas
+  p3 → cobranca-recorrente
+  p4 → alfandega
+  entregas: [L:p1, D:p2, R:p3, A:p4]
+  um quinto tipo de pedido, sem destino no switch, faz o projeto deixar de compilar.
+  mas o compilador só protege depois que a mensagem virou um tipo Java. O JSON que chega com tipo VALE_PRESENTE
+  ainda precisa ir para o canal de inválidas na conversão, antes do switch.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"modelo": "if", "evento": "nenhuma"};
+  const calc = function (sel) {
+  const m = sel.modelo, ev = sel.evento;
+  const perde = ev === "tipo" && m === "if" || ev === "desconhecido" && m === "if";
+  const rows = [
+    ["Quem envia desconhece os destinos", m !== "if", m === "if" ? "o processador chama cada lista diretamente" : "só entrega ao roteador"],
+    ["Destino novo sem mexer em quem envia", m !== "if", m === "if" ? "mais um ramo no if" : m === "rot" ? "uma regra nova, no próprio roteador" : "um case novo, e o compilador cobra"],
+    ["Mensagem sem destino é notada", m !== "if", m === "if" ? "nenhum ramo casa e o pedido some" : m === "rot" ? "vai para o canal de inválidas" : "na conversão para o tipo selado, vai para o canal de inválidas; depois, o switch cobre todos os tipos"],
+    ["Regras vistas num único lugar", m !== "if", m === "if" ? "misturadas ao processamento" : "regras ou switch num lugar só"],
+    ["Resultado agora: " + (ev === "nenhuma" ? "nada a observar" : ev === "tipo" ? "assinaturas roteadas" : "tipo desconhecido tratado"), !perde, perde ? "pedidos perdidos em silêncio" : "nada se perde"]];
+  const total = rows.filter(r => r[1]).length;
+  return { rows, verdict: [total >= 5 ? "ok" : total >= 3 ? "" : "bad", total + " de 5 pontos a favor."], tip: m === "rot" ? "A ordem das regras importa: a primeira que casa vence." : "" };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Splitter e Aggregator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento ferrugem para Integração (EIP) (teal = comportamentais, âmbar = estruturais, violeta = criacionais, ardósia = arquitetura, verde-oliva = princípios, rosa = modernos, índigo = concorrência, azul = API e SDK, sépia = Linguagens e DSL).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F6F2F0; --surface: #FFFFFF; --fg: #241A16; --muted: #6C5A52; --line: #E2D6D0;
+  --accent: #A24E2A; --accent-soft: #F7E6DE;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #F0E7E2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15100E; --surface: #1F1815; --fg: #EFE5E0; --muted: #AE9C93; --line: #3D2F29;
+    --accent: #EE9468; --accent-soft: #35201A; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191310;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15100E; --surface: #1F1815; --fg: #EFE5E0; --muted: #AE9C93; --line: #3D2F29;
+  --accent: #EE9468; --accent-soft: #35201A; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #191310;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: os selos de sim e não do simulador. */
+.pill { font: 600 0.7rem var(--font-mono); padding: 1px 8px; border-radius: 999px; display: inline-block; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../behavioral/01-strategy.html">01 Strategy</a>
+    <a href="../behavioral/02-observer.html">02 Observer</a>
+    <a href="../structural/03-decorator.html">03 Decorator</a>
+    <a href="../behavioral/04-command.html">04 Command</a>
+    <a href="../behavioral/05-state.html">05 State</a>
+    <a href="../creational/06-factory-method.html">06 Factory Method</a>
+    <a href="../creational/07-abstract-factory.html">07 Abstract Factory</a>
+    <a href="../creational/08-builder.html">08 Builder</a>
+    <a href="../creational/09-prototype.html">09 Prototype</a>
+    <a href="../creational/10-singleton.html">10 Singleton</a>
+    <a href="../structural/11-adapter.html">11 Adapter</a>
+    <a href="../structural/12-proxy.html">12 Proxy</a>
+    <a href="../structural/13-composite.html">13 Composite</a>
+    <a href="../structural/14-facade.html">14 Facade</a>
+    <a href="../structural/15-bridge.html">15 Bridge</a>
+    <a href="../structural/16-flyweight.html">16 Flyweight</a>
+    <a href="../behavioral/17-template-method.html">17 Template Method</a>
+    <a href="../behavioral/18-chain-of-responsibility.html">18 Chain of Responsibility</a>
+    <a href="../behavioral/19-memento.html">19 Memento</a>
+    <a href="../behavioral/20-iterator.html">20 Iterator</a>
+    <a href="../behavioral/21-mediator.html">21 Mediator</a>
+    <a href="../behavioral/22-visitor.html">22 Visitor</a>
+    <a href="../behavioral/23-interpreter.html">23 Interpreter</a>
+    <a href="../architecture/24-repository.html">24 Repository</a>
+    <a href="../architecture/25-specification.html">25 Specification</a>
+    <a href="../architecture/26-ports-and-adapters.html">26 Ports &amp; Adapters</a>
+    <a href="../architecture/27-data-mapper.html">27 Data Mapper</a>
+    <a href="../architecture/28-identity-map.html">28 Identity Map</a>
+    <a href="../architecture/29-unit-of-work.html">29 Unit of Work</a>
+    <a href="../architecture/30-service-layer.html">30 Service Layer</a>
+    <a href="../architecture/31-dto.html">31 DTO</a>
+    <a href="../architecture/32-pipes-and-filters.html">32 Pipes and Filters</a>
+    <a href="../principles/33-srp.html">33 SRP</a>
+    <a href="../principles/34-ocp.html">34 OCP</a>
+    <a href="../principles/35-lsp.html">35 LSP</a>
+    <a href="../principles/36-isp.html">36 ISP</a>
+    <a href="../principles/37-dip.html">37 DIP</a>
+    <a href="38-value-object.html">38 Value Object</a>
+    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/40-result.html">40 Result</a>
+    <a href="../architecture/41-domain-events.html">41 Domain Events</a>
+    <a href="../architecture/42-outbox.html">42 Outbox</a>
+    <a href="../architecture/43-anti-corruption-layer.html">43 ACL + Strangler</a>
+    <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
+    <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
+    <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
+    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../architecture/48-aggregate.html">48 Aggregate</a>
+    <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
+    <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
+    <a href="../api/51-retry-backoff.html">51 Retry com backoff</a>
+    <a href="../dsl/52-parser-combinators.html">52 Parser combinators</a>
+    <a href="../integration/53-content-based-router.html">53 Content-Based Router</a>
+    <a href="../integration/54-splitter-aggregator.html" aria-current="page">54 Splitter e Aggregator</a>
+  </nav>
+  <span class="eyebrow">54 · Integração (EIP)</span>
+  <h1>Splitter e Aggregator</h1>
+  <p class="lede">Um pedido com vários itens depende de vários fornecedores. Tratar cada item como uma mensagem própria, com um id que liga todas ao pedido, permite cotar em paralelo e suportar que um fornecedor falhe. O agregador junta as respostas e decide quando o grupo está completo, ou quando é hora de desistir de esperar.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Mude o modelo e o que acontece com os fornecedores</h2>
+  <p class="hint">Veja o que cada modelo devolve quando um fornecedor falha ou demora demais.</p>
+  <div class="sim" id="sim"><div class="toolbar"><div><span class="group-label">Como o pedido é cotado</span><div class="seg" data-k="modelo"><button data-v="seq" aria-pressed="true">Laço sequencial</button><button data-v="agg" aria-pressed="false">Splitter + Aggregator</button><button data-v="fut" aria-pressed="false">CompletableFuture com prazo</button></div></div><div><span class="group-label">O que acontece com os fornecedores</span><div class="seg" data-k="falha"><button data-v="ok" aria-pressed="true">Todos respondem</button><button data-v="caiu" aria-pressed="false">Um fica fora do ar</button><button data-v="lento" aria-pressed="false">Um fica lento demais</button></div></div></div><div class="board"><div class="card"><h3>Como se comporta</h3><table class="quotes"><tbody id="tab"></tbody></table></div><div class="card"><h3>Conclusão</h3><div class="verdict" id="verdict"></div><p class="hint" id="tip"></p></div></div></div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: um laço que para na primeira falha</h2>
+  <p>O laço cota item por item. Se o fornecedor B está fora do ar, a exceção interrompe tudo, inclusive os itens cujos fornecedores responderiam. Não há paralelismo, nem prazo, nem como mostrar um resultado parcial.</p>
+  <div class="codecol"><span class="file-tag">ANTES · CotacaoSequencial.java</span><pre><code><span class="k">public</span> <span class="k">static</span> <span class="k">int</span> prazoDoPedido(List&lt;Item&gt; itens, Function&lt;Item, Integer&gt; fornecedor) {
+    <span class="k">int</span> maior = 0;
+    <span class="k">for</span> (Item item : itens) {
+        <span class="k">int</span> prazo = fornecedor.apply(item);<span class="c">               // bloqueia; uma exceção aborta o laço</span>
+        maior = Math.max(maior, prazo);
+    }
+    <span class="k">return</span> maior;
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Dividir, processar em paralelo, juntar</h2>
+  <figure><div class="diagram"><svg viewBox="0 0 780 150" role="img" aria-label="Splitter, processamento paralelo e aggregator"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs><rect x="20" y="20" width="170" height="70" rx="12" class="box"/><text x="105" y="52" text-anchor="middle" class="t-title">Pedido</text><text x="105" y="72" text-anchor="middle" class="t-small">4 itens</text><path d="M190 55 H208" class="edge" marker-end="url(#ar)"/><rect x="210" y="20" width="170" height="70" rx="12" class="box-accent"/><text x="295" y="52" text-anchor="middle" class="t-title">Splitter</text><text x="295" y="72" text-anchor="middle" class="t-small">1 parte por item + correlação</text><path d="M380 55 H398" class="edge" marker-end="url(#ar)"/><rect x="400" y="20" width="170" height="70" rx="12" class="box"/><text x="485" y="52" text-anchor="middle" class="t-title">Fornecedores</text><text x="485" y="72" text-anchor="middle" class="t-small">respostas em qualquer ordem</text><path d="M570 55 H588" class="edge" marker-end="url(#ar)"/><rect x="590" y="20" width="170" height="70" rx="12" class="box-ok"/><text x="675" y="52" text-anchor="middle" class="t-title">Aggregator</text><text x="675" y="72" text-anchor="middle" class="t-small">completo ou prazo vencido</text></svg></div><figcaption>O id de correlação é o fio que liga cada parte ao pedido de origem. O agregador mantém um grupo por correlação e o fecha por contagem ou por prazo.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: Splitter e Aggregator</h2>
+  <p>O <code>Splitter</code> cria uma parte por item, cada uma com a correlação, o índice e o total. O <code>Agregador</code> guarda as respostas por correlação, ignora duplicatas e fecha o grupo quando chega a quantidade esperada ou quando o prazo estoura, devolvendo o que existe.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">Splitter.java</span><pre><code><span class="k">public</span> <span class="k">static</span> List&lt;Parte&gt; dividir(Pedido pedido) {
+    <span class="k">int</span> n = pedido.itens().size();
+    <span class="k">return</span> java.util.stream.IntStream.range(0, n)
+            .mapToObj(i -&gt; <span class="k">new</span> Parte(pedido.id(), i, n, pedido.itens().get(i)))
+            .toList();
+}</code></pre></div><div class="codecol"><span class="file-tag">Agregador.java</span><pre><code><span class="k">private</span> <span class="k">final</span> <span class="k">int</span> esperadas;
+<span class="k">private</span> <span class="k">final</span> <span class="k">long</span> limiteEspera;
+<span class="k">private</span> <span class="k">final</span> Map&lt;<span class="k">String</span>, Map&lt;<span class="k">String</span>, Cotacao&gt;&gt; grupos = <span class="k">new</span> HashMap&lt;&gt;();<span class="c">   // correlação → sku → cotação</span>
+<span class="k">private</span> <span class="k">final</span> Map&lt;<span class="k">String</span>, Long&gt; inicio = <span class="k">new</span> HashMap&lt;&gt;();
+
+<span class="k">public</span> Agregador(<span class="k">int</span> esperadas, <span class="k">long</span> limiteEspera) {
+    <span class="k">this</span>.esperadas = esperadas;
+    <span class="k">this</span>.limiteEspera = limiteEspera;
+}
+
+/** Recebe uma resposta, em qualquer ordem. Duplicatas do mesmo item são ignoradas. */
+<span class="k">public</span> Optional&lt;Resultado&gt; receber(Cotacao c, <span class="k">long</span> agora) {
+    inicio.putIfAbsent(c.correlacao(), agora);
+    <span class="k">var</span> grupo = grupos.computeIfAbsent(c.correlacao(), k -&gt; <span class="k">new</span> LinkedHashMap&lt;&gt;());
+    grupo.putIfAbsent(c.sku(), c);
+    <span class="k">return</span> grupo.size() == esperadas ? Optional.of(fechar(c.correlacao(), <span class="k">true</span>)) : Optional.empty();
+}
+
+/** Chamado pelo relógio: fecha com o que chegou se passou do limite. */
+<span class="k">public</span> Optional&lt;Resultado&gt; verificarPrazo(<span class="k">String</span> correlacao, <span class="k">long</span> agora) {
+    Long ini = inicio.get(correlacao);
+    <span class="k">return</span> ini != <span class="k">null</span> &amp;&amp; agora - ini &gt;= limiteEspera ? Optional.of(fechar(correlacao, <span class="k">false</span>)) : Optional.empty();
+}
+
+<span class="k">private</span> Resultado fechar(<span class="k">String</span> correlacao, <span class="k">boolean</span> completo) {
+    <span class="k">var</span> cotacoes = <span class="k">new</span> ArrayList&lt;&gt;(grupos.remove(correlacao).values());
+    inicio.remove(correlacao);
+    <span class="k">int</span> prazo = cotacoes.stream().mapToInt(Cotacao::prazoDias).max().orElse(0);
+    <span class="k">return</span> <span class="k">new</span> Resultado(correlacao, cotacoes, completo, prazo, esperadas - cotacoes.size());
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="md-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="md-h">Java moderno: CompletableFuture, prazo e falha como dado</h2>
+  <p>Cada item vira um <code>CompletableFuture</code> com <code>completeOnTimeout</code> e tratamento de falha, e o resultado é uma variante selada: <code>Pronta</code> ou <code>Falhou</code>. O agregador é o <code>join</code> de todos, e nenhuma falha de uma parte impede as outras.</p>
+  <div class="codecol"><span class="file-tag">Cotador.java</span><pre><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">interface</span> Parte {
+    <span class="k">record</span> Pronta(Item item, <span class="k">int</span> prazoDias) <span class="k">implements</span> Parte { }
+
+    <span class="k">record</span> Falhou(Item item, <span class="k">String</span> motivo) <span class="k">implements</span> Parte { }
+}
+
+<span class="k">public</span> <span class="k">record</span> Resposta(List&lt;Parte&gt; partes, <span class="k">boolean</span> completa) {
+    /** O maior prazo entre as partes que responderam. Com partes faltando, é um piso, não o prazo do pedido. */
+    <span class="k">public</span> <span class="k">int</span> prazoMinimo() {
+        <span class="k">return</span> partes.stream().mapToInt(p -&gt; p <span class="k">instanceof</span> Parte.Pronta pr ? pr.prazoDias() : 0).max().orElse(0);
+    }
+
+    <span class="k">public</span> <span class="k">String</span> prazoParaCliente() {
+        <span class="k">if</span> (completa) <span class="k">return</span> prazoMinimo() + " dias";
+        <span class="k">String</span> semResposta = partes.stream().filter(p -&gt; p <span class="k">instanceof</span> Parte.Falhou).map(p -&gt; ((Parte.Falhou) p).item().sku())
+                .collect(java.util.stream.Collectors.joining(", "));
+        <span class="k">return</span> "pelo menos " + prazoMinimo() + " dias (sem prazo de: " + semResposta + ")";
+    }
+}
+
+/** O pool é de quem chama, como no exemplo 45: chamadas que bloqueiam não devem ocupar o pool comum. */
+<span class="k">public</span> <span class="k">static</span> Resposta cotar(Pedido pedido, Function&lt;Item, Integer&gt; fornecedor, <span class="k">long</span> limiteMs, Executor pool) {
+    List&lt;CompletableFuture&lt;Parte&gt;&gt; futuros = pedido.itens().stream()
+            .map(item -&gt; CompletableFuture.supplyAsync(() -&gt; (Parte) <span class="k">new</span> Parte.Pronta(item, fornecedor.apply(item)), pool)
+                    .completeOnTimeout(<span class="k">new</span> Parte.Falhou(item, "sem resposta em " + limiteMs + " ms"), limiteMs, TimeUnit.MILLISECONDS)
+                    .exceptionally(e -&gt; <span class="k">new</span> Parte.Falhou(item, e.getCause() != <span class="k">null</span> ? e.getCause().getMessage() : e.getMessage())))
+            .toList();
+    List&lt;Parte&gt; partes = futuros.stream().map(CompletableFuture::join).toList();
+    <span class="k">return</span> <span class="k">new</span> Resposta(partes, partes.stream().allMatch(p -&gt; p <span class="k">instanceof</span> Parte.Pronta));
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Fechar com resultado parcial é decisão de negócio</h3><p>Mostrar um prazo parcial ao cliente pode ser aceitável para uma cotação e inaceitável para uma cobrança.</p></div><div class="note warn"><h3>Estado do agregador</h3><p>Ele guarda grupos incompletos, que precisam de prazo e de limpeza. Num sistema distribuído, esse estado precisa ser durável.</p></div><div class="note bad"><h3>Cuidado com a idempotência</h3><p>Se a parte pode ser reenviada, o processamento precisa tolerar a repetição, ou a duplicata passa de verdade.</p></div><div class="note warn"><h3>Com partes faltando, o prazo é um piso</h3><p>O maior prazo entre as respostas que chegaram não é o prazo do pedido: o item que não respondeu pode ser justamente o mais lento. A demo mostra "pelo menos 3 dias" porque a mochila, de 7, não respondeu.</p></div><div class="note warn"><h3>Resposta atrasada depois do fechamento</h3><p>Se a mochila responder depois que o grupo fechou, o agregador abre um grupo novo para a mesma correlação. Num sistema real, o fechamento precisa ser lembrado, para descartar ou reconciliar o que chega tarde.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma mensagem composta cujas partes são independentes, e em que a lentidão ou a falha de uma não deveria bloquear as outras.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td><a href="53-content-based-router.html">Content-Based Router (53)</a></td><td>Escolhe o destino de cada parte depois da divisão.</td></tr><tr><td><a href="../structural/13-composite.html">Composite (13)</a></td><td>A estrutura em árvore que o splitter percorre.</td></tr><tr><td><a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">Saga (system-design-learning, 15)</a></td><td>Coordena passos que podem falhar, com compensação.</td></tr><tr><td><a href="../behavioral/20-iterator.html">Iterator (20)</a></td><td>Percorre uma coleção; o splitter transforma cada elemento numa mensagem.</td></tr><tr><td><a href="https://flaviolovatti.github.io/system-design-learning/partitioning/29-sharding.html">Scatter-Gather (system-design-learning, 29)</a></td><td>A variante em que a mesma mensagem é enviada a vários e as respostas são juntadas. O 29 mostra o efeito sobre shards e a cauda de latência.</td></tr><tr><td><a href="../concurrency/45-completable-future.html">CompletableFuture (45)</a></td><td>O cenário moderno usa as mesmas ferramentas: prazo por futuro, falha como dado e um pool próprio para chamadas que bloqueiam. O 45 as explica em detalhe.</td></tr><tr><td><a href="../architecture/32-pipes-and-filters.html">Pipes and Filters (32)</a></td><td>O mesmo livro de padrões: o splitter e o agregador são filtros que mudam a quantidade de mensagens no caminho.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem</h2>
+  <div><details><summary>Para que serve o id de correlação?</summary><p>Para ligar cada resposta à solicitação de origem, já que elas voltam fora de ordem e misturadas com as de outros pedidos.</p></details><details><summary>Quando o agregador deve fechar?</summary><p>Quando chegam todas as partes, ou quando o prazo acaba. O critério de completude é uma regra de negócio.</p></details><details><summary>Como lidar com uma resposta duplicada?</summary><p>Ignorar pelo identificador da parte (aqui o sku). O resultado deve ser o mesmo se a mensagem chegar duas vezes.</p></details><details><summary>E se a resposta chegar depois do fechamento?</summary><p>O grupo já foi removido, então ela vira um grupo novo e órfão. Registre e descarte, ou trate como atualização.</p></details><details><summary>Splitter e Scatter-Gather, qual a diferença?</summary><p>No splitter cada parte é diferente. No scatter-gather a mesma mensagem vai para vários destinos e se escolhe ou se combina a melhor resposta.</p></details></div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=54
+./mvnw -q compile exec:java -Dexec.args=splitter-aggregator</pre>
+  <p class="hint">Cenários: o laço que para na primeira falha, as partes com correlação e duplicata, o fechamento por prazo e os futuros com falha como dado. Saída real da demo:</p>
+  <pre class="where">===============================================================================
+Cenário 1 — Antes: um laço, e o fornecedor lento (ou que falha) segura o pedido
+===============================================================================
+  tudo bem: prazo do pedido = 7 dias
+  com forn-b fora do ar: forn-b fora do ar → o pedido inteiro falha, até os itens que já tinham prazo
+
+=====================================================================================
+Cenário 2 — Splitter e Aggregator: partes com correlação, respostas em qualquer ordem
+=====================================================================================
+  parte 1/4  correlação=ped-9  item=caneta
+  parte 2/4  correlação=ped-9  item=caderno
+  parte 3/4  correlação=ped-9  item=mochila
+  parte 4/4  correlação=ped-9  item=lapis
+  chegou mochila  → ainda esperando
+  chegou caneta   → ainda esperando
+  chegou caneta   → ainda esperando
+  chegou lapis    → ainda esperando
+  chegou caderno  → grupo completo: prazo 7 dias
+  a duplicata de caneta foi ignorada, e a ordem de chegada não importou.
+
+=======================================================================
+Cenário 3 — Um fornecedor não responde: o agregador fecha com o que tem
+=======================================================================
+  t=2000 ms: ainda dentro do limite
+  t=5000 ms: fechou com 3 de 4, completo=false: pelo menos 3 dias (falta 1 resposta)
+  a mochila, o item mais lento, é a que não respondeu: o maior prazo que chegou (3 dias) é só um piso.
+  mostrar "3 dias" ao cliente prometeria menos do que a entrega vai levar.
+
+=======================================================================
+Cenário 4 — Java moderno: CompletableFuture com prazo e falha como dado
+=======================================================================
+  caneta: 2 dias
+  caderno: falhou (forn-b fora do ar)
+  mochila: falhou (sem resposta em 300 ms)
+  lapis: 2 dias
+  completa=false, prazo para o cliente: pelo menos 2 dias (sem prazo de: caderno, mochila)
+  em vez de abortar tudo, cada parte falha por conta própria e o pedido segue com o que existe.</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sel = {"modelo": "seq", "falha": "ok"};
+  const calc = function (sel) {
+  const m = sel.modelo, f = sel.falha;
+  const resultado = f === "ok" ? "completo, prazo de 7 dias" : m === "seq" ? (f === "caiu" ? "erro: nenhum prazo" : "espera sem fim: o pedido trava") : "parcial: pelo menos 3 dias, sem o item que faltou (é um piso, não o prazo)";
+  const ok = f === "ok" || m !== "seq";
+  const rows = [
+    ["Itens cotados ao mesmo tempo", m === "fut", m === "fut" ? "uma tarefa por item" : m === "agg" ? "depende de quem envia as partes" : "um por vez, somando os atrasos"],
+    ["Respostas em qualquer ordem", m !== "seq", m === "seq" ? "só a ordem do laço" : "o id de correlação junta cada resposta ao pedido"],
+    ["Duplicata não conta duas vezes", m === "agg", m === "agg" ? "o mesmo sku é ignorado" : "não tratado neste exemplo"],
+    ["Falha ou lentidão de um item não derruba o resto", m !== "seq", m === "seq" ? "a exceção aborta o laço" : "a parte vira Falhou ou fica pendente"],
+    ["Resultado: " + resultado, ok, ok ? "o cliente recebe uma resposta" : "o cliente recebe erro ou espera"]];
+  const total = rows.filter(r => r[1]).length;
+  return { rows, verdict: [total >= 5 ? "ok" : total >= 3 ? "" : "bad", total + " de 5 pontos a favor."], tip: "O limite de espera é uma decisão de negócio: quanto vale esperar o item mais lento." };
+};
+  function render() {
+    document.querySelectorAll(".seg[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel[g.dataset.k])));
+    document.querySelectorAll("input[data-c]").forEach(c => { sel[c.dataset.c] = c.checked; });
+    const r = calc(sel);
+    $("tab").innerHTML = r.rows.map(([n, ok, t]) => "<tr><td>" + n + '</td><td><span class="pill ' + (ok ? "ok" : "bad") + '">' + (ok ? "sim" : "não") + '</span> <span class="why">' + t + "</span></td></tr>").join("");
+    const v = $("verdict"); v.className = "verdict " + r.verdict[0]; v.textContent = r.verdict[1];
+    $("tip").textContent = r.tip || "";
+  }
+  document.querySelectorAll(".seg[data-k] button").forEach(b => b.addEventListener("click", () => { sel[b.parentElement.dataset.k] = b.dataset.v; render(); }));
+  document.querySelectorAll("input[data-c]").forEach(c => c.addEventListener("change", render));
+  render();
+})();
+
+</script>
+</html>
