@@ -1,5 +1,7 @@
 # Caderno de Design Patterns
 
+Este é um de três cadernos de estudo. A [Trilha dos três cadernos](https://flaviolovatti.github.io/) diz por onde começar e onde um continua o outro.
+
 Design patterns implementados em Java puro, sem dependências. Cada exemplo tem:
 
 - três versões do mesmo cenário, em subpacotes:
