@@ -82,8 +82,8 @@
     <a href="../principles/35-lsp.html">35 LSP</a>
     <a href="../principles/36-isp.html">36 ISP</a>
     <a href="../principles/37-dip.html">37 DIP</a>
-    <a href="38-value-object.html">38 Value Object</a>
-    <a href="39-null-object.html">39 Null Object</a>
+    <a href="../idioms/38-value-object.html">38 Value Object</a>
+    <a href="../idioms/39-null-object.html">39 Null Object</a>
     <a href="../idioms/40-result.html">40 Result</a>
     <a href="../architecture/41-domain-events.html">41 Domain Events</a>
     <a href="../architecture/42-outbox.html">42 Outbox</a>
@@ -91,7 +91,7 @@
     <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
     <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
     <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
-    <a href="47-execute-around.html">47 Execute Around</a>
+    <a href="../idioms/47-execute-around.html">47 Execute Around</a>
     <a href="../architecture/48-aggregate.html">48 Aggregate</a>
     <a href="../architecture/49-optimistic-offline-lock.html">49 Optimistic Lock</a>
     <a href="../api/50-tolerant-reader.html">50 Tolerant Reader</a>
@@ -292,7 +292,7 @@
 <section aria-labelledby="nu-h">
   <span class="eyebrow">Limites</span>
   <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
-  <div class="notes"><div class="note warn"><h3>Mensagens de erro</h3><p>Combinadores simples só sabem dizer "não casou". Boas mensagens exigem trabalho extra, como rastrear o ponto de falha mais distante.</p></div><div class="note warn"><h3>Recursão à esquerda</h3><p>Uma regra que começa chamando a si mesma entra em laço. A gramática precisa ser reescrita, como o `encadear` faz.</p></div><div class="note bad"><h3>Não use para formatos que já têm parser</h3><p>JSON, XML, YAML e SQL têm bibliotecas maduras. O parser feito à mão é para linguagens suas, pequenas.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma linguagem pequena (filtros, regras, expressões) escrita por quem não é programador, ou guardada em configuração.</p></div></div>
+  <div class="notes"><div class="note warn"><h3>Mensagens de erro</h3><p>Combinadores simples só sabem dizer "não casou". Boas mensagens exigem trabalho extra, como rastrear o ponto de falha mais distante.</p></div><div class="note warn"><h3>Recursão à esquerda</h3><p>Uma regra que começa chamando a si mesma entra em laço. A gramática precisa ser reescrita, como o <code>encadear</code> faz.</p></div><div class="note bad"><h3>Não use para formatos que já têm parser</h3><p>JSON, XML, YAML e SQL têm bibliotecas maduras. O parser feito à mão é para linguagens suas, pequenas.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma linguagem pequena (filtros, regras, expressões) escrita por quem não é programador, ou guardada em configuração.</p></div></div>
 </section>
 
 <section aria-labelledby="nb-h">
@@ -304,7 +304,7 @@
 <section aria-labelledby="iv-h">
   <span class="eyebrow">Entrevista</span>
   <h2 id="iv-h">Perguntas que aparecem</h2>
-  <div><details><summary>O que é um parser combinator?</summary><p>Uma função que casa um pedaço de texto, junto com operadores que combinam parsers menores em maiores (sequência, alternativa, repetição).</p></details><details><summary>Por que "and" liga mais forte que "or"?</summary><p>Por causa da estrutura da gramática: "or" combina termos, e cada termo já agrupa os "and". Não existe uma tabela de precedência.</p></details><details><summary>Descida recursiva ou gerador de parser?</summary><p>A mão serve para linguagens pequenas e dá o controle dos erros. Um gerador (ANTLR) compensa para gramáticas grandes.</p></details><details><summary>O que é recursão à esquerda?</summary><p>Uma regra como expr := expr "or" term, que chama a si mesma antes de consumir um caractere. Resolve-se com repetição, como no `encadear`.</p></details><details><summary>Como testar um parser?</summary><p>Com casos que devem passar, com a árvore esperada e com casos que devem falhar, conferindo a posição do erro.</p></details></div>
+  <div><details><summary>O que é um parser combinator?</summary><p>Uma função que casa um pedaço de texto, junto com operadores que combinam parsers menores em maiores (sequência, alternativa, repetição).</p></details><details><summary>Por que "and" liga mais forte que "or"?</summary><p>Por causa da estrutura da gramática: "or" combina termos, e cada termo já agrupa os "and". Não existe uma tabela de precedência.</p></details><details><summary>Descida recursiva ou gerador de parser?</summary><p>A mão serve para linguagens pequenas e dá o controle dos erros. Um gerador (ANTLR) compensa para gramáticas grandes.</p></details><details><summary>O que é recursão à esquerda?</summary><p>Uma regra como expr := expr "or" term, que chama a si mesma antes de consumir um caractere. Resolve-se com repetição, como no <code>encadear</code>.</p></details><details><summary>Como testar um parser?</summary><p>Com casos que devem passar, com a árvore esperada e com casos que devem falhar, conferindo a posição do erro.</p></details></div>
 </section>
 
 <section aria-labelledby="rn-h">
