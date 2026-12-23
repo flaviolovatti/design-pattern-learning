@@ -537,6 +537,8 @@ O único órfão é o P-1150, e ele não sumiu: está na dead letter com o motiv
         <tr><td><a href="../behavioral/04-command.html">Command (04)</a></td><td>Cada linha do outbox é uma intenção serializada, guardada para executar depois, com tentativas e histórico.</td></tr>
         <tr><td><a href="../behavioral/20-iterator.html">Iterator (20)</a></td><td>O relay percorre o outbox em lotes, em ordem de <code>seq</code>, e retoma de onde parou: um cursor que sobrevive a quedas.</td></tr>
         <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Published | Retry | DeadLetter</code> é um resultado com três saídas, tratado num <code>switch</code> exaustivo, sem exceção atravessando o laço.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-Once Messaging (system-design-learning, 14)</a></td><td>O outbox é a metade do produtor. Lá está a outra metade, o consumidor que registra o id da mensagem na mesma transação do efeito, e o que o exactly-once do Kafka cobre e não cobre.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/system-design-learning/dataprocessing/38-change-data-capture.html">Change Data Capture (system-design-learning, 38)</a></td><td>O relay por CDC visto por dentro: seguir o log de transações, snapshot inicial sem buraco e o banco que segura o log quando o consumidor para.</td></tr>
       </tbody>
     </table>
   </div>

@@ -485,6 +485,7 @@ button.solid { background: var(--fg); border-color: var(--fg); color: var(--surf
         <tr><td><a href="02-observer.html">Observer</a></td><td>O <code>onTransition</code> do contexto é o gancho para publicar "pedido enviado" para e-mail, SMS e analytics.</td></tr>
         <tr><td>Saga</td><td>Uma máquina de estados distribuída: cada passo é uma transação local, e a compensação é a transição de volta (o 15 do caderno de system design).</td></tr>
         <tr><td>Workflow engines</td><td>Temporal, Camunda, AWS Step Functions: a máquina de estados persistida, com timers e retomada após crash (o 82 do caderno de system design).</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/connectivity/11-state-machine.html">Máquina de estados e ACL de status por banco (software-architecture-learning, 11)</a></td><td>Estados com pouco comportamento e muitas transições, numa tabela num enum. As mensagens de cada banco chegam fora de ordem, e a máquina aplica, ignora a atrasada ou manda a contradição para análise.</td></tr>
       </tbody>
     </table>
   </div>
