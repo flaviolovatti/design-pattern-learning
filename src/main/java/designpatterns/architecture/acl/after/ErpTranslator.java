@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -34,6 +35,9 @@ public final class ErpTranslator {
             "01", OrderStatus.OPEN, "03", OrderStatus.INVOICED, "05", OrderStatus.SHIPPED,
             "06", OrderStatus.DELIVERED, "07", OrderStatus.CANCELLED_BY_CUSTOMER, "08", OrderStatus.CANCELLED_BY_STORE);
 
+    /** O formato que o ERP grava: "1.299,00" ou "1299,00", sempre com duas casas. O resto é recusado. */
+    private static final Pattern VALOR = Pattern.compile("(\\d{1,3}(\\.\\d{3})+|\\d+),\\d{2}");
+
     /** A filial em que o sistema novo cria pedidos: decisão do ACL, o domínio não sabe que filial existe. */
     static final String DEFAULT_BRANCH = "SP01";
 
@@ -47,17 +51,29 @@ public final class ErpTranslator {
         List<Line> lines = new ArrayList<>();
         for (String item : r.get("ITENS").split("\\|")) {
             String[] f = item.split(":");
-            lines.add(new Line(sku(f[0]), Integer.parseInt(f[1]), money(f[2])));
+            lines.add(new Line(sku(f[0]), Integer.parseInt(f[1]), money(f[2], id)));
         }
         Order o = new Order(id, new Customer(c[0], c[1], c[2]), lines, status, date(r.get("DTEMIS")));
-        if (o.total().cents() != money(r.get("VLRTOT")).cents()) {
+        if (o.total().cents() != money(r.get("VLRTOT"), id).cents()) {
             throw new ErpTranslationException("VLRTOT " + r.get("VLRTOT") + " não bate com os itens do pedido " + id);
         }
         return o;
     }
 
+    /** Confere o formato antes de converter: "12,5" e "1.299" não viram R$ 1,25 e R$ 12,99. */
     public static Money money(String erp) {
+        if (erp == null || !VALOR.matcher(erp).matches()) {
+            throw new ErpTranslationException("valor \"" + erp + "\" fora do formato 1.299,00");
+        }
         return new Money(LegacyErp.cents(erp));
+    }
+
+    private static Money money(String erp, String id) {
+        try {
+            return money(erp);
+        } catch (ErpTranslationException e) {
+            throw new ErpTranslationException(e.getMessage() + " no pedido " + id);
+        }
     }
 
     public static LocalDate date(String ddMMyy) {

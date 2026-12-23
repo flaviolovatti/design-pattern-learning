@@ -2,14 +2,11 @@ package designpatterns.architecture.acl;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Dados fixos da demo: 40 pedidos no ERP (000101 a 000140, emitidos de 21/11 a 30/12/2026)
- * e 200 requisições do dia (120 consultas, 40 criações, 40 cancelamentos).
+ * Dados fixos da demo: 40 pedidos no ERP (000101 a 000140, emitidos de 21/11 a 30/12/2026).
  */
 public final class Sample {
 
@@ -73,34 +70,5 @@ public final class Sample {
 
     public static String numped(int i) {
         return String.format("%06d", 100 + i);
-    }
-
-    /** O que chega na loja num dia: consultas, criações e cancelamentos, de 25 clientes. */
-    public enum Feature { CONSULTA, CRIACAO, CANCELAMENTO }
-
-    public record Request(int n, Feature feature, String customer, String orderId, boolean byStore) { }
-
-    public static List<Request> requests() {
-        List<Request> out = new ArrayList<>();
-        for (int i = 1; i <= 200; i++) {
-            int f = i % 10;
-            Feature feature = f <= 5 ? Feature.CONSULTA : f <= 7 ? Feature.CRIACAO : Feature.CANCELAMENTO;
-            String order = numped(1 + (i * 7) % 40);
-            out.add(new Request(i, feature, "cliente-" + (i % 25), order, i % 4 == 1));
-        }
-        return out;
-    }
-
-    /** O pedido que o cliente monta numa criação: nome, rua, CEP e (sku, qtd, centavos). */
-    public record NewOrderInput(String name, String street, String cep, List<Object[]> lines) { }
-
-    public static NewOrderInput newOrder(Request r) {
-        int i = r.n();
-        List<Object[]> lines = new ArrayList<>();
-        lines.add(new Object[]{"SKU" + (100 + i % 40), 1 + i % 2, 4_990L + (i * 731L) % 30_000});
-        if (i % 3 == 0) {
-            lines.add(new Object[]{"SKU" + (100 + (i + 11) % 40), 1, 12_900L});
-        }
-        return new NewOrderInput(NAMES[i % 8], STREETS[i % 5] + ", " + (100 + i), CEPS[i % 5], lines);
     }
 }

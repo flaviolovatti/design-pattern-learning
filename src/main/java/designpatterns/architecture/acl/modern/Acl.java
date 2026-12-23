@@ -8,11 +8,12 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
- * Moderno: os dois modelos como records, e a tradução como funções puras.
- * O registro do ERP vira um record tipado só com texto ({@link ErpOrder}); o domínio
- * vira records com enum ({@link Order}). O switch sobre os códigos falha alto no desconhecido.
+ * Moderno: os dois modelos como records, e a tradução como função pura que devolve um tipo selado.
+ * O registro do ERP vira um record tipado só com texto ({@link ErpOrder}); o domínio vira records
+ * com enum ({@link Order}). Quem traduz recebe {@link Ok} ou {@link Rejected}, e o compilador cobra os dois.
  */
 public final class Acl {
 
@@ -45,45 +46,45 @@ public final class Acl {
         public Money total() {
             return new Money(lines.stream().mapToLong(l -> l.qty() * l.unit().cents()).sum());
         }
-    }
 
-    /** O ERP mandou um código fora do contrato: melhor parar aqui do que adivinhar lá dentro. */
-    public static final class UnknownErpCode extends RuntimeException {
-        private static final long serialVersionUID = 1L;
-
-        public UnknownErpCode(String field, String value, String numped) {
-            super(field + " \"" + value + "\" desconhecido no pedido " + numped);
+        public boolean active() {
+            return status != Status.CANCELLED_BY_CUSTOMER && status != Status.CANCELLED_BY_STORE;
         }
     }
 
-    public static Status status(ErpOrder r) {
-        return switch (r.status()) {
-            case "01" -> Status.OPEN;
-            case "03" -> Status.INVOICED;
-            case "05" -> Status.SHIPPED;
-            case "06" -> Status.DELIVERED;
-            case "07" -> Status.CANCELLED_BY_CUSTOMER;
-            case "08" -> Status.CANCELLED_BY_STORE;
-            default -> throw new UnknownErpCode("STATUS", r.status(), r.numped());
-        };
-    }
+    /** O resultado da tradução: ou o pedido do domínio, ou o motivo de ele ter ficado na fronteira. */
+    public sealed interface Translation permits Ok, Rejected { }
 
-    public static Order translate(ErpOrder r) {
+    public record Ok(Order order) implements Translation { }
+
+    public record Rejected(String numped, String reason) implements Translation { }
+
+    private static final Pattern VALOR = Pattern.compile("(\\d{1,3}(\\.\\d{3})+|\\d+),\\d{2}");
+
+    public static Translation translate(ErpOrder r) {
+        Status status;
+        switch (r.status()) {
+            case "01" -> status = Status.OPEN;
+            case "03" -> status = Status.INVOICED;
+            case "05" -> status = Status.SHIPPED;
+            case "06" -> status = Status.DELIVERED;
+            case "07" -> status = Status.CANCELLED_BY_CUSTOMER;
+            case "08" -> status = Status.CANCELLED_BY_STORE;
+            default -> {
+                return new Rejected(r.numped(), "STATUS \"" + r.status() + "\" desconhecido");
+            }
+        }
+        if (!VALOR.matcher(r.vlrtot()).matches()) {
+            return new Rejected(r.numped(), "VLRTOT \"" + r.vlrtot() + "\" fora do formato 1.299,00");
+        }
         List<Line> lines = Arrays.stream(r.itens().split("\\|"))
                 .map(i -> i.split(":"))
                 .map(f -> new Line(f[0].substring(f[0].indexOf('-') + 1), Integer.parseInt(f[1]), new Money(LegacyErp.cents(f[2]))))
                 .toList();
-        return new Order(r.numped(), r.cliente().split(";")[0], lines, status(r), LocalDate.parse(r.dtemis(), Sample.DDMMYY));
-    }
-
-    /** A migração v1 em versão moderna, com o mesmo defeito: só dezembro, preço lido como double. */
-    public static Order migrateV1(ErpOrder r) {
-        Order o = translate(r);
-        List<Line> lines = Arrays.stream(r.itens().split("\\|"))
-                .map(i -> i.split(":"))
-                .map(f -> new Line(f[0].substring(f[0].indexOf('-') + 1), Integer.parseInt(f[1]),
-                        new Money((long) (Double.parseDouble(f[2].replace(".", "").replace(",", ".")) * 100))))
-                .toList();
-        return new Order(o.id(), o.customer(), lines, o.status(), o.issuedOn());
+        Order o = new Order(r.numped(), r.cliente().split(";")[0], lines, status, LocalDate.parse(r.dtemis(), Sample.DDMMYY));
+        if (o.total().cents() != LegacyErp.cents(r.vlrtot())) {
+            return new Rejected(r.numped(), "VLRTOT " + r.vlrtot() + " não bate com os itens (" + o.total() + ")");
+        }
+        return new Ok(o);
     }
 }

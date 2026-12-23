@@ -17,7 +17,6 @@ public final class LegacyErp {
     private final Map<String, Map<String, String>> pedidos = new LinkedHashMap<>();
     private int calls;
     private int next = 1;
-    private boolean on = true;
 
     /** Devolve uma cópia do registro, ou null se o pedido não existe (o ERP não tem Optional). */
     public Map<String, String> consulta(String numped) {
@@ -54,6 +53,9 @@ public final class LegacyErp {
             return "ERRO 02 - PEDIDO INEXISTENTE";
         }
         String st = p.get("STATUS");
+        if (st.equals("09")) {
+            return "ERRO 31 - PEDIDO BLOQUEADO";
+        }
         if (st.equals("05") || st.equals("06")) {
             return "ERRO 14 - PEDIDO EM TRANSPORTE OU ENTREGUE";
         }
@@ -64,9 +66,9 @@ public final class LegacyErp {
         return "OK";
     }
 
-    /** A equipe do ERP muda um status direto na base (como no dia em que inventaram o "09"). */
-    public void mudaStatus(String numped, String status) {
-        pedidos.get(numped).put("STATUS", status);
+    /** Alguém muda um campo direto na base: a equipe do ERP que inventa o "09", o operador que digita o valor. */
+    public void altera(String numped, String campo, String valor) {
+        pedidos.get(numped).put(campo, valor);
     }
 
     public void carga(Map<String, String> registro) {
@@ -80,10 +82,6 @@ public final class LegacyErp {
         return out;
     }
 
-    public void desligar() {
-        on = false;
-    }
-
     public int calls() {
         return calls;
     }
@@ -93,9 +91,6 @@ public final class LegacyErp {
     }
 
     private void hit() {
-        if (!on) {
-            throw new IllegalStateException("ERP desligado");
-        }
         calls++;
     }
 
@@ -104,7 +99,7 @@ public final class LegacyErp {
         return String.format(Locale.forLanguageTag("pt-BR"), "%,.2f", cents / 100.0);
     }
 
-    /** "1.299,00" → 129900, do jeito certo (o ERP sabe ler o próprio formato). */
+    /** "1.299,00" → 129900: tira o ponto e a vírgula. Certo com duas casas; com outra coisa, erra calado. */
     public static long cents(String valor) {
         return Long.parseLong(valor.replace(".", "").replace(",", ""));
     }

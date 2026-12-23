@@ -5,9 +5,12 @@ import designpatterns.architecture.acl.after.Domain.CancelReason;
 import designpatterns.architecture.acl.after.Domain.CancelResult;
 import designpatterns.architecture.acl.after.Domain.Customer;
 import designpatterns.architecture.acl.after.Domain.Line;
+import designpatterns.architecture.acl.after.Domain.Listing;
 import designpatterns.architecture.acl.after.Domain.Order;
+import designpatterns.architecture.acl.after.ErpTranslator.ErpTranslationException;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,14 +29,24 @@ public final class LegacyBackend implements OrderBackend {
     }
 
     @Override
-    public String name() {
-        return "legado";
-    }
-
-    @Override
     public Optional<Order> find(String id) {
         Map<String, String> r = erp.consulta(id);
         return r == null ? Optional.empty() : Optional.of(t.toDomain(r));
+    }
+
+    /** Um registro que não traduz fica de fora, com o motivo, em vez de parar a leitura dos outros. */
+    @Override
+    public Listing all() {
+        List<Order> orders = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+        for (Map<String, String> r : erp.todos()) {
+            try {
+                orders.add(t.toDomain(r));
+            } catch (ErpTranslationException e) {
+                skipped.add(e.getMessage());
+            }
+        }
+        return new Listing(orders, skipped);
     }
 
     @Override

@@ -99,7 +99,7 @@ O GitHub Actions roda os três a cada push (`.github/workflows/check.yml`).
 | 40 | Result (Either)  | Moderno        | Finalização de compra com erros esperados | `idioms/result` | [docs](docs/idioms/40-result.html) |
 | 41 | Domain Events    | Arquitetura    | Pedido pago e seus efeitos por três canais | `architecture/domainevents` | [docs](docs/architecture/41-domain-events.html) |
 | 42 | Transactional Outbox | Arquitetura    | Pedido pago avisando o estoque pelo broker | `architecture/outbox` | [docs](docs/architecture/42-outbox.html) |
-| 43 | ACL + Strangler Fig | Arquitetura    | Migração de um ERP legado por etapas | `architecture/acl` | [docs](docs/architecture/43-anti-corruption-layer.html) |
+| 43 | Anti-Corruption Layer | Arquitetura    | Tradutor na fronteira com um ERP legado | `architecture/acl` | [docs](docs/architecture/43-anti-corruption-layer.html) |
 | 44 | Producer-Consumer | Concorrência   | Trabalhos assíncronos do checkout na Black Friday | `concurrency/producerconsumer` | [docs](docs/concurrency/44-producer-consumer.html) |
 | 45 | CompletableFuture | Concorrência   | Página de produto com quatro serviços em paralelo | `concurrency/futures` | [docs](docs/concurrency/45-completable-future.html) |
 | 46 | Imutabilidade e locks | Concorrência   | Estoque, tabela de preços e depósitos na Black Friday | `concurrency/immutability` | [docs](docs/concurrency/46-immutability.html) |

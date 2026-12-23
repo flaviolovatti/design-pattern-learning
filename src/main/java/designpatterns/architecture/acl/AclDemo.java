@@ -5,37 +5,34 @@ import static designpatterns.common.Console.say;
 import static designpatterns.common.Console.section;
 import static designpatterns.common.Console.title;
 
-import designpatterns.architecture.acl.Sample.Feature;
-import designpatterns.architecture.acl.Sample.Request;
+import designpatterns.architecture.acl.after.Domain.CancelReason;
+import designpatterns.architecture.acl.after.Domain.CancelResult;
+import designpatterns.architecture.acl.after.Domain.Customer;
+import designpatterns.architecture.acl.after.Domain.Line;
+import designpatterns.architecture.acl.after.Domain.Listing;
+import designpatterns.architecture.acl.after.Domain.Money;
 import designpatterns.architecture.acl.after.Domain.Order;
 import designpatterns.architecture.acl.after.ErpTranslator;
 import designpatterns.architecture.acl.after.ErpTranslator.ErpTranslationException;
 import designpatterns.architecture.acl.after.LegacyBackend;
-import designpatterns.architecture.acl.after.Migration;
-import designpatterns.architecture.acl.after.NewBackend;
-import designpatterns.architecture.acl.after.StranglerRouter;
-import designpatterns.architecture.acl.after.StranglerRouter.Mode;
-import designpatterns.architecture.acl.after.StranglerRouter.Stats;
+import designpatterns.architecture.acl.after.OrderBackend;
 import designpatterns.architecture.acl.before.ActiveOrdersReport;
-import designpatterns.architecture.acl.before.BigBangCutover;
 import designpatterns.architecture.acl.before.DeliveryEstimator;
 import designpatterns.architecture.acl.before.OrderScreen;
 import designpatterns.architecture.acl.modern.Acl;
 import designpatterns.architecture.acl.modern.Acl.ErpOrder;
-import designpatterns.architecture.acl.modern.Acl.UnknownErpCode;
-import designpatterns.architecture.acl.modern.Routing;
-import designpatterns.architecture.acl.modern.Routing.Comparison;
-import designpatterns.architecture.acl.modern.Routing.Route;
-import designpatterns.architecture.acl.modern.Routing.Rule;
+import designpatterns.architecture.acl.modern.Acl.Ok;
+import designpatterns.architecture.acl.modern.Acl.Rejected;
+import designpatterns.architecture.acl.modern.Acl.Translation;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
- * Demo da camada anticorrupção e do Strangler Fig, saindo de um ERP legado em 4 cenários.
+ * Demo da camada anticorrupção na frente de um ERP legado, em 4 cenários.
  * Acompanhe a saída junto com docs/architecture/43-anti-corruption-layer.html.
  */
 public class AclDemo {
@@ -43,8 +40,8 @@ public class AclDemo {
     public static void main(String[] args) {
         Locale.setDefault(Locale.forLanguageTag("pt-BR"));
         scenario1_leak();
-        scenario2_bigBang();
-        scenario3_aclAndStrangler();
+        scenario2_translatorAndFacade();
+        scenario3_hardCases();
         scenario4_modern();
     }
 
@@ -105,7 +102,7 @@ public class AclDemo {
         say("   (as 2 certas são 26/11 e 26/12, em que dia e ano coincidem)");
 
         section("O ERP cria o código \"09\" (bloqueado por fraude) no 000140");
-        erp.mudaStatus("000140", "09");
+        erp.altera("000140", "STATUS", "09");
         say("tela: %s", screen.line("000140"));
         ActiveOrdersReport.Totals after09 = new ActiveOrdersReport(erp).active();
         say("relatório: %d ativos (antes %d)", after09.count(), report.count());
@@ -114,21 +111,9 @@ public class AclDemo {
         say("O pedido do sistema novo tem os campos codigoErp, filial, statusErp, vlrtot e dtemis.");
     }
 
-    static void scenario2_bigBang() {
-        title("Cenário 2 — Antes: a virada de uma vez (big bang)");
-        say("Sábado: migração v1, sistema novo v1, ERP desligado. Segunda: 200 requisições, todas no novo.");
-        BigBangCutover.Tally t = BigBangCutover.run();
-        say("consultas sem resposta (pedido de novembro não migrado): %d", t.notFound());
-        say("consultas com o total errado, sem erro nenhum:          %d", t.wrongTotal());
-        say("cancelamentos que falharam:                              %d", t.cancelFailed());
-        say("💥 %d de %d requisições quebradas (%d%%), e não há para onde voltar: o ERP foi desligado.",
-                t.broken(), t.requests(), t.broken() * 100 / t.requests());
-        say("Três defeitos diferentes descobertos ao mesmo tempo, por clientes, no primeiro dia.");
-    }
-
-    static void scenario3_aclAndStrangler() {
-        title("Cenário 3 — Depois: camada anticorrupção e migração por partes");
-        section("O tradutor do ACL, testado sozinho");
+    static void scenario2_translatorAndFacade() {
+        title("Cenário 2 — Depois: um tradutor e uma fachada na fronteira");
+        section("O tradutor, testado sozinho");
         ErpTranslator t = new ErpTranslator();
         LegacyErp erp = Sample.erp();
         int translated = 0;
@@ -141,139 +126,126 @@ public class AclDemo {
         say("000107: STATUS \"08\" → %s, ativo? %s", store.status(), store.status().active());
         say("\"1.299,00\" → %d centavos · \"211126\" → %s · \"SP01-SKU121\" → %s",
                 ErpTranslator.money("1.299,00").cents(), ErpTranslator.date("211126"), ErpTranslator.sku("SP01-SKU121"));
-        erp.mudaStatus("000140", "09");
-        try {
-            t.toDomain(erp.consulta("000140"));
-        } catch (ErpTranslationException e) {
-            say("\"09\" → ErpTranslationException: %s", e.getMessage());
-        }
-        LegacyBackend acl = new LegacyBackend(Sample.erp());
-        int count = 0;
-        long cents = 0;
-        for (int i = 1; i <= 40; i++) {
-            Order o = acl.find(Sample.numped(i)).orElseThrow();
-            if (o.status().active()) {
-                count++;
-                cents += o.total().cents();
-            }
-        }
-        say("relatório pelo ACL: %d ativos, %s; tela: 40 de 40 pedidos abrem", count, brl(cents));
-        say("O domínio só vê Order, Money, OrderStatus e LocalDate. Nenhuma classe fora do ACL sabe o que é \"08\".");
+        Listing all = new LegacyBackend(Sample.erp()).all();
+        say("relatório pelo ACL: %d ativos, %s; tela: %d de 40 pedidos abrem",
+                activeCount(all), brl(activeCents(all)), all.orders().size());
 
-        section("Strangler Fig: as mesmas 200 requisições, uma etapa por vez");
-        say("%-44s %-7s %5s %7s %6s %9s %8s", "etapa", "modo", "% novo", "no novo", "erros", "diverg.", "faltam");
-        stage("1 consulta em sombra, migração v1", Feature.CONSULTA, 1, false, false,
-                r -> r.route(Feature.CONSULTA, Mode.SHADOW, 0));
-        stage("2 consulta em sombra, migração v2", Feature.CONSULTA, 1, true, false,
-                r -> r.route(Feature.CONSULTA, Mode.SHADOW, 0));
-        stage("3 consulta 100% no novo", Feature.CONSULTA, 1, true, false,
-                r -> r.route(Feature.CONSULTA, Mode.NEW, 100));
-        stage("4 criação: canário 20% dos clientes", Feature.CRIACAO, 1, true, false,
-                r -> r.route(Feature.CONSULTA, Mode.NEW, 100).route(Feature.CRIACAO, Mode.NEW, 20));
-        stage("5 criação 100%", Feature.CRIACAO, 1, true, false,
-                r -> r.route(Feature.CONSULTA, Mode.NEW, 100).route(Feature.CRIACAO, Mode.NEW, 100));
-        stage("6 cancelamento: canário 20%, novo v1", Feature.CANCELAMENTO, 1, true, false,
-                r -> r.route(Feature.CONSULTA, Mode.NEW, 100).route(Feature.CRIACAO, Mode.NEW, 100).route(Feature.CANCELAMENTO, Mode.NEW, 20));
-        stage("7 cancelamento: canário 20%, novo v2", Feature.CANCELAMENTO, 2, true, false,
-                r -> r.route(Feature.CONSULTA, Mode.NEW, 100).route(Feature.CRIACAO, Mode.NEW, 100).route(Feature.CANCELAMENTO, Mode.NEW, 20));
-        stage("8 cancelamento 100%, ERP desligado", Feature.CANCELAMENTO, 2, true, true,
-                r -> r.route(Feature.CONSULTA, Mode.NEW, 100).route(Feature.CRIACAO, Mode.NEW, 100).route(Feature.CANCELAMENTO, Mode.NEW, 100));
-        long inCanary = java.util.stream.IntStream.range(0, 25)
-                .filter(k -> StranglerRouter.bucket("cliente-" + k) < 20).count();
-        say("O canário é por cliente: %d de 25 clientes (baldes 0 a 19), que fazem 30%% dos cancelamentos.", inCanary);
-        say("Os defeitos do big bang aparecem um por vez, e cedo: a migração v1 na sombra (etapa 1),");
-        say("sem nenhum cliente afetado; o cancelamento pela loja no canário (etapa 6), em 20%% dos clientes,");
-        say("e a volta é mudar uma regra do roteador. Na etapa 8 o ERP já não recebe chamada nenhuma.");
+        section("A fachada: o domínio pede, o ACL fala com o ERP");
+        LegacyErp erp2 = Sample.erp();
+        OrderBackend orders = new LegacyBackend(erp2);
+        Order created = orders.create(new Customer("Ana Souza", "Rua das Flores, 120", "01310-100"),
+                List.of(new Line("SKU105", 2, new Money(4_990)), new Line("SKU131", 1, new Money(129_900))), Sample.TODAY);
+        Map<String, String> rec = erp2.consulta(created.id());
+        say("create(...) → %s", created.summary());
+        say("  no ERP: CLIENTE \"%s\"", rec.get("CLIENTE"));
+        say("          ITENS \"%s\"", rec.get("ITENS"));
+        say("          VLRTOT \"%s\" · DTEMIS \"%s\"", rec.get("VLRTOT"), rec.get("DTEMIS"));
+        CancelResult byStore = orders.cancel("000101", CancelReason.STORE);
+        say("cancel(000101, STORE) → %s · no ERP: STATUS \"%s\"", byStore.message(), erp2.consulta("000101").get("STATUS"));
+        CancelResult shipped = orders.cancel("000105", CancelReason.CUSTOMER);
+        say("cancel(000105, CUSTOMER) → ok? %s, \"%s\" (o ERP respondeu \"ERRO 14\")", shipped.ok(), shipped.message());
+        say("O domínio só vê Order, Money, OrderStatus e LocalDate. Nenhuma classe fora do ACL sabe o que é \"08\".");
     }
 
-    private static void stage(String name, Feature feature, int newVersion, boolean migrationV2, boolean erpOff,
-                              Function<StranglerRouter, StranglerRouter> config) {
+    static void scenario3_hardCases() {
+        title("Cenário 3 — Depois: o que o tradutor faz com o que não conhece");
+        section("O ERP cria o código \"09\" (bloqueado por fraude) no 000140");
         LegacyErp erp = Sample.erp();
-        NewBackend fresh = new NewBackend(newVersion);
-        if (migrationV2) {
-            Migration.v2(erp, fresh);
-        } else {
-            Migration.v1(erp, fresh);
+        erp.altera("000140", "STATUS", "09");
+        ErpTranslator t = new ErpTranslator();
+        try {
+            for (Map<String, String> r : erp.todos()) {
+                t.toDomain(r);
+            }
+        } catch (ErpTranslationException e) {
+            say("uma exceção para a leitura inteira: o relatório não sai");
+            say("   (%s)", e.getMessage());
         }
-        StranglerRouter router = config.apply(new StranglerRouter(erp, fresh));
-        if (erpOff) {
-            erp.desligar();
+        LegacyBackend orders = new LegacyBackend(erp);
+        Listing all = orders.all();
+        say("com quarentena: relatório de %d ativos, %s; %d pedido de fora, com alerta:",
+                activeCount(all), brl(activeCents(all)), all.skipped().size());
+        all.skipped().forEach(x -> say("   ⚠ %s", x));
+        say("tela: %s", screen(orders, "000140"));
+        try {
+            orders.cancel("000140", CancelReason.CUSTOMER);
+        } catch (ErpTranslationException e) {
+            say("cancel(000140) → ErpTranslationException: %s", e.getMessage());
         }
-        erp.resetCalls();
-        for (Request r : Sample.requests()) {
-            router.handle(r);
+        say("O \"09\" para na fronteira, com o número do pedido, e os outros 39 seguem.");
+
+        section("O operador digitou o valor à mão");
+        say("%-12s %-32s %s", "VLRTOT", "LegacyErp.cents (tira . e ,)", "ErpTranslator.money");
+        for (String v : List.of("1.299,00", "1299,00", "1.299", "12,5", "R$ 12,50")) {
+            String naive;
+            try {
+                long c = LegacyErp.cents(v);
+                naive = brl(c) + (v.matches(".*,\\d{2}") ? "" : "  💥 em silêncio");
+            } catch (NumberFormatException e) {
+                naive = "💥 NumberFormatException";
+            }
+            String strict;
+            try {
+                strict = ErpTranslator.money(v).toString();
+            } catch (ErpTranslationException e) {
+                strict = "recusado";
+            }
+            say("%-12s %-32s %s", "\"" + v + "\"", naive, strict);
         }
-        Stats s = router.stats(feature);
-        String mode = name.contains("sombra") ? "sombra" : "novo";
-        int pct = s.requests == 0 ? 0 : s.toNew * 100 / s.requests;
-        say("%-44s %-7s %5d%% %7d %6d %9d %8d", name, mode, pct, s.toNew, s.errors, s.divergences, s.missingInNew);
-        if (erpOff) {
-            say("%-44s chamadas ao ERP no dia: %d", "", erp.calls());
+        LegacyErp typed = Sample.erp();
+        typed.altera("000133", "VLRTOT", "1.299");
+        try {
+            t.toDomain(typed.consulta("000133"));
+        } catch (ErpTranslationException e) {
+            say("000133 → ErpTranslationException: %s", e.getMessage());
         }
-        if (s.errors + s.divergences + s.missingInNew > 0) {
-            router.samples().stream().limit(2).forEach(x -> say("%-44s %s", "", x));
+        say("Conferir o formato e conferir com os itens são duas defesas: \"1.299\" não passa por nenhuma.");
+    }
+
+    /** A tela do sistema novo: o domínio decide o que mostrar quando o ACL não consegue ler. */
+    private static String screen(OrderBackend orders, String id) {
+        try {
+            return orders.find(id).map(Order::summary).orElse(id + " · não encontrado");
+        } catch (ErpTranslationException e) {
+            return id + " · situação indisponível";
         }
+    }
+
+    private static int activeCount(Listing l) {
+        return (int) l.orders().stream().filter(o -> o.status().active()).count();
+    }
+
+    private static long activeCents(Listing l) {
+        return l.orders().stream().filter(o -> o.status().active()).mapToLong(o -> o.total().cents()).sum();
     }
 
     static void scenario4_modern() {
-        title("Cenário 4 — Moderno: tradução com switch, roteamento como dado e comparação selada");
+        title("Cenário 4 — Moderno: records, switch e um resultado selado");
         LegacyErp erp = Sample.erp();
-        section("Tradução: records e um switch que não adivinha");
-        List<Acl.Order> all = erp.todos().stream().map(ErpOrder::of).map(Acl::translate).toList();
-        say("%d pedidos traduzidos; 000107 → %s", all.size(), all.get(6).status());
-        erp.mudaStatus("000140", "09");
-        try {
-            Acl.translate(ErpOrder.of(erp.consulta("000140")));
-        } catch (UnknownErpCode e) {
-            say("000140 → UnknownErpCode: %s", e.getMessage());
-        }
-        say("O default lança: o \"09\" para na fronteira, com o nome do pedido, em vez de virar \"em aberto\".");
+        List<Translation> clean = erp.todos().stream().map(ErpOrder::of).map(Acl::translate).toList();
+        long okCount = clean.stream().filter(x -> x instanceof Ok).count();
+        say("%d de 40 traduzidos como Ok; 000107 → %s", okCount, ((Ok) clean.get(6)).order().status());
 
-        section("Roteamento: regras em dados, uma Function<Request, Route>");
-        List<Rule> rules = List.of(
-                new Rule(Feature.CONSULTA, 0, 100, Route.NEW),
-                new Rule(Feature.CRIACAO, 0, 100, Route.NEW),
-                new Rule(Feature.CANCELAMENTO, 0, 20, Route.NEW));
-        rules.forEach(r -> say("%-13s baldes %2d a %3d → %s", r.feature(), r.fromBucket(), r.toBucket() - 1, r.route()));
-        Function<Request, Route> router = Routing.router(rules);
-        long toNew = Sample.requests().stream().map(router).filter(x -> x == Route.NEW).count();
-        long cancelToNew = Sample.requests().stream().filter(r -> r.feature() == Feature.CANCELAMENTO)
-                .map(router).filter(x -> x == Route.NEW).count();
-        say("das 200 requisições, %d vão para o novo; dos 40 cancelamentos, %d", toNew, cancelToNew);
-        say("Virar a chave ou voltar atrás é trocar uma linha da lista, sem tocar em código de pedido.");
-
-        section("Modo sombra: Same | Diverged | Missing");
-        LegacyErp copy = Sample.erp();
-        Map<String, Acl.Order> migrated = new java.util.LinkedHashMap<>();
-        for (Map<String, String> r : copy.todos()) {
-            ErpOrder e = ErpOrder.of(r);
-            Acl.Order o = Acl.translate(e);
-            if (!o.issuedOn().isBefore(Migration.V1_FROM)) {
-                migrated.put(o.id(), Acl.migrateV1(e));
-            }
-        }
-        int same = 0, missing = 0;
-        Map<String, Integer> byField = new java.util.TreeMap<>();
-        String example = null;
-        for (Request r : Sample.requests()) {
-            if (r.feature() != Feature.CONSULTA) {
-                continue;
-            }
-            Acl.Order legacy = Acl.translate(ErpOrder.of(copy.consulta(r.orderId())));
-            Comparison c = Routing.compare(legacy, java.util.Optional.ofNullable(migrated.get(r.orderId())));
-            switch (c) {
-                case Routing.Same s -> same++;
-                case Routing.Missing m -> missing++;
-                case Routing.Diverged d -> {
-                    byField.merge(d.field(), 1, Integer::sum);
-                    if (example == null) {
-                        example = d.id() + ": " + d.field() + " " + d.legacy() + " × " + d.fresh();
+        erp.altera("000140", "STATUS", "09");
+        erp.altera("000133", "VLRTOT", "1.299");
+        int ok = 0, count = 0;
+        long cents = 0;
+        List<String> rejected = new ArrayList<>();
+        for (Map<String, String> r : erp.todos()) {
+            switch (Acl.translate(ErpOrder.of(r))) {
+                case Ok(Acl.Order o) -> {
+                    ok++;
+                    if (o.active()) {
+                        count++;
+                        cents += o.total().cents();
                     }
                 }
+                case Rejected(String id, String reason) -> rejected.add(id + ": " + reason);
             }
         }
-        say("120 consultas em sombra contra a migração v1: Same %d · Missing %d · Diverged %s", same, missing, byField);
-        say("exemplo: %s", example);
-        say("O switch sobre o selado é exaustivo: um quarto resultado (ex.: Timeout) não compila até ser tratado.");
+        say("com o \"09\" no 000140 e \"1.299\" no 000133: Ok %d · Rejected %d", ok, rejected.size());
+        rejected.forEach(x -> say("   %s", x));
+        say("relatório só com os Ok: %d ativos, %s", count, brl(cents));
+        say("O switch sobre o selado é exaustivo: sem o caso Rejected, não compila. Não há exceção para alguém esquecer de pegar.");
     }
 }

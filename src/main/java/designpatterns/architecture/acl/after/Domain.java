@@ -81,4 +81,12 @@ public final class Domain {
     }
 
     public record CancelResult(boolean ok, String message) { }
+
+    /** Uma leitura de vários pedidos: os que vieram e, com o motivo, os que ficaram de fora. */
+    public record Listing(List<Order> orders, List<String> skipped) {
+        public Listing {
+            orders = List.copyOf(orders);
+            skipped = List.copyOf(skipped);
+        }
+    }
 }

@@ -129,7 +129,7 @@ public final class Launcher {
             new Example("40", "result", "Result (Either)", "idioms/40-result.html", ResultDemo::main),
             new Example("41", "domain-events", "Domain Events", "architecture/41-domain-events.html", DomainEventsDemo::main),
             new Example("42", "outbox", "Transactional Outbox", "architecture/42-outbox.html", OutboxDemo::main),
-            new Example("43", "acl", "Anti-Corruption Layer e Strangler Fig", "architecture/43-anti-corruption-layer.html", AclDemo::main),
+            new Example("43", "acl", "Anti-Corruption Layer", "architecture/43-anti-corruption-layer.html", AclDemo::main),
             new Example("44", "producer-consumer", "Producer-Consumer", "concurrency/44-producer-consumer.html", ProducerConsumerDemo::main),
             new Example("45", "completable-future", "Future e CompletableFuture", "concurrency/45-completable-future.html", FuturesDemo::main),
             new Example("46", "immutability", "Imutabilidade, confinamento e locks", "concurrency/46-immutability.html", ImmutabilityDemo::main),

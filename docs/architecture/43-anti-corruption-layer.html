@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Anti-Corruption Layer e Strangler Fig</title>
+<title>Anti-Corruption Layer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,40 +38,34 @@
 }
 </style>
 <style>
-/* Complemento desta página: pedidos vistos pelo sistema novo, a tabela de rotas do roteador e o resultado do dia. */
+/* Complemento desta página: pedidos vistos pelo sistema novo, a quarentena e o leitor de valores. */
 .orders td, .orders th { font-size: 0.78rem; }
 .orders td.mono { font-family: var(--font-mono); font-size: 0.72rem; white-space: nowrap; }
-.orders td.bad { color: var(--bad); font-weight: 600; }
-.orders td.ok { color: var(--ok); }
+.orders td.bad, .money td.bad { color: var(--bad); font-weight: 600; }
+.orders td.ok, .money td.ok { color: var(--ok); }
+.orders td.warn, .money td.warn { color: var(--warn); font-weight: 600; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
 .kpi b { font: 600 0.95rem var(--font-mono); font-variant-numeric: tabular-nums; }
 .kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
 .kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.kpi.warn { border-color: var(--warn); background: var(--warn-soft); } .kpi.warn b { color: var(--warn); }
 .log { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 14em; overflow: auto; }
 .log li { overflow-wrap: anywhere; }
 .log li.bad { color: var(--bad); font-weight: 600; }
 .log li.ok { color: var(--ok); font-weight: 600; }
+.log li.warn { color: var(--warn); font-weight: 600; }
 .log li.tx { color: var(--muted); }
 .stack { grid-template-columns: minmax(0, 1fr); }
-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-fieldset:disabled { opacity: 0.45; }
-select { font: 500 0.82rem var(--font-body); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.routes td { vertical-align: middle; font-size: 0.82rem; }
-.routes td.pct { white-space: nowrap; }
-.routes input[type="range"] { width: 140px; }
-.routes output { font-family: var(--font-mono); font-size: 0.78rem; margin-left: 10px; vertical-align: middle; }
-.routes input[type="range"] { vertical-align: middle; }
-.stages { display: flex; flex-wrap: wrap; gap: 6px; }
-.stages button { font-size: 0.78rem; padding: 5px 10px; }
-.run { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.result td, .result th { font-size: 0.8rem; }
-.result td.n, .result th.n { text-align: right; font-family: var(--font-mono); }
-.result td.bad { color: var(--bad); font-weight: 600; }
-pre.rules { font-size: 0.72rem; padding: 10px 12px; }
-.checks label.off { opacity: 0.5; }
+.money-in { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.money-in label { font: 600 0.78rem var(--font-mono); color: var(--muted); }
+.money-in input { font: 500 0.9rem var(--font-mono); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); width: 12ch; }
+.money-in input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { font: 0.76rem var(--font-mono); padding: 4px 9px; }
+.money td { font-size: 0.8rem; }
+.money td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
 </style>
 
 <main>
@@ -120,7 +114,7 @@ pre.rules { font-size: 0.72rem; padding: 10px 12px; }
     <a href="../idioms/40-result.html">40 Result</a>
     <a href="41-domain-events.html">41 Domain Events</a>
     <a href="42-outbox.html">42 Outbox</a>
-    <a href="43-anti-corruption-layer.html" aria-current="page">43 ACL + Strangler</a>
+    <a href="43-anti-corruption-layer.html" aria-current="page">43 Anti-Corruption Layer</a>
     <a href="../concurrency/44-producer-consumer.html">44 Producer-Consumer</a>
     <a href="../concurrency/45-completable-future.html">45 CompletableFuture</a>
     <a href="../concurrency/46-immutability.html">46 Imutabilidade</a>
@@ -136,36 +130,38 @@ pre.rules { font-size: 0.72rem; padding: 10px 12px; }
     <a href="../ui/56-mvvm.html">56 MVP e MVVM</a>
     <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
   </nav>
-  <span class="eyebrow">43 · Arquitetura · DDD / migração</span>
-  <h1>Anti-Corruption Layer e Strangler Fig</h1>
-  <p class="lede">Dois patterns para conviver com um sistema legado e depois aposentá-lo. A camada anticorrupção (Evans) traduz o modelo do legado para o seu, numa fronteira só, para que
-    "08" e "1.299,00" não se espalhem pelo código novo. O Strangler Fig (Fowler) troca o legado aos poucos, uma funcionalidade e uma fatia de clientes por vez, com um roteador na frente.
-    O exemplo é o sistema de pedidos de uma loja que sai de um ERP de 20 anos.</p>
+  <span class="eyebrow">43 · Arquitetura · DDD / integração</span>
+  <h1>Anti-Corruption Layer</h1>
+  <p class="lede">A camada anticorrupção (Evans, cap. 14) é uma fronteira de tradução entre o seu modelo e o de um sistema que você não controla. Do lado de lá ficam "08", "1.299,00" e
+    <code>ddMMyy</code>; do lado de cá, <code>Order</code>, <code>Money</code> e <code>OrderStatus</code>, e um lugar só sabe converter um no outro, nos dois sentidos, inclusive os erros.
+    O exemplo é o sistema de pedidos de uma loja que precisa conviver com um ERP de 20 anos. Como trocar esse ERP aos poucos é outro assunto, o
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig do software-architecture-learning (05)</a>.</p>
 </header>
 
 <section aria-labelledby="sim-h">
   <span class="eyebrow">Simulador</span>
-  <h2 id="sim-h">Leia o ERP, depois migre funcionalidade por funcionalidade</h2>
-  <p class="hint">Roteiro: no "antes", veja a tela dos pedidos (o 000102 quebra, o 000107 cancelado pela loja aparece "em aberto", as datas saem em 2021), marque o código "09" e rode a virada big bang.
-    No "ACL + Strangler", clique nas etapas de 1 a 8 em ordem: a sombra acha os defeitos da migração v1 na etapa 1, o canário acha o cancelamento pela loja na etapa 6, e na 8 o ERP desliga sem ninguém notar.
-    No moderno, as rotas viram uma lista de regras e a sombra devolve <code>Same</code>, <code>Diverged</code> ou <code>Missing</code>.</p>
+  <h2 id="sim-h">Leia o ERP direto, depois pela fronteira</h2>
+  <p class="hint">Roteiro: no "antes", veja a tela dos pedidos (o 000102 quebra, o 000107 cancelado pela loja aparece "em aberto", as datas saem em 2021) e marque as duas mudanças no ERP: nada avisa.
+    No ACL, os mesmos registros passam pelo tradutor: marque de novo e veja os dois pedidos irem para a quarentena enquanto os outros seguem. No moderno, a tradução devolve <code>Ok</code> ou
+    <code>Rejected</code>. Embaixo, digite um <code>VLRTOT</code> e compare as três leituras.</p>
   <div class="sim">
     <div class="toolbar">
       <div>
         <span class="group-label">Implementação</span>
         <div class="seg" role="group" aria-label="Implementação">
-          <button type="button" data-impl="before" aria-pressed="true">antes: o ERP vaza, virada de uma vez</button>
-          <button type="button" data-impl="after" aria-pressed="false">ACL + Strangler</button>
-          <button type="button" data-impl="modern" aria-pressed="false">moderno: switch, regras e selados</button>
+          <button type="button" data-impl="before" aria-pressed="true">antes: cada classe lê o ERP</button>
+          <button type="button" data-impl="after" aria-pressed="false">ACL: tradutor e fachada</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: switch e Ok | Rejected</button>
         </div>
       </div>
       <button type="button" id="reset">recomeçar</button>
     </div>
     <div class="board stack">
       <div class="card">
-        <h3>Pedidos lidos pelo sistema novo <span>(8 dos 40 do ERP)</span></h3>
+        <h3>Pedidos lidos pelo sistema novo <span>(9 dos 40 do ERP)</span></h3>
         <div class="checks">
           <label><input type="checkbox" id="f-09"> o ERP cria o código "09" (bloqueado por fraude) no 000140</label>
+          <label><input type="checkbox" id="f-typed"> o operador digita o VLRTOT do 000133 como "1.299"</label>
         </div>
         <div class="table-wrap">
           <table class="t orders">
@@ -178,49 +174,30 @@ pre.rules { font-size: 0.72rem; padding: 10px 12px; }
           <div class="kpi" id="k-08"><span>"08" mostrado como "em aberto"</span><b id="v-08">0</b></div>
           <div class="kpi" id="k-rep"><span>relatório de ativos</span><b id="v-rep">0</b></div>
           <div class="kpi" id="k-date"><span>datas erradas (40)</span><b id="v-date">0</b></div>
-        </div>
-      </div>
-      <div class="card">
-        <h3>A migração <span>(200 requisições do dia, 25 clientes)</span></h3>
-        <fieldset id="routing">
-          <div class="stages" role="group" aria-label="Etapas do Strangler Fig" id="stages"></div>
-          <div class="table-wrap">
-            <table class="t routes">
-              <thead><tr><th>funcionalidade</th><th>modo</th><th>clientes no novo</th></tr></thead>
-              <tbody>
-                <tr><td>consulta</td><td><select id="m-CONSULTA" aria-label="Modo da consulta"><option value="LEGACY">legado</option><option value="SHADOW">sombra</option><option value="NEW">novo</option></select></td>
-                  <td class="pct"><input type="range" id="p-CONSULTA" min="0" max="100" step="10" aria-label="Porcentagem de clientes da consulta no novo"><output id="o-CONSULTA"></output></td></tr>
-                <tr><td>criação</td><td><select id="m-CRIACAO" aria-label="Modo da criação"><option value="LEGACY">legado</option><option value="NEW">novo</option></select></td>
-                  <td class="pct"><input type="range" id="p-CRIACAO" min="0" max="100" step="10" aria-label="Porcentagem de clientes da criação no novo"><output id="o-CRIACAO"></output></td></tr>
-                <tr><td>cancelamento</td><td><select id="m-CANCELAMENTO" aria-label="Modo do cancelamento"><option value="LEGACY">legado</option><option value="NEW">novo</option></select></td>
-                  <td class="pct"><input type="range" id="p-CANCELAMENTO" min="0" max="100" step="10" aria-label="Porcentagem de clientes do cancelamento no novo"><output id="o-CANCELAMENTO"></output></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="checks" role="group" aria-label="Versões e ERP">
-            <label><input type="checkbox" id="c-mig"> migração v2 (pelo tradutor do ACL)</label>
-            <label><input type="checkbox" id="c-new"> sistema novo v2 (cancela pela loja)</label>
-            <label><input type="checkbox" id="c-off"> ERP desligado</label>
-          </div>
-          <pre class="rules" id="rules"></pre>
-        </fieldset>
-        <div class="run">
-          <button type="button" id="day">rodar o dia</button>
-          <button type="button" id="bigbang">virada big bang</button>
-        </div>
-        <div class="table-wrap">
-          <table class="t result">
-            <thead><tr><th>funcionalidade</th><th class="n">req.</th><th class="n">no novo</th><th class="n">erros</th><th class="n" id="h-div">diverg.</th><th class="n" id="h-miss">faltam</th></tr></thead>
-            <tbody id="result"></tbody>
-          </table>
-        </div>
-        <div class="kpis">
-          <div class="kpi" id="k-erp"><span>chamadas ao ERP no dia</span><b id="v-erp">–</b></div>
-          <div class="kpi" id="k-broken"><span>requisições com problema para o cliente</span><b id="v-broken">–</b></div>
-          <div class="kpi" id="k-back"><span>para voltar atrás</span><b id="v-back">–</b></div>
+          <div class="kpi" id="k-q"><span>fora, com alerta</span><b id="v-q">0</b></div>
         </div>
         <ul class="log" id="log" aria-live="polite"></ul>
         <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="card">
+        <h3>Um valor em texto <span>(o que o operador digitou no ERP)</span></h3>
+        <div class="money-in">
+          <label for="vlr">VLRTOT</label>
+          <input type="text" id="vlr" value="1.299" spellcheck="false" autocomplete="off">
+          <div class="presets" role="group" aria-label="Exemplos de valor">
+            <button type="button" data-v="1.299,00">1.299,00</button>
+            <button type="button" data-v="1299,00">1299,00</button>
+            <button type="button" data-v="1.299">1.299</button>
+            <button type="button" data-v="12,5">12,5</button>
+            <button type="button" data-v="R$ 12,50">R$ 12,50</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="t money">
+            <thead><tr><th>quem lê</th><th>como</th><th>resultado</th></tr></thead>
+            <tbody id="money"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -228,7 +205,7 @@ pre.rules { font-size: 0.72rem; padding: 10px 12px; }
 
 <section aria-labelledby="before-h">
   <span class="eyebrow">O problema</span>
-  <h2 id="before-h">Antes: cada classe lê o ERP do seu jeito, e a troca é de uma vez</h2>
+  <h2 id="before-h">Antes: cada classe lê o ERP do seu jeito</h2>
   <p>O ERP guarda pedido como texto: <code>STATUS</code> numérico, <code>VLRTOT</code> com ponto de milhar e vírgula, <code>DTEMIS</code> em <code>ddMMyy</code>, cliente com nome, rua e CEP num campo só
     e SKU com o prefixo da filial. O sistema novo começou lendo esses registros direto, e o "pedido" dele ganhou os campos <code>codigoErp</code>, <code>statusErp</code>, <code>vlrtot</code> e
     <code>dtemis</code>. Três classes, três interpretações.</p>
@@ -252,13 +229,9 @@ pre.rules { font-size: 0.72rem; padding: 10px 12px; }
       <span class="file-tag">acl/before/DeliveryEstimator.java</span>
 <pre><span class="bad">DateTimeFormatter WRONG = DateTimeFormatter.ofPattern("yyMMdd");</span>
 LocalDate.parse(o.dtemis, WRONG).plusDays(7);</pre>
-      <span class="file-tag">acl/before/BigBangCutover.java</span>
-<pre>NewBackend fresh = <span class="k">new</span> NewBackend(1);
-Migration.v1(erp, fresh);         <span class="c">// sábado à noite</span>
-<span class="c">// ERP desligado; segunda, as 200 requisições vão todas para o novo</span></pre>
     </div>
     <div class="codecol">
-      <span class="file-tag">saída dos cenários 1 e 2</span>
+      <span class="file-tag">saída do cenário 1</span>
 <pre>Tela "meu pedido" nos 40 pedidos
 <span class="bad">abriram: 33 · 💥 NumberFormatException: 7, a primeira no 000102 (VLRTOT 1.279,70)</span>
 <span class="bad">💥 4 de 4 pedidos cancelados pela loja ("08") aparecem como "em aberto" na tela</span>
@@ -276,170 +249,123 @@ Previsão de entrega (emissão + 7 dias)
 O ERP cria o código "09" (bloqueado por fraude) no 000140
 tela: 000140 · em aberto · R$ 271,30
 relatório: 36 ativos (antes 36)
-<span class="bad">💥 Ninguém fica sabendo: o código novo cai no else da tela e no "não é 07" do relatório.</span>
-
-Sábado: migração v1, sistema novo v1, ERP desligado. Segunda: 200 requisições, todas no novo.
-consultas sem resposta (pedido de novembro não migrado): 30
-consultas com o total errado, sem erro nenhum:          20
-cancelamentos que falharam:                              15
-<span class="bad">💥 65 de 200 requisições quebradas (32%), e não há para onde voltar: o ERP foi desligado.</span></pre>
+<span class="bad">💥 Ninguém fica sabendo: o código novo cai no else da tela e no "não é 07" do relatório.</span></pre>
     </div>
   </div>
   <div class="notes">
     <div class="note bad"><h3>O modelo do outro vaza</h3><p>O "pedido" do sistema novo tem os campos do ERP. Quem escreve uma tela nova precisa saber que "08" é cancelado pela loja, que o valor tem ponto de milhar e que a data é ddMMyy.</p></div>
     <div class="note bad"><h3>Três leituras, três erros</h3><p>A tela quebra em 7 pedidos de mil reais ou mais e mostra os 4 "08" como "em aberto"; o relatório soma R$ 1.667,23 a mais; a previsão erra 38 de 40 datas, sem erro nenhum.</p></div>
     <div class="note bad"><h3>Código novo, silêncio</h3><p>Quando o ERP inventa o "09", ele cai no <code>else</code> da tela e no "não é 07" do relatório. O pedido bloqueado por fraude continua "em aberto" e ativo.</p></div>
-    <div class="note bad"><h3>Big bang</h3><p>Três defeitos diferentes (migração sem novembro, preço truncado, cancelamento pela loja que não existe no novo) aparecem juntos, por clientes, no primeiro dia, com o ERP já desligado.</p></div>
+    <div class="note bad"><h3>Trocar o ERP vira reescrever tudo</h3><p>Cada classe que lê pedido conhece o formato do ERP. No dia em que ele mudar, ou for trocado, a mudança passa por todas elas, e ninguém sabe quantas são.</p></div>
   </div>
 </section>
 
 <section aria-labelledby="struct-h">
   <span class="eyebrow">Estrutura</span>
-  <h2 id="struct-h">Um roteador na frente, uma fronteira de tradução atrás</h2>
+  <h2 id="struct-h">Uma porta do domínio, uma fronteira de tradução atrás dela</h2>
   <figure>
     <div class="diagram">
-      <svg viewBox="0 0 900 450" role="img" aria-labelledby="struct-t">
-        <title id="struct-t">Diagrama: app, site e loja mandam requisições ao StranglerRouter, que decide por funcionalidade e por cliente; o roteador fala só com a interface OrderBackend, implementada pelo NewBackend e pelo LegacyBackend; o LegacyBackend é a fachada da camada anticorrupção, usa o ErpTranslator e chama o LegacyErp; a Migration copia os pedidos do ERP para a base nova</title>
+      <svg viewBox="0 0 900 420" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: a tela, o relatório e a previsão do sistema novo falam só com a interface OrderBackend, que tem find, all, create e cancel e devolve tipos do domínio; a camada anticorrupção implementa essa interface com o LegacyBackend, uma fachada que usa o ErpTranslator e chama o LegacyErp; o que não traduz vai para a quarentena, com motivo e alerta</title>
         <defs>
           <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
           <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
         </defs>
         <text x="20" y="28" class="t-accent">SISTEMA NOVO · só conhece Order, Money e OrderStatus</text>
 
-        <rect x="20" y="150" width="110" height="32" rx="6" class="box"/><text x="75" y="171" text-anchor="middle" class="t-mono">app</text>
-        <rect x="20" y="194" width="110" height="32" rx="6" class="box"/><text x="75" y="215" text-anchor="middle" class="t-mono">site</text>
-        <rect x="20" y="238" width="110" height="32" rx="6" class="box"/><text x="75" y="259" text-anchor="middle" class="t-mono">loja</text>
-        <path d="M130 166 H145 V210" class="edge"/><path d="M130 210 H158" class="edge" marker-end="url(#arr)"/><path d="M130 254 H145 V210" class="edge"/>
+        <rect x="20" y="56" width="150" height="32" rx="6" class="box"/><text x="95" y="77" text-anchor="middle" class="t-mono">tela do pedido</text>
+        <rect x="20" y="100" width="150" height="32" rx="6" class="box"/><text x="95" y="121" text-anchor="middle" class="t-mono">relatório</text>
+        <rect x="20" y="144" width="150" height="32" rx="6" class="box"/><text x="95" y="165" text-anchor="middle" class="t-mono">previsão</text>
+        <path d="M170 72 H190 V116" class="edge"/><path d="M170 116 H258" class="edge" marker-end="url(#arr)"/><path d="M170 160 H190 V116" class="edge"/>
 
-        <rect x="160" y="140" width="200" height="140" rx="8" class="box-accent"/>
-        <text x="260" y="162" text-anchor="middle" class="t-title">StranglerRouter</text>
-        <text x="172" y="184" class="t-mono">route(feature, modo, %)</text>
-        <text x="172" y="204" class="t-small">LEGACY · SHADOW · NEW</text>
-        <text x="172" y="222" class="t-small">bucket(cliente) &lt; % → novo</text>
-        <text x="172" y="240" class="t-small">sombra: responde o legado</text>
-        <text x="172" y="256" class="t-small">e compara com o novo</text>
-        <text x="172" y="272" class="t-small">voltar = mudar uma regra</text>
+        <rect x="260" y="88" width="220" height="56" rx="8" class="box"/>
+        <text x="370" y="108" text-anchor="middle" class="t-stereo">«interface»</text>
+        <text x="370" y="128" text-anchor="middle" class="t-mono">OrderBackend</text>
+        <text x="500" y="108" class="t-small">find · all · create · cancel</text>
+        <text x="500" y="124" class="t-small">devolvem tipos do domínio; o ERP não aparece</text>
 
-        <rect x="400" y="150" width="190" height="56" rx="8" class="box"/>
-        <text x="495" y="170" text-anchor="middle" class="t-stereo">«interface»</text>
-        <text x="495" y="190" text-anchor="middle" class="t-mono">OrderBackend</text>
-        <path d="M360 178 H398" class="edge" marker-end="url(#arr)"/>
-        <text x="600" y="174" class="t-small">find · create · cancel</text>
-        <text x="600" y="190" class="t-small">devolvem tipos do domínio</text>
+        <rect x="20" y="196" width="860" height="140" rx="10" class="box-soft"/>
+        <text x="868" y="214" text-anchor="end" class="t-accent">CAMADA ANTICORRUPÇÃO</text>
+        <rect x="260" y="226" width="220" height="92" rx="8" class="box-accent"/>
+        <text x="370" y="246" text-anchor="middle" class="t-stereo">fachada + adapter</text>
+        <text x="370" y="266" text-anchor="middle" class="t-title">LegacyBackend</text>
+        <text x="272" y="288" class="t-small">ida e volta, inclusive os erros</text>
+        <text x="272" y="304" class="t-small">all(): separa o que não traduz</text>
+        <path d="M370 226 V146" class="edge" marker-end="url(#tri)"/>
+        <rect x="520" y="226" width="250" height="92" rx="8" class="box"/>
+        <text x="645" y="246" text-anchor="middle" class="t-title">ErpTranslator</text>
+        <text x="532" y="266" class="t-mono">toDomain · toErp* · money</text>
+        <text x="532" y="284" class="t-small">"08" → CANCELLED_BY_STORE</text>
+        <text x="532" y="300" class="t-small">"09", "1.299" → exceção, com o pedido</text>
+        <path d="M480 272 H518" class="edge" marker-end="url(#arr)"/>
+        <rect x="40" y="226" width="180" height="92" rx="8" class="box-bad"/>
+        <text x="130" y="246" text-anchor="middle" class="t-title">quarentena</text>
+        <text x="52" y="268" class="t-small">o motivo de cada registro</text>
+        <text x="52" y="284" class="t-small">que ficou de fora</text>
+        <text x="52" y="304" class="t-small">alerta para quem corrige</text>
+        <path d="M260 272 H222" class="edge-dash" marker-end="url(#arr)"/>
 
-        <rect x="640" y="40" width="240" height="64" rx="8" class="box-ok"/>
-        <text x="760" y="62" text-anchor="middle" class="t-title">NewBackend</text>
-        <text x="652" y="84" class="t-small">base nova · v1 ainda não cancela</text>
-        <text x="652" y="98" class="t-small">pela loja; v2 cancela</text>
-        <path d="M760 104 V128 H520 V148" class="edge" marker-end="url(#tri)"/>
-
-        <rect x="400" y="246" width="480" height="122" rx="10" class="box-soft"/>
-        <text x="868" y="264" text-anchor="end" class="t-accent">CAMADA ANTICORRUPÇÃO</text>
-        <rect x="414" y="280" width="190" height="72" rx="8" class="box-accent"/>
-        <text x="509" y="300" text-anchor="middle" class="t-stereo">fachada + adapter</text>
-        <text x="509" y="318" text-anchor="middle" class="t-title">LegacyBackend</text>
-        <text x="426" y="340" class="t-small">ida e volta, inclusive erros</text>
-        <path d="M509 280 V208" class="edge" marker-end="url(#tri)"/>
-        <rect x="640" y="276" width="226" height="80" rx="8" class="box"/>
-        <text x="753" y="296" text-anchor="middle" class="t-title">ErpTranslator</text>
-        <text x="652" y="316" class="t-mono">toDomain · toErp*</text>
-        <text x="652" y="332" class="t-small">"08" → CANCELLED_BY_STORE</text>
-        <text x="652" y="348" class="t-small">"09" → exceção, não "em aberto"</text>
-        <path d="M604 316 H638" class="edge" marker-end="url(#arr)"/>
-
-        <rect x="400" y="392" width="480" height="46" rx="8" class="box-bad"/>
-        <text x="412" y="412" class="t-title">LegacyErp</text>
-        <text x="412" y="429" class="t-small">STATUS "08" · VLRTOT "1.299,00" · DTEMIS ddMMyy · SKU "SP01-SKU121"</text>
-        <path d="M509 352 V390" class="edge" marker-end="url(#arr)"/>
-
-        <rect x="160" y="320" width="200" height="64" rx="8" class="box-soft"/>
-        <text x="260" y="340" text-anchor="middle" class="t-title">Migration</text>
-        <text x="172" y="358" class="t-small">v1: só dezembro, preço em double</text>
-        <text x="172" y="374" class="t-small">v2: pelo ErpTranslator</text>
-        <path d="M400 415 H260 V386" class="edge-dash" marker-end="url(#arr)"/>
-        <path d="M380 320 V60 H638" class="edge-dash" marker-end="url(#arr)"/>
-        <path d="M360 352 H380" class="edge-dash"/>
-        <text x="392" y="54" class="t-small">carga e sync (CDC ou eventos)</text>
+        <rect x="260" y="362" width="620" height="46" rx="8" class="box-bad"/>
+        <text x="272" y="382" class="t-title">LegacyErp</text>
+        <text x="272" y="399" class="t-small">STATUS "08" · VLRTOT "1.299,00" · DTEMIS ddMMyy · SKU "SP01-SKU121" · "ERRO 14 - ..."</text>
+        <path d="M370 318 V360" class="edge" marker-end="url(#arr)"/>
       </svg>
     </div>
-    <figcaption>A camada anticorrupção é o capítulo 14 de Evans: uma <a href="../structural/14-facade.html">Facade (14)</a> para o resto do sistema, <a href="../structural/11-adapter.html">Adapters (11)</a>
-      para a interface do domínio e um tradutor no meio. O Strangler Fig é o nome que Fowler deu, em 2004, à figueira que cresce em volta da árvore até substituí-la: o roteador fala só com
-      <code>OrderBackend</code>, então trocar quem atende é configuração, não código.</figcaption>
+    <figcaption>A camada anticorrupção é o capítulo 14 de Evans: uma <a href="../structural/14-facade.html">Facade (14)</a> para o resto do sistema, um <a href="../structural/11-adapter.html">Adapter (11)</a>
+      para a interface do domínio e um tradutor no meio. Fica do lado de quem consome: o ERP não muda para servir a loja, então é a loja que se protege dele. A interface é uma porta no sentido de
+      <a href="26-ports-and-adapters.html">Ports &amp; Adapters (26)</a>; trocar o ERP um dia é escrever outra implementação dela.</figcaption>
   </figure>
 </section>
 
 <section aria-labelledby="flow-h">
   <span class="eyebrow">Fluxo</span>
-  <h2 id="flow-h">As oito etapas da migração, e onde cada defeito apareceu</h2>
+  <h2 id="flow-h">Um registro atravessando a fronteira, nos dois sentidos</h2>
   <figure>
     <div class="diagram">
-      <svg viewBox="0 0 900 330" role="img" aria-labelledby="flow-t">
-        <title id="flow-t">Grade das oito etapas: consulta em sombra nas etapas 1 e 2 e no novo a partir da 3; criação no legado até a 3, canário de 20 por cento na 4 e no novo a partir da 5; cancelamento no legado até a 5, canário nas etapas 6 e 7 e no novo na 8, quando o ERP é desligado. A sombra achou 20 divergências e 30 pedidos faltando na etapa 1; o canário achou 2 cancelamentos pela loja falhando na etapa 6</title>
-        <text x="20" y="28" class="t-accent">ETAPA</text>
-        <text x="221" y="28" text-anchor="middle" class="t-mono">1</text><text x="309" y="28" text-anchor="middle" class="t-mono">2</text>
-        <text x="397" y="28" text-anchor="middle" class="t-mono">3</text><text x="485" y="28" text-anchor="middle" class="t-mono">4</text>
-        <text x="573" y="28" text-anchor="middle" class="t-mono">5</text><text x="661" y="28" text-anchor="middle" class="t-mono">6</text>
-        <text x="749" y="28" text-anchor="middle" class="t-mono">7</text><text x="837" y="28" text-anchor="middle" class="t-mono">8</text>
-
-        <text x="20" y="64" class="t-title">consulta</text>
-        <rect x="180" y="42" width="82" height="36" rx="5" class="box-accent"/><text x="221" y="64" text-anchor="middle" class="t-small">sombra v1</text>
-        <rect x="268" y="42" width="82" height="36" rx="5" class="box-accent"/><text x="309" y="64" text-anchor="middle" class="t-small">sombra v2</text>
-        <rect x="356" y="42" width="82" height="36" rx="5" class="box-ok"/><text x="397" y="64" text-anchor="middle" class="t-small">novo</text>
-        <rect x="444" y="42" width="82" height="36" rx="5" class="box-ok"/><text x="485" y="64" text-anchor="middle" class="t-small">novo</text>
-        <rect x="532" y="42" width="82" height="36" rx="5" class="box-ok"/><text x="573" y="64" text-anchor="middle" class="t-small">novo</text>
-        <rect x="620" y="42" width="82" height="36" rx="5" class="box-ok"/><text x="661" y="64" text-anchor="middle" class="t-small">novo</text>
-        <rect x="708" y="42" width="82" height="36" rx="5" class="box-ok"/><text x="749" y="64" text-anchor="middle" class="t-small">novo</text>
-        <rect x="796" y="42" width="82" height="36" rx="5" class="box-ok"/><text x="837" y="64" text-anchor="middle" class="t-small">novo</text>
-
-        <text x="20" y="108" class="t-title">criação</text>
-        <rect x="180" y="86" width="82" height="36" rx="5" class="box-soft"/><text x="221" y="108" text-anchor="middle" class="t-small">legado</text>
-        <rect x="268" y="86" width="82" height="36" rx="5" class="box-soft"/><text x="309" y="108" text-anchor="middle" class="t-small">legado</text>
-        <rect x="356" y="86" width="82" height="36" rx="5" class="box-soft"/><text x="397" y="108" text-anchor="middle" class="t-small">legado</text>
-        <rect x="444" y="86" width="82" height="36" rx="5" class="box"/><text x="485" y="108" text-anchor="middle" class="t-small">canário 20%</text>
-        <rect x="532" y="86" width="82" height="36" rx="5" class="box-ok"/><text x="573" y="108" text-anchor="middle" class="t-small">novo</text>
-        <rect x="620" y="86" width="82" height="36" rx="5" class="box-ok"/><text x="661" y="108" text-anchor="middle" class="t-small">novo</text>
-        <rect x="708" y="86" width="82" height="36" rx="5" class="box-ok"/><text x="749" y="108" text-anchor="middle" class="t-small">novo</text>
-        <rect x="796" y="86" width="82" height="36" rx="5" class="box-ok"/><text x="837" y="108" text-anchor="middle" class="t-small">novo</text>
-
-        <text x="20" y="152" class="t-title">cancelamento</text>
-        <rect x="180" y="130" width="82" height="36" rx="5" class="box-soft"/><text x="221" y="152" text-anchor="middle" class="t-small">legado</text>
-        <rect x="268" y="130" width="82" height="36" rx="5" class="box-soft"/><text x="309" y="152" text-anchor="middle" class="t-small">legado</text>
-        <rect x="356" y="130" width="82" height="36" rx="5" class="box-soft"/><text x="397" y="152" text-anchor="middle" class="t-small">legado</text>
-        <rect x="444" y="130" width="82" height="36" rx="5" class="box-soft"/><text x="485" y="152" text-anchor="middle" class="t-small">legado</text>
-        <rect x="532" y="130" width="82" height="36" rx="5" class="box-soft"/><text x="573" y="152" text-anchor="middle" class="t-small">legado</text>
-        <rect x="620" y="130" width="82" height="36" rx="5" class="box-bad"/><text x="661" y="152" text-anchor="middle" class="t-small">canário v1</text>
-        <rect x="708" y="130" width="82" height="36" rx="5" class="box"/><text x="749" y="152" text-anchor="middle" class="t-small">canário v2</text>
-        <rect x="796" y="130" width="82" height="36" rx="5" class="box-ok"/><text x="837" y="152" text-anchor="middle" class="t-small">novo</text>
-
-        <text x="20" y="196" class="t-title">ERP</text>
-        <path d="M180 192 H790" class="edge"/><text x="485" y="186" text-anchor="middle" class="t-small">ligado: atende o que ainda está no legado e alimenta a sombra</text>
-        <rect x="796" y="174" width="82" height="36" rx="5" class="box-soft"/><text x="837" y="196" text-anchor="middle" class="t-small">desligado</text>
-
-        <path d="M221 214 V238" class="edge" marker-end="url(#arr2)"/>
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Fluxo: na leitura, o registro do ERP passa pelo tradutor (código de status conhecido, valor no formato, data lida como ddMMyy e VLRTOT igual à soma dos itens) e vira Order, ou para na fronteira com o número do pedido e vai para a quarentena. Na escrita, o domínio pede cancel com CancelReason STORE, o tradutor vira isso em origem "L", o ERP responde OK ou ERRO 14, e o tradutor devolve "cancelado" ou "já saiu para entrega"; uma resposta que ele não conhece, como ERRO 31, vira exceção</title>
         <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
-        <rect x="140" y="242" width="250" height="56" rx="8" class="box-soft"/>
-        <text x="152" y="262" class="t-bad">etapa 1: 20 diverg., 30 faltam</text>
-        <text x="152" y="280" class="t-small">preço truncado e novembro fora;</text>
-        <text x="152" y="294" class="t-small">nenhum cliente viu (resposta do legado)</text>
-        <path d="M661 214 V238" class="edge" marker-end="url(#arr2)"/>
-        <rect x="520" y="242" width="250" height="56" rx="8" class="box-soft"/>
-        <text x="532" y="262" class="t-bad">etapa 6: 2 erros no canário</text>
-        <text x="532" y="280" class="t-small">cancelar pela loja não existe na v1;</text>
-        <text x="532" y="294" class="t-small">5 de 25 clientes; volta é uma regra</text>
-        <text x="796" y="262" class="t-ok">etapa 8</text>
-        <text x="796" y="280" class="t-small">0 chamadas</text>
-        <text x="796" y="294" class="t-small">ao ERP</text>
-        <text x="20" y="322" class="t-small">Leituras vão primeiro e em sombra; escritas vão por canário, porque uma escrita em sombra faria o pedido duas vezes.</text>
+        <text x="20" y="26" class="t-accent">LEITURA · ERP → DOMÍNIO</text>
+        <rect x="20" y="40" width="150" height="64" rx="8" class="box-bad"/>
+        <text x="32" y="60" class="t-title">registro</text>
+        <text x="32" y="78" class="t-small">STATUS "08"</text>
+        <text x="32" y="94" class="t-small">VLRTOT "1.279,70"</text>
+        <path d="M170 72 H198" class="edge" marker-end="url(#arr2)"/>
+        <rect x="200" y="40" width="96" height="64" rx="6" class="box"/><text x="248" y="66" text-anchor="middle" class="t-small">código</text><text x="248" y="84" text-anchor="middle" class="t-small">conhecido?</text>
+        <path d="M296 72 H314" class="edge" marker-end="url(#arr2)"/>
+        <rect x="316" y="40" width="96" height="64" rx="6" class="box"/><text x="364" y="66" text-anchor="middle" class="t-small">valor no</text><text x="364" y="84" text-anchor="middle" class="t-small">formato?</text>
+        <path d="M412 72 H430" class="edge" marker-end="url(#arr2)"/>
+        <rect x="432" y="40" width="96" height="64" rx="6" class="box"/><text x="480" y="66" text-anchor="middle" class="t-small">lê a data</text><text x="480" y="84" text-anchor="middle" class="t-small">como ddMMyy</text>
+        <path d="M528 72 H546" class="edge" marker-end="url(#arr2)"/>
+        <rect x="548" y="40" width="96" height="64" rx="6" class="box"/><text x="596" y="66" text-anchor="middle" class="t-small">total bate</text><text x="596" y="84" text-anchor="middle" class="t-small">com itens?</text>
+        <path d="M644 72 H700" class="edge" marker-end="url(#arr2)"/>
+        <rect x="702" y="40" width="178" height="64" rx="8" class="box-ok"/>
+        <text x="714" y="60" class="t-title">Order</text>
+        <text x="714" y="78" class="t-small">CANCELLED_BY_STORE</text>
+        <text x="714" y="94" class="t-small">R$ 1.279,70</text>
+        <path d="M248 104 V136 H596 V104" class="edge-dash"/><path d="M364 104 V136" class="edge-dash"/>
+        <path d="M422 136 V150" class="edge-dash" marker-end="url(#arr2)"/>
+        <rect x="250" y="152" width="346" height="40" rx="8" class="box-soft"/>
+        <text x="262" y="177" class="t-bad">não: exceção com o número do pedido → quarentena</text>
+
+        <text x="20" y="226" class="t-accent">ESCRITA · DOMÍNIO → ERP → DOMÍNIO</text>
+        <rect x="20" y="240" width="170" height="44" rx="8" class="box-ok"/><text x="32" y="266" class="t-mono">cancel(id, STORE)</text>
+        <path d="M190 262 H218" class="edge" marker-end="url(#arr2)"/>
+        <rect x="220" y="240" width="150" height="44" rx="6" class="box"/><text x="295" y="266" text-anchor="middle" class="t-small">origem "L"</text>
+        <path d="M370 262 H398" class="edge" marker-end="url(#arr2)"/>
+        <rect x="400" y="240" width="150" height="44" rx="8" class="box-bad"/><text x="475" y="260" text-anchor="middle" class="t-small">"OK"</text><text x="475" y="276" text-anchor="middle" class="t-small">"ERRO 14 - ..."</text>
+        <path d="M550 262 H578" class="edge" marker-end="url(#arr2)"/>
+        <rect x="580" y="240" width="300" height="44" rx="8" class="box-ok"/><text x="592" y="260" class="t-small">"cancelado" · "já saiu para entrega"</text><text x="592" y="276" class="t-bad">"ERRO 31" desconhecido → exceção</text>
       </svg>
     </div>
-    <figcaption>Cada coluna é um dia com as mesmas 200 requisições. A sombra só serve para leitura: o cliente recebe a resposta do legado e o novo é consultado de lado, sem efeito. Para escrita,
-      o canário manda uma fatia estável de clientes (o mesmo cliente cai sempre no mesmo balde) e o resto continua no legado, que sincroniza o que mudou com a base nova.</figcaption>
+    <figcaption>As conferências da leitura são baratas e pegam coisas diferentes: o código novo, o valor digitado errado e o total que não fecha. A data não tem conferência possível, porque ddMMyy e yyMMdd aceitam os mesmos dígitos; o que a fronteira faz é decidir o formato uma vez, aqui, e não em cada classe. Na escrita, a tradução também
+      volta: o domínio nunca vê "ERRO 14", e uma resposta que o tradutor não conhece para na fronteira em vez de virar um "não deu" genérico.</figcaption>
   </figure>
 </section>
 
 <section aria-labelledby="after-h">
   <span class="eyebrow">Depois</span>
-  <h2 id="after-h">O tradutor, a fachada e o roteador</h2>
+  <h2 id="after-h">O tradutor, a fachada e o que fazer com o que não traduz</h2>
   <div class="split">
     <div class="codecol">
       <span class="file-tag">acl/after/ErpTranslator.java</span>
@@ -453,116 +379,146 @@ cancelamentos que falharam:                              15
   ...
   Order o = <span class="k">new</span> Order(id, <span class="k">new</span> Customer(c[0], c[1], c[2]), lines,
                       status, date(r.get("DTEMIS")));
-<span class="hl">  <span class="k">if</span> (o.total().cents() != money(r.get("VLRTOT")).cents())
+<span class="hl">  <span class="k">if</span> (o.total().cents() != money(r.get("VLRTOT"), id).cents())
     <span class="k">throw new</span> ErpTranslationException("VLRTOT ... não bate");</span>
   <span class="k">return</span> o;
 }
 
 <span class="c">// as respostas de erro também: o domínio nunca vê "ERRO 14"</span>
 <span class="k">case</span> "ERRO 14" -&gt; "já saiu para entrega";</pre>
-      <span class="file-tag">acl/after/StranglerRouter.java</span>
-<pre><span class="hl"><span class="k">boolean</span> toNew = rule.mode() == Mode.NEW
-    &amp;&amp; bucket(r.customer()) &lt; rule.percentToNew();</span>
-OrderBackend target = toNew ? fresh : legacy;
-...
-<span class="k">if</span> (rule.mode() == Mode.SHADOW) shadow(r, answer, s);
-<span class="k">if</span> (!toNew &amp;&amp; res.ok()) sync(r.orderId());   <span class="c">// escrita no legado</span>
+      <span class="file-tag">acl/after/LegacyBackend.java</span>
+<pre><span class="k">public</span> Order create(Customer customer, List&lt;Line&gt; lines, LocalDate issuedOn) {
+  String numped = erp.inclui(t.toErpCustomer(customer),
+      t.toErpItems(lines), t.toErpDate(issuedOn));
+  <span class="k">return</span> find(numped).orElseThrow();
+}
 
-<span class="k">static int</span> bucket(String customer) {
-  <span class="k">return</span> Math.floorMod(customer.hashCode() * 0x9E3779B1, 100);
+<span class="k">public</span> CancelResult cancel(String id, CancelReason reason) {
+  String answer = erp.cancela(id, t.toErpOrigin(reason));
+  <span class="k">return new</span> CancelResult(answer.equals("OK"), t.cancelMessage(answer));
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 2</span>
+<pre>40 de 40 registros traduzidos; VLRTOT conferido com os itens em todos
+000107: STATUS "08" → CANCELLED_BY_STORE, ativo? false
+"1.299,00" → 129900 centavos · "211126" → 2026-11-21 · "SP01-SKU121" → SKU121
+<span class="hl">relatório pelo ACL: 32 ativos, R$ 23.201,72; tela: 40 de 40 pedidos abrem</span>
+
+A fachada: o domínio pede, o ACL fala com o ERP
+create(...) → 000901 · em aberto · R$ 1.398,80
+  no ERP: CLIENTE "Ana Souza;Rua das Flores, 120;01310-100"
+          ITENS "SP01-SKU105:2:49,90|SP01-SKU131:1:1.299,00"
+          VLRTOT "1.398,80" · DTEMIS "311226"
+cancel(000101, STORE) → cancelado · no ERP: STATUS "08"
+cancel(000105, CUSTOMER) → ok? false, "já saiu para entrega" (o ERP respondeu "ERRO 14")</pre>
+    </div>
+  </div>
+  <p>O domínio só vê <code>Order</code>, <code>Money</code>, <code>OrderStatus</code> e <code>LocalDate</code>; nenhuma classe fora do ACL sabe o que é "08". A criação sai do domínio sem filial
+    e chega ao ERP com o "SP01-" que ele exige: essa decisão também é da fronteira. O cancelamento pela loja vira origem "L", e o "ERRO 14" volta como "já saiu para entrega".</p>
+
+  <h3>O que o tradutor faz com o que não conhece</h3>
+  <p>Traduzir o que é conhecido é a parte fácil. O trabalho da fronteira aparece quando o ERP manda algo fora do combinado: um código que não existia, um valor digitado à mão, uma resposta
+    de erro nova. Duas decisões: o tradutor recusa (não adivinha), e quem lê muitos registros separa o recusado em vez de parar a leitura inteira.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">acl/after/ErpTranslator.java</span>
+<pre><span class="c">// "1.299,00" ou "1299,00", sempre com duas casas. O resto é recusado.</span>
+<span class="k">private static final</span> Pattern VALOR =
+    Pattern.compile("(\\d{1,3}(\\.\\d{3})+|\\d+),\\d{2}");
+
+<span class="k">public static</span> Money money(String erp) {
+<span class="hl">  <span class="k">if</span> (erp == <span class="k">null</span> || !VALOR.matcher(erp).matches())
+    <span class="k">throw new</span> ErpTranslationException("valor ... fora do formato 1.299,00");</span>
+  <span class="k">return new</span> Money(LegacyErp.cents(erp));
+}</pre>
+      <span class="file-tag">acl/after/LegacyBackend.java</span>
+<pre><span class="k">public</span> Listing all() {
+  List&lt;Order&gt; orders = <span class="k">new</span> ArrayList&lt;&gt;();
+  List&lt;String&gt; skipped = <span class="k">new</span> ArrayList&lt;&gt;();
+  <span class="k">for</span> (Map&lt;String, String&gt; r : erp.todos()) {
+    <span class="k">try</span> {
+      orders.add(t.toDomain(r));
+<span class="hl">    } <span class="k">catch</span> (ErpTranslationException e) {
+      skipped.add(e.getMessage());</span>
+    }
+  }
+  <span class="k">return new</span> Listing(orders, skipped);
 }</pre>
     </div>
     <div class="codecol">
       <span class="file-tag">saída do cenário 3</span>
-<pre>40 de 40 registros traduzidos; VLRTOT conferido com os itens em todos
-000107: STATUS "08" → CANCELLED_BY_STORE, ativo? false
-"1.299,00" → 129900 centavos · "211126" → 2026-11-21 · "SP01-SKU121" → SKU121
-<span class="hl">"09" → ErpTranslationException: código de status "09" desconhecido no pedido 000140</span>
-relatório pelo ACL: 32 ativos, R$ 23.201,72; tela: 40 de 40 pedidos abrem
+<pre>O ERP cria o código "09" (bloqueado por fraude) no 000140
+<span class="bad">uma exceção para a leitura inteira: o relatório não sai</span>
+   (código de status "09" desconhecido no pedido 000140)
+<span class="hl">com quarentena: relatório de 31 ativos, R$ 22.930,42; 1 pedido de fora, com alerta:</span>
+   ⚠ código de status "09" desconhecido no pedido 000140
+tela: 000140 · situação indisponível
+cancel(000140) → ErpTranslationException: resposta desconhecida do ERP: ERRO 31 - PEDIDO BLOQUEADO
+O "09" para na fronteira, com o número do pedido, e os outros 39 seguem.
 
-etapa                                        modo    % novo no novo  erros   diverg.   faltam
-<span class="bad">1 consulta em sombra, migração v1            sombra      0%       0      0        20       30</span>
-                                             #1 sombra: 000108 não existe no novo
-                                             #3 sombra: 000122 legado R$ 642,58 × novo R$ 642,57
-2 consulta em sombra, migração v2            sombra      0%       0      0         0        0
-3 consulta 100% no novo                      novo      100%     120      0         0        0
-4 criação: canário 20% dos clientes          novo       20%       8      0         0        0
-5 criação 100%                               novo      100%      40      0         0        0
-<span class="bad">6 cancelamento: canário 20%, novo v1         novo       30%      12      2         0        0</span>
-                                             #89 novo v1: cancelamento pela loja não implementado
-                                             #189 novo v1: cancelamento pela loja não implementado
-7 cancelamento: canário 20%, novo v2         novo       30%      12      0         0        0
-8 cancelamento 100%, ERP desligado           novo      100%      40      0         0        0
-<span class="hl">                                             chamadas ao ERP no dia: 0</span>
-O canário é por cliente: 5 de 25 clientes (baldes 0 a 19), que fazem 30% dos cancelamentos.</pre>
+O operador digitou o valor à mão
+VLRTOT       LegacyErp.cents (tira . e ,)     ErpTranslator.money
+"1.299,00"   R$ 1.299,00                      R$ 1.299,00
+"1299,00"    R$ 1.299,00                      R$ 1.299,00
+<span class="bad">"1.299"      R$ 12,99  💥 em silêncio         recusado</span>
+<span class="bad">"12,5"       R$ 1,25  💥 em silêncio          recusado</span>
+"R$ 12,50"   💥 NumberFormatException         recusado
+000133 → ErpTranslationException: valor "1.299" fora do formato 1.299,00 no pedido 000133</pre>
     </div>
   </div>
-  <p>O domínio só vê <code>Order</code>, <code>Money</code>, <code>OrderStatus</code> e <code>LocalDate</code>; nenhuma classe fora do ACL sabe o que é "08". O tradutor falha alto: o "09" para
-    na fronteira com o número do pedido, em vez de virar "em aberto" três camadas adiante. Os mesmos três defeitos do big bang aparecem, mas um por vez e cedo: os da migração na sombra, sem cliente
-    afetado; o do cancelamento no canário, em 2 requisições de 5 clientes, com a volta a uma regra de distância.</p>
+  <p>Recusar na leitura de um pedido e separar na leitura de quarenta são a mesma regra em dois tamanhos: o "09" não vira "em aberto" (nem "entregue"), e um pedido estranho não tira o relatório
+    do ar. O que fazer com o recusado já não é tradução: a tela do domínio escolhe mostrar "situação indisponível", e o alerta vai para quem corrige o ERP. O "1.299" é o caso mais traiçoeiro:
+    tirar ponto e vírgula dá R$ 12,99 sem erro nenhum, e só a conferência de formato (ou a do total com os itens) percebe.</p>
 </section>
 
 <section aria-labelledby="modern-h">
   <span class="eyebrow">Java moderno</span>
-  <h2 id="modern-h">Records nos dois lados, roteamento como dado e uma comparação selada</h2>
-  <p>Com records, o registro do ERP ganha nome nos campos sem deixar de ser texto (<code>ErpOrder</code>), e o domínio é outro record. O <code>switch</code> sobre os códigos tem um
-    <code>default</code> que lança, então não existe "else que adivinha". As rotas viram uma lista de regras, e o resultado da sombra é um tipo selado: o compilador cobra os três casos.</p>
+  <h2 id="modern-h">Records nos dois lados e uma tradução que devolve Ok ou Rejected</h2>
+  <p>Com records, o registro do ERP ganha nome nos campos sem deixar de ser texto (<code>ErpOrder</code>), e o domínio é outro record. A tradução deixa de lançar exceção: devolve um tipo
+    selado, <code>Ok</code> ou <code>Rejected</code>, e o <code>switch</code> com record patterns obriga quem chama a tratar os dois. A quarentena do cenário 3 deixa de depender de alguém
+    lembrar do <code>catch</code>; é o compilador que cobra (o mesmo raciocínio do <a href="../idioms/40-result.html">Result (40)</a> e dos <a href="../idioms/55-algebraic-data-types.html">tipos algébricos (55)</a>).</p>
   <div class="split">
     <div class="codecol">
       <span class="file-tag">acl/modern/Acl.java</span>
-<pre><span class="k">public record</span> ErpOrder(String numped, String status, String vlrtot,
-                       String cliente, String itens, String dtemis) { }
+<pre><span class="k">public sealed interface</span> Translation <span class="k">permits</span> Ok, Rejected { }
+<span class="k">public record</span> Ok(Order order) <span class="k">implements</span> Translation { }
+<span class="k">public record</span> Rejected(String numped, String reason) <span class="k">implements</span> Translation { }
 
-<span class="k">public static</span> Status status(ErpOrder r) {
-  <span class="k">return switch</span> (r.status()) {
-    <span class="k">case</span> "01" -&gt; Status.OPEN;
+<span class="k">public static</span> Translation translate(ErpOrder r) {
+  Status status;
+  <span class="k">switch</span> (r.status()) {
+    <span class="k">case</span> "01" -&gt; status = Status.OPEN;
     ...
-    <span class="k">case</span> "08" -&gt; Status.CANCELLED_BY_STORE;
-<span class="hl">    <span class="k">default</span> -&gt; <span class="k">throw new</span> UnknownErpCode("STATUS", r.status(), r.numped());</span>
-  };
+    <span class="k">case</span> "08" -&gt; status = Status.CANCELLED_BY_STORE;
+<span class="hl">    <span class="k">default</span> -&gt; { <span class="k">return new</span> Rejected(r.numped(), "STATUS ... desconhecido"); }</span>
+  }
+  ...
+  <span class="k">return new</span> Ok(o);
 }</pre>
-      <span class="file-tag">acl/modern/Routing.java</span>
-<pre><span class="k">public record</span> Rule(Feature feature, <span class="k">int</span> fromBucket, <span class="k">int</span> toBucket,
-                   Route route) { ... }
-
-<span class="k">public static</span> Function&lt;Request, Route&gt; router(List&lt;Rule&gt; rules) {
-<span class="hl">  <span class="k">return</span> r -&gt; rules.stream().filter(rule -&gt; rule.matches(r))
-      .map(Rule::route).findFirst().orElse(Route.LEGACY);</span>
-}
-
-<span class="k">public sealed interface</span> Comparison <span class="k">permits</span> Same, Diverged, Missing { }
-
-<span class="k">switch</span> (Routing.compare(legacy, Optional.ofNullable(migrated.get(id)))) {
-  <span class="k">case</span> Same s -&gt; same++;
-  <span class="k">case</span> Missing m -&gt; missing++;
-  <span class="k">case</span> Diverged d -&gt; byField.merge(d.field(), 1, Integer::sum);
+      <span class="file-tag">acl/AclDemo.java</span>
+<pre><span class="k">switch</span> (Acl.translate(ErpOrder.of(r))) {
+  <span class="k">case</span> Ok(Acl.Order o) -&gt; { ok++; ... }
+<span class="hl">  <span class="k">case</span> Rejected(String id, String reason) -&gt; rejected.add(id + ": " + reason);</span>
 }</pre>
     </div>
     <div class="codecol">
       <span class="file-tag">saída do cenário 4</span>
-<pre>40 pedidos traduzidos; 000107 → CANCELLED_BY_STORE
-<span class="hl">000140 → UnknownErpCode: STATUS "09" desconhecido no pedido 000140</span>
-O default lança: o "09" para na fronteira, com o nome do pedido, em vez de virar "em aberto".
-
-Roteamento: regras em dados, uma Function&lt;Request, Route&gt;
-CONSULTA      baldes  0 a  99 → NEW
-CRIACAO       baldes  0 a  99 → NEW
-CANCELAMENTO  baldes  0 a  19 → NEW
-das 200 requisições, 172 vão para o novo; dos 40 cancelamentos, 12
-Virar a chave ou voltar atrás é trocar uma linha da lista, sem tocar em código de pedido.
-
-Modo sombra: Same | Diverged | Missing
-<span class="hl">120 consultas em sombra contra a migração v1: Same 70 · Missing 30 · Diverged {total=20}</span>
-exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
+<pre>40 de 40 traduzidos como Ok; 000107 → CANCELLED_BY_STORE
+<span class="hl">com o "09" no 000140 e "1.299" no 000133: Ok 38 · Rejected 2</span>
+   000133: VLRTOT "1.299" fora do formato 1.299,00
+   000140: STATUS "09" desconhecido
+relatório só com os Ok: 31 ativos, R$ 22.930,42
+O switch sobre o selado é exaustivo: sem o caso Rejected, não compila. Não há exceção para alguém esquecer de pegar.</pre>
     </div>
   </div>
   <div class="table-wrap">
     <table class="t">
-      <thead><tr><th>Desenho</th><th>Onde o modelo do ERP mora</th><th>Código novo ("09")</th><th>Como migra</th><th>Como volta atrás</th></tr></thead>
+      <thead><tr><th>Desenho</th><th>Onde o modelo do ERP mora</th><th>Código novo ("09")</th><th>Valor digitado ("1.299")</th><th>Leitura de muitos</th></tr></thead>
       <tbody>
-        <tr><td>Leitura direta + big bang (before)</td><td>em toda classe que lê pedido</td><td>vira "em aberto", em silêncio</td><td>tudo num sábado</td><td>não volta: o ERP foi desligado</td></tr>
-        <tr class="us"><td>ACL + Strangler (after)</td><td>só no <code>ErpTranslator</code></td><td><code>ErpTranslationException</code> na fronteira</td><td>por funcionalidade: sombra, canário, 100%</td><td>uma chamada a <code>route(...)</code></td></tr>
-        <tr class="us"><td>Records, switch, regras (modern)</td><td>só em <code>Acl</code>, com <code>ErpOrder</code> tipado</td><td><code>UnknownErpCode</code> no <code>default</code></td><td>idem, com a sombra como <code>Comparison</code> selado</td><td>trocar uma linha da lista de <code>Rule</code></td></tr>
+        <tr><td>Leitura direta (before)</td><td>em toda classe que lê pedido</td><td>vira "em aberto", em silêncio</td><td>R$ 1,30 na tela; certo por acaso no relatório</td><td>cada classe soma do seu jeito</td></tr>
+        <tr class="us"><td>Tradutor e fachada (after)</td><td>só no <code>ErpTranslator</code></td><td><code>ErpTranslationException</code> na fronteira</td><td>recusado pelo formato e pelo total</td><td><code>all()</code> separa o recusado, com motivo</td></tr>
+        <tr class="us"><td>Records e selado (modern)</td><td>só em <code>Acl</code>, com <code>ErpOrder</code> tipado</td><td><code>Rejected</code> no <code>default</code></td><td><code>Rejected</code> com o motivo</td><td><code>switch</code> exaustivo sobre <code>Ok | Rejected</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -570,131 +526,125 @@ exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
 
 <section aria-labelledby="when-h">
   <span class="eyebrow">Trade-offs</span>
-  <h2 id="when-h">Quando não usar, e o que os patterns não resolvem</h2>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
   <div class="notes">
     <div class="note warn"><h3>Modelo que já é bom</h3><p>Se o sistema de fora tem um modelo limpo e estável (um gateway de pagamento com API bem desenhada), uma camada de tradução completa é cerimônia: um adapter fino basta.</p></div>
     <div class="note warn"><h3>Custo da tradução</h3><p>O ACL é código que precisa acompanhar as duas pontas. Cada campo novo no ERP é uma decisão: traduzir, ignorar ou recusar. Sem testes do tradutor, ele vira o novo legado.</p></div>
-    <div class="note warn"><h3>Dois sistemas por meses</h3><p>Durante o Strangler, os dois rodam, as duas bases precisam ficar em sincronia e o time mantém duas versões de cada regra. Migração curta e simples pode sair mais barata de uma vez.</p></div>
-    <div class="note warn"><h3>Escrita não vai em sombra</h3><p>Sombra serve para leitura. Criar ou cancelar nos dois lados duplica o efeito; para escrita, use canário por cliente e sincronize o que o legado gravou (no caderno de system design: CDC e exactly-once).</p></div>
-    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um legado grande demais para trocar num fim de semana, com regras que ninguém documentou, e um sistema novo que precisa conviver com ele por meses sem herdar o seu vocabulário.</p></div>
-    <div class="note ok"><h3>O fim é desligar</h3><p>Strangler sem data para a última etapa vira dois sistemas para sempre. Meça as chamadas ao legado por funcionalidade; quando chegar a zero, desligue e apague o roteamento.</p></div>
+    <div class="note warn"><h3>Recusar tem dono</h3><p>Uma quarentena que ninguém olha é um "else" com mais passos. Cada recusa precisa de alerta e de alguém que corrija a origem; senão o pedido some do relatório em silêncio, só que de outro jeito.</p></div>
+    <div class="note warn"><h3>Não é a migração</h3><p>O ACL protege o modelo enquanto os dois sistemas convivem. Trocar o ERP aos poucos (roteador, sombra, canário, desligar) é o
+      <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig do software-architecture-learning (05)</a>, que costuma usar um ACL atrás da fachada.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um sistema de fora com vocabulário próprio (códigos, formatos, conceitos que você não tem), que você não pode mudar e com que vai conviver por anos.</p></div>
+    <div class="note ok"><h3>Um lugar para mudar</h3><p>Quando o ERP inventa o "10", a mudança é uma linha no mapa do tradutor e um teste. Nenhuma tela, nenhum relatório.</p></div>
   </div>
 </section>
 
 <section aria-labelledby="near-h">
   <span class="eyebrow">Vizinhos</span>
-  <h2 id="near-h">ACL, Strangler Fig e os patterns que se parecem com eles</h2>
+  <h2 id="near-h">O ACL e os patterns que se parecem com ele</h2>
   <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Pattern</th><th>Relação</th></tr></thead>
       <tbody>
         <tr><td><a href="../structural/11-adapter.html">Adapter (11)</a></td><td>O <code>LegacyBackend</code> adapta o ERP à interface <code>OrderBackend</code>. O ACL é maior: traduz o modelo, não só a assinatura.</td></tr>
         <tr><td><a href="../structural/14-facade.html">Facade (14)</a></td><td>Para o resto do sistema, o ACL é uma fachada que esconde as chamadas, os códigos e os formatos do ERP.</td></tr>
-        <tr><td><a href="../structural/12-proxy.html">Proxy (12)</a></td><td>O roteador tem a mesma interface de quem atende e decide para quem repassar, como um proxy que escolhe o alvo.</td></tr>
-        <tr><td><a href="../structural/15-bridge.html">Bridge (15)</a></td><td>O domínio fica de um lado de <code>OrderBackend</code> e as implementações (legado, novo) variam do outro, sem que um conheça o outro.</td></tr>
         <tr><td><a href="26-ports-and-adapters.html">Ports &amp; Adapters (26)</a></td><td><code>OrderBackend</code> é uma porta; o ACL é um adaptador de saída com tradução de modelo dentro.</td></tr>
         <tr><td><a href="31-dto.html">DTO (31)</a></td><td><code>ErpOrder</code> é um DTO do lado de lá: dados no formato de outro sistema, convertidos na fronteira.</td></tr>
         <tr><td><a href="../idioms/38-value-object.html">Value Object (38)</a></td><td><code>Money</code> em centavos substitui o "1.299,00"; o tradutor é o único que conhece o texto.</td></tr>
-        <tr><td><a href="../principles/37-dip.html">DIP (37)</a></td><td>O roteador e o domínio dependem de <code>OrderBackend</code>, não do ERP. É o que torna a troca possível.</td></tr>
+        <tr><td><a href="../api/50-tolerant-reader.html">Tolerant Reader (50)</a></td><td>A mesma pergunta com outra resposta. O SDK do 50 transforma o valor que não conhece num caso <code>Desconhecido</code> que a tela sabe mostrar, porque só exibe; aqui o status decide se o pedido está ativo e se pode ser cancelado, então o tradutor recusa.</td></tr>
+        <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Ok | Rejected</code> é um Result com o motivo da recusa: a falha esperada vira valor, não exceção.</td></tr>
+        <tr><td><a href="../principles/37-dip.html">DIP (37)</a></td><td>O domínio depende de <code>OrderBackend</code>, não do ERP. É o que torna a troca do ERP possível um dia.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Dois parentes sem página própria: Branch by Abstraction é o Strangler dentro do código (uma abstração na frente da implementação velha, e a nova cresce atrás dela até a troca),
-    e Feature Toggle é o mecanismo de configuração que normalmente liga e desliga as rotas.</p>
+  <p>A decisão por trás do código e a migração moram no software-architecture-learning: o ACL como relação entre contextos, ao lado de Conformist e Open Host Service, no
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/03-bounded-contexts.html">DDD estratégico (03)</a>; a troca do legado aos poucos no
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (05)</a>; a mesma ideia dentro do código no
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/22-branch-by-abstraction.html">Branch by Abstraction (22)</a>; e o novo e o velho respondendo juntos, com as respostas
+    comparadas, no <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/23-parallel-run.html">Parallel Run (23)</a>.</p>
 </section>
 
 <section aria-labelledby="mkt-h">
   <span class="eyebrow">Mercado</span>
   <h2 id="mkt-h">Como o mercado usa</h2>
-  <p>Migrações de legado bem-sucedidas no mercado combinam as mesmas peças do exemplo: um roteador na frente (gateway ou feature flag), uma camada de tradução atrás, comparação em sombra para leituras e sincronização de dados entre as duas bases. As ferramentas abaixo são as que fazem cada peça sem código próprio.</p>
-    <div class="table-wrap">
+  <p>No mercado, a camada anticorrupção quase nunca tem esse nome no código: aparece como "integração com o ERP", "conector do parceiro" ou um serviço inteiro na frente de um sistema antigo.
+    O que a define é a regra, não a ferramenta: um lugar só conhece o modelo de fora, e ele recusa o que não entende.</p>
+  <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
-        <tr><td>API gateway</td><td>Spring Cloud Gateway com o predicado <code>Weight=pedidos, 20</code></td><td>Divide o tráfego de uma rota entre o legado e o novo por porcentagem. NGINX, Envoy e Kong têm o equivalente.</td></tr>
-        <tr><td>Feature flags</td><td>Unleash (<i>gradual rollout</i> com <i>stickiness</i> por usuário), LaunchDarkly (<i>percentage rollouts</i>)</td><td>O mesmo balde estável por cliente do <code>bucket()</code>, com painel e volta instantânea.</td></tr>
-        <tr><td>GitHub Scientist</td><td><code>science "pedido" { e.use { legado }; e.try { novo } }</code></td><td>O modo sombra pronto: responde com o <code>use</code>, roda o <code>try</code> de lado e publica as divergências. Há ports para Java.</td></tr>
-        <tr><td>Martin Fowler</td><td>"StranglerFigApplication" (bliki, 2004)</td><td>O nome e a ideia: crescer o sistema novo nas bordas do velho até ele não ter mais o que fazer.</td></tr>
         <tr><td>Eric Evans</td><td><i>Domain-Driven Design</i>, cap. 14</td><td>Anticorruption Layer como relação entre contextos delimitados, ao lado de Conformist e Open Host Service.</td></tr>
+        <tr><td>MapStruct</td><td><code>@ValueMapping</code> de código para enum</td><td>Gera o tradutor em tempo de compilação; com <code>ANY_REMAINING</code> para <code>THROW_EXCEPTION</code>, o código desconhecido falha em vez de cair num padrão.</td></tr>
+        <tr><td>Jackson</td><td><code>READ_UNKNOWN_ENUM_VALUES_AS_NULL</code> e afins</td><td>A armadilha clássica: uma opção global que transforma o "09" em <code>null</code> ou num valor padrão, em todas as integrações de uma vez.</td></tr>
+        <tr><td>Apache Camel, Spring Integration</td><td>Message Translator (Hohpe e Woolf)</td><td>O mesmo papel em integração por mensagens: o tradutor fica na rota, entre o canal do legado e o do sistema novo.</td></tr>
       </tbody>
     </table>
   </div>
   <div class="cases">
-    <div class="case"><span class="who">Spring Cloud Gateway · Envoy · NGINX</span><h3>O roteador do Strangler na borda</h3>
-      <p><b>Problema:</b> mover a consulta de pedidos para o sistema novo sem trocar a URL dos clientes.</p>
-      <p><b>Escolha:</b> rotas com peso (20% para o novo, 80% para o legado), ajustado por configuração e com volta imediata.</p>
-      <p><b>Por quê:</b> a troca é por funcionalidade e por fatia de tráfego, como no exemplo.</p>
-      <p><b>Trade-off:</b> divisão por peso é aleatória por requisição; o mesmo cliente pode ver o legado e o novo alternadamente, a menos que a divisão seja por cliente.</p></div>
-    <div class="case"><span class="who">Unleash · LaunchDarkly · feature flags</span><h3>Fatias estáveis por cliente</h3>
-      <p><b>Problema:</b> cliente que vê o pedido num sistema e, no clique seguinte, no outro.</p>
-      <p><b>Escolha:</b> liberação gradual com "stickiness" por id do cliente: a mesma pessoa cai sempre no mesmo lado.</p>
-      <p><b>Por quê:</b> é o <code>bucket()</code> do exemplo, com painel, auditoria e volta instantânea.</p>
-      <p><b>Trade-off:</b> sem id de cliente (requisição anônima), a decisão cai num identificador de sessão ou aleatório, e a estabilidade se perde.</p></div>
-    <div class="case"><span class="who">GitHub Scientist · scientist4j</span><h3>Sombra com relatório de divergências</h3>
-      <p><b>Problema:</b> provar que o sistema novo responde igual ao legado antes de servir clientes.</p>
-      <p><b>Escolha:</b> cada leitura roda nos dois; o cliente recebe a do legado, e as diferenças são publicadas com contexto.</p>
-      <p><b>Por quê:</b> a divergência aparece com dados reais, não com casos de teste imaginados.</p>
-      <p><b>Trade-off:</b> dobra a carga de leitura e só serve para leituras; escrita em sombra duplica efeitos.</p></div>
-    <div class="case"><span class="who">Debezium · CDC do legado</span><h3>As duas bases coerentes durante meses</h3>
-      <p><b>Problema:</b> o legado continua gravando pedidos enquanto o novo atende parte das leituras.</p>
-      <p><b>Escolha:</b> capturar as mudanças do banco do legado e aplicá-las no novo, passando pelo tradutor.</p>
-      <p><b>Por quê:</b> o novo enxerga tudo o que o legado grava, sem mudar o código do legado.</p>
-      <p><b>Trade-off:</b> há atraso entre as bases; uma leitura no novo logo depois de uma escrita no legado pode não ver a mudança.</p></div>
+    <div class="case"><span class="who">ERP · SAP, TOTVS, Oracle EBS</span><h3>O conector de pedidos</h3>
+      <p><b>Problema:</b> o e-commerce precisa de pedido, cliente e estoque de um ERP com códigos próprios e campos de 30 anos.</p>
+      <p><b>Escolha:</b> um serviço de integração que lê do ERP (API, arquivo ou banco), traduz e publica no modelo da loja; ninguém mais conversa com o ERP.</p>
+      <p><b>Por quê:</b> quando o ERP muda de versão, o conector muda; a loja não.</p>
+      <p><b>Trade-off:</b> o conector vira um sistema com time, deploy e plantão próprios, e precisa de testes com registros reais do ERP.</p></div>
+    <div class="case"><span class="who">Bancos · Open Finance e arquivos de retorno</span><h3>Um tradutor por instituição</h3>
+      <p><b>Problema:</b> cada banco devolve status, códigos de erro e datas do seu jeito.</p>
+      <p><b>Escolha:</b> um adaptador por banco que traduz para os estados do domínio e recusa o código que não conhece, com alerta.</p>
+      <p><b>Por quê:</b> o domínio conhece seis estados de pagamento, não os trezentos códigos somados dos bancos.</p>
+      <p><b>Trade-off:</b> código novo de banco vira incidente até alguém acrescentar a linha; é o preço de não adivinhar.</p></div>
+    <div class="case"><span class="who">Gateways de pagamento · Stripe, Adyen</span><h3>Quando o ACL é fino</h3>
+      <p><b>Problema:</b> integrar com uma API bem desenhada, versionada e documentada.</p>
+      <p><b>Escolha:</b> um adapter pequeno que mapeia os tipos e fixa a versão da API, sem tradução de conceitos.</p>
+      <p><b>Por quê:</b> o modelo de fora já é bom; traduzir tudo seria cerimônia.</p>
+      <p><b>Trade-off:</b> quando a API muda de versão, o adapter cresce, e às vezes vira um ACL de verdade.</p></div>
   </div>
 </section>
 
 <section aria-labelledby="cfg-h">
   <span class="eyebrow">Ferramentas</span>
   <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
-  <p>As configurações abaixo decidem quem vai para qual lado, como comparar e como proteger o sistema novo do legado lento. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p>As configurações abaixo decidem o que o tradutor faz com o desconhecido e como a fronteira se protege de um sistema de fora lento. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
   <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
   <div class="table-wrap"><table class="t cfg">
     <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
     <tbody>
-      <tr><td>Spring Cloud Gateway</td><td class="param">predicado <code>Weight=pedidos, 20</code></td><td>fatia do tráfego de um grupo de rotas</td><td>—</td><td>pesos que não somam o esperado entre as rotas do grupo</td></tr>
-      <tr><td>NGINX</td><td class="param"><code>split_clients "$cookie_cid" $backend</code></td><td>divide por um valor estável, como o id do cliente</td><td>—</td><td>dividir por IP e pôr toda uma empresa atrás de NAT do mesmo lado</td></tr>
-      <tr><td>Unleash</td><td class="param">estratégia <code>flexibleRollout</code> · <code>stickiness</code></td><td>porcentagem e chave de estabilidade</td><td><code>default</code>: userId, senão sessionId, senão aleatório</td><td>chamar sem contexto de usuário e perder a estabilidade</td></tr>
-      <tr><td>Scientist</td><td class="param"><code>compare</code> · <code>ignore</code></td><td>como comparar resultados e quais diferenças aceitar</td><td>igualdade</td><td>comparar objetos com datas ou ordem de lista e afogar o relatório em falsas divergências</td></tr>
-      <tr><td>Scientist</td><td class="param"><code>run_if</code> · amostragem</td><td>roda o experimento só numa fração das chamadas</td><td>todas</td><td>sombra em 100% do tráfego dobrando a carga do sistema novo</td></tr>
-      <tr><td>Resilience4j</td><td class="param"><code>timelimiter.timeoutDuration</code></td><td>tempo máximo de uma chamada ao legado</td><td>1 s</td><td>o legado lento travando as threads do sistema novo</td></tr>
-      <tr><td>Resilience4j</td><td class="param"><code>circuitbreaker.failureRateThreshold</code></td><td>abre o circuito acima dessa taxa de falha</td><td>50%</td><td>sem circuito, cada falha do legado espera o timeout inteiro</td></tr>
-      <tr><td>Debezium</td><td class="param"><code>snapshot.mode</code></td><td>cópia inicial antes de seguir o log</td><td><code>initial</code></td><td>snapshot de tabelas enormes do legado em horário de pico</td></tr>
+      <tr><td>MapStruct</td><td class="param"><code>@ValueMapping(source = ANY_REMAINING, target = THROW_EXCEPTION)</code></td><td>código sem mapeamento lança exceção</td><td>—</td><td>trocar por <code>ANY_UNMAPPED</code> para um valor padrão e esconder o código novo</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE</code></td><td>valor desconhecido vira o enum marcado com <code>@JsonEnumDefaultValue</code></td><td>desligado</td><td>ligar no <code>ObjectMapper</code> global e o "09" virar "entregue" em silêncio</td></tr>
+      <tr><td>Jackson</td><td class="param"><code>FAIL_ON_UNKNOWN_PROPERTIES</code></td><td>campo desconhecido no JSON lança exceção</td><td>ligado</td><td>confundir com valor desconhecido: campo novo pode ser ignorado, valor novo num campo usado não</td></tr>
+      <tr><td>Bean Validation</td><td class="param"><code>@Pattern</code> no DTO do lado de lá</td><td>confere o formato antes de traduzir</td><td>—</td><td>validar depois de converter, quando "1.299" já virou R$ 12,99</td></tr>
+      <tr><td>Resilience4j</td><td class="param"><code>timelimiter.timeoutDuration</code></td><td>tempo máximo de uma chamada ao sistema de fora</td><td>1 s</td><td>o ERP lento travando as threads do sistema novo</td></tr>
+      <tr><td>Resilience4j</td><td class="param"><code>circuitbreaker.failureRateThreshold</code></td><td>abre o circuito acima dessa taxa de falha</td><td>50%</td><td>sem circuito, cada falha do ERP espera o timeout inteiro</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <section aria-labelledby="gw-h">
   <span class="eyebrow">Onde aparece</span>
-  <h2 id="gw-h">O roteador e a sombra fora do código de negócio, na prática</h2>
+  <h2 id="gw-h">O tradutor gerado e a armadilha do valor padrão, na prática</h2>
   <div class="split">
     <div class="codecol">
-      <span class="file-tag">application.yml · 20% das consultas no sistema novo</span>
-<pre>spring.cloud.gateway.routes:
-  - id: pedidos-novo
-    uri: http://orders-new
-    predicates:
-      - Path=/pedidos/**
-<span class="hl">      - Weight=pedidos, 20</span>
-  - id: pedidos-legado
-    uri: http://erp-adapter
-    predicates:
-      - Path=/pedidos/**
-<span class="hl">      - Weight=pedidos, 80</span></pre>
+      <span class="file-tag">ErpStatusMapper.java · MapStruct</span>
+<pre>@Mapper
+<span class="k">public interface</span> ErpStatusMapper {
+  @ValueMapping(source = "01", target = "OPEN")
+  @ValueMapping(source = "03", target = "INVOICED")
+  ...
+  @ValueMapping(source = "08", target = "CANCELLED_BY_STORE")
+<span class="hl">  @ValueMapping(source = MappingConstants.ANY_REMAINING,
+                target = MappingConstants.THROW_EXCEPTION)</span>
+  OrderStatus toDomain(String erpStatus);
+}</pre>
     </div>
     <div class="codecol">
-      <span class="file-tag">ShadowOrders.java · responde o legado, compara o novo</span>
-<pre>Order find(OrderId id) {
-<span class="hl">  Order legacy = legacyBackend.find(id);</span>
-  <span class="k">if</span> (sampler.sample()) {
-    shadowExecutor.submit(() -&gt; {
-      Order fresh = newBackend.find(id);
-<span class="hl">      <span class="k">if</span> (!Comparison.same(legacy, fresh))</span>
-        divergences.record(id, Comparison.diff(legacy, fresh));
-    });
-  }
-  <span class="k">return</span> legacy;
-}</pre>
-      <p class="hint">O peso por requisição serve para leituras sem estado; para fatias estáveis por cliente, troque o peso por uma flag com stickiness. A sombra roda num executor separado: um sistema novo lento não atrasa a resposta do legado.</p>
+      <span class="file-tag">JacksonConfig.java · o que não fazer na fronteira</span>
+<pre><span class="k">enum</span> OrderStatus {
+  OPEN, INVOICED, SHIPPED,
+<span class="bad">  @JsonEnumDefaultValue DELIVERED,</span>
+  CANCELLED_BY_CUSTOMER, CANCELLED_BY_STORE
+}
+
+<span class="bad">mapper.enable(DeserializationFeature
+    .READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE);</span>
+<span class="c">// "09" chega como DELIVERED: o pedido bloqueado por fraude aparece entregue</span></pre>
+      <p class="hint">O valor padrão do Jackson é útil para um leitor tolerante que só exibe o dado. Na fronteira de um modelo, ele é o "else" da tela do cenário 1, configurado para todas as integrações de uma vez.</p>
     </div>
   </div>
 </section>
@@ -703,11 +653,11 @@ exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
   <span class="eyebrow">Operação</span>
   <h2 id="prod-h">Em produção</h2>
   <div class="notes">
-    <div class="note"><h3>Painel de migração</h3><p>Por funcionalidade: porcentagem no novo, taxa de divergência na sombra, erros por lado e chamadas restantes ao legado. É o que decide a próxima etapa.</p></div>
-    <div class="note"><h3>Volta em segundos</h3><p>Cada etapa tem uma volta que não exige deploy (peso, flag). Treine a volta antes de precisar dela.</p></div>
     <div class="note"><h3>Valores desconhecidos com alerta</h3><p>O tradutor recusa ou marca códigos do ERP que não conhece, com alerta. Um código novo silenciosamente mapeado para "outro" é o defeito clássico da camada anticorrupção.</p></div>
-    <div class="note"><h3>Divergência zero não basta</h3><p>Sombra sem divergência prova as leituras amostradas. Antes de desligar o legado, confira também jobs, relatórios e integrações que o chamam sem passar pelo roteador.</p></div>
-    <div class="note"><h3>Data para desligar</h3><p>Cada funcionalidade migrada tem data de remoção da rota antiga. Quando as chamadas ao legado chegam a zero por um período, desligue e apague o roteamento.</p></div>
+    <div class="note"><h3>Recusas por motivo</h3><p>Uma métrica de registros recusados por campo e por motivo ("STATUS desconhecido", "VLRTOT fora do formato"). Um salto num motivo costuma ser uma mudança no ERP que ninguém avisou.</p></div>
+    <div class="note"><h3>Testes com registros reais</h3><p>Uma amostra de registros do ERP de produção, anonimizada, como teste do tradutor. É onde aparecem o "12,5" e o campo vazio que nenhum caso inventado previu.</p></div>
+    <div class="note"><h3>Legado lento é dependência externa</h3><p>Tempo limite, circuit breaker e pool próprio ficam no ACL. O domínio vê "indisponível" como desfecho, não um timeout de 30 segundos.</p></div>
+    <div class="note"><h3>Contrato escrito com o outro time</h3><p>A lista de códigos e formatos que o tradutor aceita, combinada com quem mantém o ERP. Código novo entra no contrato antes de entrar na base.</p></div>
   </div>
 </section>
 
@@ -718,29 +668,24 @@ exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
     <h3 class="iv-group">Básicas</h3>
     <details><summary>Qual a diferença entre uma camada anticorrupção e um Adapter?</summary><p>O Adapter muda a forma da chamada para casar duas interfaces. O ACL traduz o modelo: códigos, unidades, formatos, erros e conceitos que não existem do outro lado. Por dentro ele usa Adapters, uma Facade e um tradutor, e é uma decisão de fronteira entre contextos, não de uma classe.</p></details>
     <details><summary>O que o tradutor deve fazer com um valor que não conhece?</summary><p>Falhar alto, na fronteira, com o identificador do registro. Mapear para um padrão ("em aberto") esconde o problema três camadas adiante, como o "09" do exemplo. Se o negócio precisar tolerar, que seja um status explícito, como <code>UNKNOWN</code>, que as telas tratem.</p></details>
-    <details><summary>Por que não trocar tudo de uma vez num fim de semana?</summary><p>Porque os defeitos aparecem todos juntos, em produção, e a volta é cara ou impossível. No exemplo, a mesma migração quebrou 65 de 200 requisições no big bang; no Strangler, a sombra achou os defeitos da migração sem afetar ninguém, e o canário limitou o defeito do cancelamento a 5 clientes.</p></details>
+    <details><summary>De que lado da integração fica o ACL?</summary><p>Do lado de quem consome e não pode mudar o outro. Se o fornecedor publica um modelo estável para vários clientes (Open Host Service com linguagem publicada), o consumidor pode até se conformar com ele; o ACL é para quando o modelo de fora é ruim, instável ou estranho ao seu domínio.</p></details>
 
     <h3 class="iv-group">Aprofundamento</h3>
-    <details><summary>Quando usar sombra e quando usar canário?</summary><p>Sombra para leitura: o legado responde, o novo é consultado de lado e as respostas são comparadas. Canário para escrita: uma fatia estável de clientes vai de verdade para o novo, porque escrever nos dois lados duplicaria o efeito.</p></details>
-    <details><summary>Como manter as duas bases coerentes durante a migração?</summary><p>Uma carga inicial e, depois, cada escrita que ainda acontece no legado é copiada para a base nova. No exemplo é uma chamada <code>sync</code> no roteador; em produção costuma ser CDC sobre o banco do legado ou eventos publicados por ele.</p></details>
-    <details><summary>Como saber que dá para desligar o legado?</summary><p>Medindo: chamadas ao legado por funcionalidade, divergências da sombra e erros do canário. Quando todas as rotas estão em 100% no novo e as chamadas ao legado chegam a zero por um tempo combinado, ele pode sair. No exemplo, a etapa 8 roda o dia inteiro com o ERP desligado.</p></details>
-    <details><summary>Como proteger o sistema novo de um legado lento ou instável durante a convivência?</summary>
+    <details><summary>Um registro inválido deve derrubar a leitura inteira?</summary><p>Não. O tradutor recusa um registro; quem lê muitos separa os recusados, com motivo, e segue com o resto. No exemplo, o "09" no 000140 tira um pedido do relatório e deixa 31 ativos; com uma exceção só, o relatório inteiro não sairia.</p></details>
+    <details><summary>Como testar o tradutor?</summary><p>Como uma função pura: tabela de registros do ERP e o resultado esperado, incluindo os recusados. Vale somar uma volta (domínio → ERP → domínio dá o mesmo pedido) e uma amostra de registros reais. Se o ERP for de outro time, um teste de contrato no lado dele pega a mudança antes da produção.</p></details>
+    <details><summary>Como proteger o sistema novo de um legado lento ou instável?</summary>
       <p>Tratando o legado como dependência externa: tempo limite curto, circuit breaker, pool de conexões próprio e, quando possível, cache das leituras que mudam pouco.</p>
       <p>A camada anticorrupção é o lugar certo para essas proteções: o domínio vê "indisponível" como desfecho, não um timeout de 30 segundos.</p></details>
 
     <h3 class="iv-group">Follow-ups do entrevistador</h3>
-    <details><summary>Depois de mover 20% das consultas para o sistema novo, clientes reclamam que o status do pedido "volta no tempo". Por quê?</summary>
-      <p>A divisão é por requisição, não por cliente: o mesmo cliente alterna entre os dois sistemas, e o novo está alguns segundos atrás do legado por causa da sincronização.</p>
-      <p class="fu"><b>Follow-up:</b> "Como corrigir?" Fatia estável por cliente (flag com stickiness ou divisão por id), e medir o atraso da sincronização.</p>
-      <p class="pit"><b>Erro comum:</b> reduzir a fatia para 5% e achar que o problema sumiu.</p></details>
     <details><summary>O ERP passou a mandar um status novo, "09", e pedidos apareceram como entregues no app. Onde estava o defeito?</summary>
       <p>O tradutor tinha um caminho padrão que mapeava qualquer código desconhecido para um status conhecido. O valor novo atravessou a fronteira com o significado errado.</p>
       <p class="fu"><b>Follow-up:</b> "O que o tradutor deveria fazer?" Recusar ou marcar como desconhecido, com alerta; o domínio decide como exibir "status indisponível".</p>
       <p class="pit"><b>Erro comum:</b> acrescentar o "09" ao mapa e manter o padrão.</p></details>
-    <details><summary>A diretoria quer desligar o legado porque a sombra está sem divergências há um mês. O que você conferiria antes?</summary>
-      <p>Se todo o tráfego passa pelo roteador: jobs noturnos, relatórios, integrações de parceiros e acessos diretos ao banco do legado não aparecem na sombra.</p>
-      <p class="fu"><b>Follow-up:</b> "Como achar quem ainda usa?" Logs de acesso do próprio legado e do banco dele, por cliente e por origem, por um período que cubra fechamentos mensais.</p>
-      <p class="pit"><b>Erro comum:</b> desligar no início do mês e descobrir o relatório de fechamento no dia 30.</p></details>
+    <details><summary>Um pedido de R$ 1.299,00 apareceu no relatório como R$ 12,99, sem erro em lugar nenhum. Onde você procura?</summary>
+      <p>Na conversão do valor: o ERP aceitou "1.299" digitado à mão, e quem converte tirou ponto e vírgula sem conferir o formato. Duas casas depois da vírgula são parte do contrato.</p>
+      <p class="fu"><b>Follow-up:</b> "Como pegar isso antes?" Conferir o formato na fronteira e conferir o total com os itens; as duas coisas recusam o "1.299".</p>
+      <p class="pit"><b>Erro comum:</b> trocar a conversão por <code>Double.parseDouble</code> e passar a errar de outro jeito (R$ 1,30).</p></details>
   </div>
 </section>
 
@@ -750,25 +695,24 @@ exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
 <pre>./mvnw -q compile exec:java -Dexec.args=acl</pre>
   <ul class="plain">
     <li><b>Cenário 1</b>: o ERP lido direto; a tela quebra em 7 pedidos e mostra os 4 "08" como "em aberto", o relatório soma R$ 1.667,23 a mais, 38 de 40 datas saem erradas e o "09" passa em silêncio.</li>
-    <li><b>Cenário 2</b>: a virada big bang com a migração v1 e o sistema novo v1; 65 de 200 requisições quebradas e o ERP já desligado.</li>
-    <li><b>Cenário 3</b>: o tradutor do ACL testado sozinho e as 8 etapas do Strangler Fig com as mesmas 200 requisições, até o dia com 0 chamadas ao ERP.</li>
-    <li><b>Cenário 4</b>: records e <code>switch</code> com <code>default</code> que lança, rotas como lista de <code>Rule</code> e a sombra como <code>Same | Diverged | Missing</code>.</li>
+    <li><b>Cenário 2</b>: o tradutor testado sozinho, o relatório certo pelo ACL e a fachada indo e voltando: criação com a filial que o ERP exige, cancelamento pela loja e o "ERRO 14" traduzido.</li>
+    <li><b>Cenário 3</b>: o "09" que derrubaria a leitura inteira vai para a quarentena com alerta, a resposta "ERRO 31" que o tradutor não conhece e cinco valores digitados à mão.</li>
+    <li><b>Cenário 4</b>: records nos dois lados e a tradução como <code>Ok | Rejected</code>, com o <code>switch</code> exaustivo cobrando o caso recusado.</li>
   </ul>
   <p class="hint">Código em <code>src/main/java/designpatterns/architecture/acl</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
   <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/designpatterns/architecture/acl/AclDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=43</code>.</p>
 </section>
 </main>
-
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const pad = (n, w) => String(n).padStart(w, "0");
   const grp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const valor = c => grp(Math.floor(c / 100)) + "," + pad(c % 100, 2);   // LegacyErp.valor
-  const brl = c => "R$ " + valor(c);
-  const cents = s => parseInt(s.replace(/\./g, "").replace(/,/g, ""), 10);   // LegacyErp.cents
-  const FEATURES = ["CONSULTA", "CRIACAO", "CANCELAMENTO"];
-  const FNAME = { CONSULTA: "consulta", CRIACAO: "criação", CANCELAMENTO: "cancelamento" };
+  const brl = c => (c < 0 ? "-" : "") + "R$ " + valor(Math.abs(c));
+  // LegacyErp.cents: tira ponto e vírgula; Long.parseLong recusa o que não for dígito
+  const naiveCents = s => { const x = s.replace(/\./g, "").replace(/,/g, ""); if (!/^-?\d+$/.test(x)) throw new Error("NumberFormatException"); return parseInt(x, 10); };
+  const VALOR = /^(\d{1,3}(\.\d{3})+|\d+),\d{2}$/;                     // ErpTranslator.VALOR
 
   // ---------- datas (LocalDate como {y, m, d}) ----------
   const mk = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
@@ -776,7 +720,7 @@ exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
   const iso = t => t.y + "-" + pad(t.m, 2) + "-" + pad(t.d, 2);
   const br = t => pad(t.d, 2) + "/" + pad(t.m, 2) + "/" + t.y;
   const ddmmyy = t => pad(t.d, 2) + pad(t.m, 2) + pad(t.y % 100, 2);
-  const BASE = mk(2026, 11, 20), TODAY = mk(2026, 12, 31), V1_FROM = "2026-12-01";
+  const BASE = mk(2026, 11, 20);
   const parseDdMMyy = s => mk(2000 + +s.slice(4, 6), +s.slice(2, 4), +s.slice(0, 2));
   const parseYyMMdd = s => mk(2000 + +s.slice(0, 2), +s.slice(2, 4), +s.slice(4, 6));   // o erro do DeliveryEstimator
 
@@ -798,362 +742,153 @@ exemplo: 000122: total R$ 642,58 × R$ 642,57</pre>
     }
     return { NUMPED: numped(i), STATUS: code(i), VLRTOT: valor(total), CLIENTE: NAMES[i % 8] + ";" + STREETS[i % 5] + ", " + (10 + i) + ";" + CEPS[i % 5], ITENS: it.join("|"), DTEMIS: ddmmyy(plus(BASE, i)) };
   }
-  const REQUESTS = [];
-  for (let i = 1; i <= 200; i++) {
-    const f = i % 10;
-    REQUESTS.push({ n: i, feature: f <= 5 ? "CONSULTA" : f <= 7 ? "CRIACAO" : "CANCELAMENTO", customer: "cliente-" + (i % 25), orderId: numped(1 + (i * 7) % 40), byStore: i % 4 === 1 });
-  }
-  function newOrder(r) {
-    const i = r.n;
-    const lines = [{ sku: "SKU" + (100 + i % 40), qty: 1 + i % 2, unit: 4990 + (i * 731) % 30000 }];
-    if (i % 3 === 0) lines.push({ sku: "SKU" + (100 + (i + 11) % 40), qty: 1, unit: 12900 });
-    return { customer: { name: NAMES[i % 8], street: STREETS[i % 5] + ", " + (100 + i), cep: CEPS[i % 5] }, lines };
+  function erpRecords() {
+    const all = [];
+    for (let i = 1; i <= 40; i++) all.push(record(i));
+    if ($("f-09").checked) all[39].STATUS = "09";        // erp.altera("000140", "STATUS", "09")
+    if ($("f-typed").checked) all[32].VLRTOT = "1.299";  // erp.altera("000133", "VLRTOT", "1.299")
+    return all;
   }
 
-  // ---------- LegacyErp.java ----------
-  class Erp {
-    constructor() { this.p = new Map(); this.calls = 0; this.next = 1; this.on = true; for (let i = 1; i <= 40; i++) { const r = record(i); this.p.set(r.NUMPED, r); } }
-    hit() { if (!this.on) throw new Error("ERP desligado"); this.calls++; }
-    consulta(id) { this.hit(); const r = this.p.get(id); return r ? { ...r } : null; }
-    inclui(cliente, itens, dtemis) {
-      this.hit();
-      const id = pad(900 + this.next++, 6);
-      let total = 0;
-      itens.split("|").forEach(x => { const f = x.split(":"); total += +f[1] * cents(f[2]); });
-      this.p.set(id, { NUMPED: id, STATUS: "01", VLRTOT: valor(total), CLIENTE: cliente, ITENS: itens, DTEMIS: dtemis });
-      return id;
-    }
-    cancela(id, origem) {
-      this.hit();
-      const p = this.p.get(id);
-      if (!p) return "ERRO 02 - PEDIDO INEXISTENTE";
-      if (p.STATUS === "05" || p.STATUS === "06") return "ERRO 14 - PEDIDO EM TRANSPORTE OU ENTREGUE";
-      if (p.STATUS === "07" || p.STATUS === "08") return "ERRO 11 - PEDIDO JA CANCELADO";
-      p.STATUS = origem === "L" ? "08" : "07";
-      return "OK";
-    }
-    todos() { this.hit(); return [...this.p.values()].map(r => ({ ...r })); }
-  }
-
-  // ---------- ErpTranslator.java / Acl.java ----------
+  // ---------- after: ErpTranslator.java · modern: Acl.java ----------
   const STATUS = { "01": "OPEN", "03": "INVOICED", "05": "SHIPPED", "06": "DELIVERED", "07": "CANCELLED_BY_CUSTOMER", "08": "CANCELLED_BY_STORE" };
   const LABEL = { OPEN: "em aberto", INVOICED: "faturado", SHIPPED: "em transporte", DELIVERED: "entregue", CANCELLED_BY_CUSTOMER: "cancelado pelo cliente", CANCELLED_BY_STORE: "cancelado pela loja" };
   const active = s => s !== "CANCELLED_BY_CUSTOMER" && s !== "CANCELLED_BY_STORE";
-  const cancellable = s => s === "OPEN" || s === "INVOICED";
   const total = o => o.lines.reduce((a, l) => a + l.qty * l.unit, 0);
-  class TranslationError extends Error { }
   const sku = s => s.slice(s.indexOf("-") + 1);
-  function toDomain(r) {
+  const lines = r => r.ITENS.split("|").map(x => { const f = x.split(":"); return { sku: sku(f[0]), qty: +f[1], unit: naiveCents(f[2]) }; });
+  function money(s) { if (!VALOR.test(s)) throw new Error("valor \"" + s + "\" fora do formato 1.299,00"); return naiveCents(s); }
+  // devolve { order } ou { reason }: o after lança e o all() separa; o modern devolve Ok | Rejected
+  function translate(r) {
     const status = STATUS[r.STATUS];
-    if (!status) throw new TranslationError(impl === "modern" ? "UnknownErpCode: STATUS \"" + r.STATUS + "\" desconhecido no pedido " + r.NUMPED
-      : "ErpTranslationException: código de status \"" + r.STATUS + "\" desconhecido no pedido " + r.NUMPED);
-    const c = r.CLIENTE.split(";");
-    const lines = r.ITENS.split("|").map(x => { const f = x.split(":"); return { sku: sku(f[0]), qty: +f[1], unit: cents(f[2]) }; });
-    const o = { id: r.NUMPED, customer: { name: c[0], street: c[1], cep: c[2] }, lines, status, issued: parseDdMMyy(r.DTEMIS) };
-    if (total(o) !== cents(r.VLRTOT)) throw new TranslationError("ErpTranslationException: VLRTOT " + r.VLRTOT + " não bate com os itens do pedido " + r.NUMPED);
-    return o;
-  }
-  function cancelMessage(a) {
-    if (a === "OK") return "cancelado";
-    const m = { "ERRO 02": "pedido não encontrado", "ERRO 11": "já estava cancelado", "ERRO 14": "já saiu para entrega" }[a.slice(0, 7)];
-    if (!m) throw new TranslationError("resposta desconhecida do ERP: " + a);
-    return m;
-  }
-
-  // ---------- LegacyBackend.java (a fachada do ACL) e NewBackend.java ----------
-  class LegacyBackend {
-    constructor(erp) { this.erp = erp; this.name = "legado"; }
-    find(id) { const r = this.erp.consulta(id); return r ? toDomain(r) : null; }
-    create(c, lines, d) {
-      const id = this.erp.inclui(c.name + ";" + c.street + ";" + c.cep, lines.map(l => "SP01-" + l.sku + ":" + l.qty + ":" + valor(l.unit)).join("|"), ddmmyy(d));
-      return this.find(id);
+    if (impl === "modern") {
+      if (!status) return { reason: "Rejected(" + r.NUMPED + ", STATUS \"" + r.STATUS + "\" desconhecido)" };
+      if (!VALOR.test(r.VLRTOT)) return { reason: "Rejected(" + r.NUMPED + ", VLRTOT \"" + r.VLRTOT + "\" fora do formato 1.299,00)" };
+      const o = { id: r.NUMPED, lines: lines(r), status, issued: parseDdMMyy(r.DTEMIS) };
+      if (total(o) !== naiveCents(r.VLRTOT)) return { reason: "Rejected(" + r.NUMPED + ", VLRTOT " + r.VLRTOT + " não bate com os itens)" };
+      return { order: o };
     }
-    cancel(id, reason) { const a = this.erp.cancela(id, reason === "STORE" ? "L" : "C"); return { ok: a === "OK", message: cancelMessage(a) }; }
-  }
-  class NewBackend {
-    constructor(version) { this.version = version; this.name = "novo v" + version; this.store = new Map(); this.seq = 1; }
-    load(o) { this.store.set(o.id, o); }
-    find(id) { return this.store.get(id) || null; }
-    create(c, lines, d) { const o = { id: "N-" + pad(this.seq++, 4), customer: c, lines, status: "OPEN", issued: d }; this.store.set(o.id, o); return o; }
-    cancel(id, reason) {
-      const o = this.store.get(id);
-      if (!o) return { ok: false, message: "pedido não encontrado" };
-      if (this.version === 1 && reason === "STORE") return { ok: false, message: "cancelamento pela loja não implementado" };
-      if (!active(o.status)) return { ok: false, message: "já estava cancelado" };
-      if (!cancellable(o.status)) return { ok: false, message: "já saiu para entrega" };
-      this.store.set(id, { ...o, status: reason === "STORE" ? "CANCELLED_BY_STORE" : "CANCELLED_BY_CUSTOMER" });
-      return { ok: true, message: "cancelado" };
-    }
-  }
-
-  // ---------- Migration.java ----------
-  function migrateV1(erp, to) {
-    erp.todos().forEach(r => {
-      const o = toDomain(r);
-      if (iso(o.issued) < V1_FROM) return;                       // "novembro a gente copia depois"
-      const lines = r.ITENS.split("|").map(x => { const f = x.split(":"); return { sku: sku(f[0]), qty: +f[1], unit: Math.trunc(parseFloat(f[2].replace(/\./g, "").replace(",", ".")) * 100) }; });
-      to.load({ ...o, lines });
-    });
-  }
-  const migrateV2 = (erp, to) => erp.todos().forEach(r => to.load(toDomain(r)));
-
-  // ---------- StranglerRouter.java (String.hashCode e int de 32 bits, como no Java) ----------
-  const hash = s => { let h = 0; for (let k = 0; k < s.length; k++) h = (Math.imul(h, 31) + s.charCodeAt(k)) | 0; return h; };
-  const bucket = c => { const x = Math.imul(hash(c), 0x9E3779B1 | 0) % 100; return x < 0 ? x + 100 : x; };
-  const failed = m => m.startsWith("pedido não") || m.endsWith("não implementado");
-
-  function runDay(cfg) {
-    const erp = new Erp();
-    const fresh = new NewBackend(cfg.newV2 ? 2 : 1);
-    (cfg.migV2 ? migrateV2 : migrateV1)(erp, fresh);
-    const legacy = new LegacyBackend(erp);
-    if (cfg.erpOff) erp.on = false;
-    erp.calls = 0;
-    const stats = {}; FEATURES.forEach(f => stats[f] = { requests: 0, toNew: 0, errors: 0, div: 0, miss: 0, same: 0 });
-    const notes = [];
-    const note = (r, t) => { if (notes.length < 6) notes.push("#" + r.n + " " + t); };
-    const sync = id => { const r = erp.consulta(id); if (r && fresh.find(id)) fresh.load(toDomain(r)); };
-    for (const r of REQUESTS) {
-      const rule = cfg.rules[r.feature], s = stats[r.feature];
-      s.requests++;
-      const toNew = rule.mode === "NEW" && bucket(r.customer) < rule.pct;
-      const target = toNew ? fresh : legacy;
-      if (toNew) s.toNew++;
-      try {
-        if (r.feature === "CONSULTA") {
-          const answer = target.find(r.orderId);
-          if (!answer) { s.errors++; note(r, target.name + ": pedido não encontrado"); }
-          if (rule.mode === "SHADOW") {
-            const b = fresh.find(r.orderId);
-            if (!b) { s.miss++; note(r, "sombra: " + r.orderId + " não existe no novo"); }
-            else {
-              const a = answer;
-              const differs = impl === "modern" ? (total(a) !== total(b) || a.status !== b.status)
-                : (total(a) !== total(b) || a.status !== b.status || iso(a.issued) !== iso(b.issued));
-              if (differs) { s.div++; note(r, "sombra: " + r.orderId + " legado " + brl(total(a)) + " × novo " + brl(total(b))); }
-              else s.same++;
-            }
-          }
-        } else if (r.feature === "CRIACAO") {
-          const o = newOrder(r);
-          target.create(o.customer, o.lines, TODAY);
-        } else {
-          const res = target.cancel(r.orderId, r.byStore ? "STORE" : "CUSTOMER");
-          if (!res.ok && failed(res.message)) { s.errors++; note(r, target.name + ": " + res.message); }
-          if (!toNew && res.ok) sync(r.orderId);
-        }
-      } catch (e) {
-        s.errors++; note(r, target.name + ": " + e.message);
-      }
-    }
-    return { stats, notes, erpCalls: erp.calls };
-  }
-
-  // ---------- BigBangCutover.java ----------
-  function bigBang() {
-    const erp = new Erp(), fresh = new NewBackend(1);
-    migrateV1(erp, fresh);
-    const truth = new LegacyBackend(new Erp());
-    const t = { notFound: 0, wrong: 0, cancelFailed: 0 };
-    const notes = [];
-    for (const r of REQUESTS) {
-      if (r.feature === "CONSULTA") {
-        const got = fresh.find(r.orderId);
-        if (!got) { t.notFound++; if (notes.length < 6) notes.push("#" + r.n + " " + r.orderId + ": pedido não encontrado"); }
-        else if (total(got) !== total(truth.find(r.orderId))) { t.wrong++; if (notes.length < 6) notes.push("#" + r.n + " " + r.orderId + ": " + brl(total(got)) + ", o certo é " + brl(total(truth.find(r.orderId)))); }
-      } else if (r.feature === "CANCELAMENTO") {
-        const res = fresh.cancel(r.orderId, r.byStore ? "STORE" : "CUSTOMER");
-        if (!res.ok && failed(res.message)) { t.cancelFailed++; if (notes.length < 6) notes.push("#" + r.n + " " + r.orderId + ": " + res.message); }
-      }
-    }
-    return t;
+    if (!status) return { reason: "código de status \"" + r.STATUS + "\" desconhecido no pedido " + r.NUMPED };
+    let declared;
+    try { declared = money(r.VLRTOT); } catch (e) { return { reason: e.message + " no pedido " + r.NUMPED }; }
+    const o = { id: r.NUMPED, lines: lines(r), status, issued: parseDdMMyy(r.DTEMIS) };
+    if (total(o) !== declared) return { reason: "VLRTOT " + r.VLRTOT + " não bate com os itens do pedido " + r.NUMPED };
+    return { order: o };
   }
 
   // ---------- before: OrderScreen, ActiveOrdersReport, DeliveryEstimator ----------
   function screenBefore(r) {
     const s = r.STATUS;
     const st = s === "03" ? "faturado" : s === "05" ? "em transporte" : s === "06" ? "entregue" : s === "07" ? "cancelado" : "em aberto";
-    const txt = r.VLRTOT.replace(",", ".");
+    const txt = r.VLRTOT.replace(",", ".");                       // Double.parseDouble(vlrtot.replace(",", "."))
     if (!/^\d+(\.\d+)?$/.test(txt)) throw new Error("NumberFormatException (\"" + txt + "\")");
     return { status: st, total: Math.round(parseFloat(txt) * 100) };
   }
+  const reportCents = v => Math.round(parseFloat(v.replace(/\./g, "").replace(",", ".")) * 100);   // new BigDecimal(...).movePointRight(2)
 
-  // ---------- estado e tela ----------
-  const STAGES = [
-    { name: "1 consulta em sombra, migração v1", rules: { CONSULTA: ["SHADOW", 0] }, migV2: false, newV2: false, erpOff: false },
-    { name: "2 consulta em sombra, migração v2", rules: { CONSULTA: ["SHADOW", 0] }, migV2: true, newV2: false, erpOff: false },
-    { name: "3 consulta 100% no novo", rules: { CONSULTA: ["NEW", 100] }, migV2: true, newV2: false, erpOff: false },
-    { name: "4 criação: canário 20% dos clientes", rules: { CONSULTA: ["NEW", 100], CRIACAO: ["NEW", 20] }, migV2: true, newV2: false, erpOff: false },
-    { name: "5 criação 100%", rules: { CONSULTA: ["NEW", 100], CRIACAO: ["NEW", 100] }, migV2: true, newV2: false, erpOff: false },
-    { name: "6 cancelamento: canário 20%, novo v1", rules: { CONSULTA: ["NEW", 100], CRIACAO: ["NEW", 100], CANCELAMENTO: ["NEW", 20] }, migV2: true, newV2: false, erpOff: false },
-    { name: "7 cancelamento: canário 20%, novo v2", rules: { CONSULTA: ["NEW", 100], CRIACAO: ["NEW", 100], CANCELAMENTO: ["NEW", 20] }, migV2: true, newV2: true, erpOff: false },
-    { name: "8 cancelamento 100%, ERP desligado", rules: { CONSULTA: ["NEW", 100], CRIACAO: ["NEW", 100], CANCELAMENTO: ["NEW", 100] }, migV2: true, newV2: true, erpOff: true }
-  ];
-  const SHOWN = [1, 2, 3, 5, 6, 7, 13, 40];
-  let impl = "before", last = null, stage = 0;
-
-  function readCfg() {
-    const rules = {};
-    FEATURES.forEach(f => rules[f] = { mode: $("m-" + f).value, pct: +$("p-" + f).value });
-    return { rules, migV2: $("c-mig").checked, newV2: $("c-new").checked, erpOff: $("c-off").checked };
-  }
-  function applyStage(k) {
-    const s = STAGES[k - 1];
-    FEATURES.forEach(f => { const r = s.rules[f] || ["LEGACY", 0]; $("m-" + f).value = r[0]; $("p-" + f).value = r[1]; });
-    $("c-mig").checked = s.migV2; $("c-new").checked = s.newV2; $("c-off").checked = s.erpOff;
-  }
-  function syncControls() {
-    FEATURES.forEach(f => { const on = $("m-" + f).value === "NEW"; $("p-" + f).disabled = !on; $("o-" + f).textContent = on ? $("p-" + f).value + "%" : "–"; });
-    document.querySelectorAll("#stages button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.stage === stage)));
-    const cfg = readCfg(), lines = [];
-    if (impl === "modern") {
-      lines.push("List.of(");
-      FEATURES.forEach(f => { const r = cfg.rules[f]; if (r.mode === "NEW" && r.pct > 0) lines.push("  new Rule(" + f + ", 0, " + r.pct + ", NEW),"); });
-      if (lines.length > 1) lines[lines.length - 1] = lines[lines.length - 1].replace(/,$/, "");
-      lines.push(")   // o resto → LEGACY");
-      FEATURES.forEach(f => { if (cfg.rules[f].mode === "SHADOW") lines.push("// " + f + ": compare(legado, novo) → Same | Diverged | Missing"); });
-    } else {
-      FEATURES.forEach(f => { const r = cfg.rules[f]; lines.push("router.route(" + f + ", " + r.mode + ", " + (r.mode === "NEW" ? r.pct : 0) + ");"); });
-    }
-    $("rules").textContent = lines.join("\n");
-  }
+  // ---------- tela ----------
+  const SHOWN = [1, 2, 3, 5, 6, 7, 13, 33, 40];
+  let impl = "before";
+  const td = (t, cls) => { const e = document.createElement("td"); e.textContent = t; if (cls) e.className = cls; return e; };
 
   function renderOrders() {
-    const erp = new Erp();
-    if ($("f-09").checked) erp.p.get("000140").STATUS = "09";
+    const recs = erpRecords();
     const tb = $("orders"); tb.replaceChildren();
-    const td = (t, cls) => { const e = document.createElement("td"); e.textContent = t; if (cls) e.className = cls; return e; };
     for (const i of SHOWN) {
-      const r = erp.p.get(numped(i)), tr = document.createElement("tr");
-      tr.append(td(r.NUMPED, "mono"), td(r.STATUS + " · " + r.VLRTOT + " · " + r.DTEMIS, "mono"));
+      const r = recs[i - 1], tr = document.createElement("tr");
+      const changed = (i === 40 && $("f-09").checked) || (i === 33 && $("f-typed").checked);
+      tr.append(td(r.NUMPED, "mono"), td(r.STATUS + " · " + r.VLRTOT + " · " + r.DTEMIS, "mono" + (changed ? " warn" : "")));
       if (impl === "before") {
-        try { const s = screenBefore(r); tr.append(td(s.status + " · " + brl(s.total), r.STATUS === "08" || r.STATUS === "09" ? "bad" : "")); }
+        try { const s = screenBefore(r); tr.append(td(s.status + " · " + brl(s.total), r.STATUS === "08" || r.STATUS === "09" || changed ? "bad" : "")); }
         catch (e) { tr.append(td("💥 " + e.message, "bad")); }
         const wrong = parseYyMMdd(r.DTEMIS), right = parseDdMMyy(r.DTEMIS);
         tr.append(td(br(plus(wrong, 7)), iso(wrong) === iso(right) ? "" : "bad"));
       } else {
-        try { const o = toDomain(r); tr.append(td(LABEL[o.status] + " · " + brl(total(o)), "ok"), td(br(plus(o.issued, 7)))); }
-        catch (e) { tr.append(td("💥 " + e.message, "bad"), td("–")); }
+        const t = translate(r);
+        if (t.order) tr.append(td(LABEL[t.order.status] + " · " + brl(total(t.order)), "ok"), td(br(plus(t.order.issued, 7))));
+        else { const c = td("situação indisponível", "warn"); c.title = t.reason; tr.append(c, td("–")); }
       }
       tb.append(tr);
     }
-    // os 40 pedidos, para os indicadores
-    let opened = 0, store = 0, wrongDates = 0, count = 0, sum = 0, failedAt = null;
-    for (const r of erp.p.values()) {
+
+    let opened = 0, store = 0, wrongDates = 0, count = 0, sum = 0;
+    const skipped = [];
+    for (const r of recs) {
       if (impl === "before") {
-        try { const s = screenBefore(r); opened++; if (r.STATUS === "08" && s.status === "em aberto") store++; } catch (e) { /* conta como não aberta */ }
+        try { const s = screenBefore(r); opened++; if (r.STATUS === "08" && s.status === "em aberto") store++; } catch (e) { /* tela não abre */ }
         if (iso(parseYyMMdd(r.DTEMIS)) !== iso(parseDdMMyy(r.DTEMIS))) wrongDates++;
-        if (r.STATUS !== "07") { count++; sum += cents(r.VLRTOT); }
+        if (r.STATUS !== "07") { count++; sum += reportCents(r.VLRTOT); }
       } else {
-        try { const o = toDomain(r); opened++; if (active(o.status)) { count++; sum += total(o); } } catch (e) { failedAt = r.NUMPED; }
+        const t = translate(r);
+        if (t.order) { opened++; if (active(t.order.status)) { count++; sum += total(t.order); } }
+        else skipped.push(t.reason);
       }
     }
-    const set = (k, v, bad) => { $("v-" + k).textContent = v; $("k-" + k).className = "kpi " + (bad ? "bad" : "ok"); };
-    set("open", opened + " de 40", opened < 40 && impl === "before");
-    set("08", String(store), store > 0);
-    set("date", String(wrongDates), wrongDates > 0);
-    if (failedAt) set("rep", "para no " + failedAt, false);
-    else set("rep", count + " · " + brl(sum), impl === "before");
-    if (impl !== "before" && opened < 40) { $("k-open").className = "kpi ok"; }
-  }
+    const changes = $("f-09").checked + $("f-typed").checked;
+    const set = (k, v, cls) => { $("v-" + k).textContent = v; $("k-" + k).className = "kpi" + (cls ? " " + cls : ""); };
+    const before = impl === "before";
+    set("open", opened + " de 40", before ? "bad" : skipped.length ? "warn" : "ok");
+    set("08", String(store), store ? "bad" : "ok");
+    set("date", String(wrongDates), wrongDates ? "bad" : "ok");
+    set("rep", count + " · " + brl(sum), before ? "bad" : "ok");
+    if (before) set("q", changes ? "0, em silêncio" : "0", changes ? "bad" : "");
+    else set("q", String(skipped.length), skipped.length ? "warn" : "ok");
 
-  function renderDay(res) {
-    const tb = $("result"); tb.replaceChildren();
-    $("h-div").textContent = impl === "modern" ? "Diverged" : "diverg.";
-    $("h-miss").textContent = impl === "modern" ? "Missing" : "faltam";
     const lg = $("log"); lg.replaceChildren();
     const li = (t, c) => { const e = document.createElement("li"); e.textContent = t; if (c) e.className = c; lg.append(e); };
-    if (!res) { li("nenhum dia rodado ainda", "tx"); $("v-erp").textContent = "–"; $("v-broken").textContent = "–"; $("v-back").textContent = "–"; ["erp", "broken", "back"].forEach(k => $("k-" + k).className = "kpi"); return; }
-    const cell = (t, cls) => { const e = document.createElement("td"); e.textContent = t; e.className = cls || "n"; return e; };
-    if (res.bigBang) {
-      const t = res.bigBang;
-      [["consulta", 120, 120, t.notFound + t.wrong, 0, 0], ["criação", 40, 40, 0, 0, 0], ["cancelamento", 40, 40, t.cancelFailed, 0, 0]].forEach(row => {
-        const tr = document.createElement("tr");
-        tr.append(cell(row[0], ""), cell(row[1]), cell(row[2]), cell(row[3], row[3] ? "n bad" : "n"), cell("–"), cell("–"));
-        tb.append(tr);
-      });
-      li("sábado: migração v1, sistema novo v1, ERP desligado", "tx");
-      li("consultas sem resposta (novembro não migrado): " + t.notFound, "bad");
-      li("consultas com o total errado, sem erro nenhum: " + t.wrong, "bad");
-      li("cancelamentos que falharam: " + t.cancelFailed, "bad");
-      const broken = t.notFound + t.wrong + t.cancelFailed;
-      $("v-erp").textContent = "desligado"; $("k-erp").className = "kpi";
-      $("v-broken").textContent = broken + " de 200"; $("k-broken").className = "kpi bad";
-      $("v-back").textContent = "impossível"; $("k-back").className = "kpi bad";
-      return;
+    if (before) {
+      li("Tela, relatório e previsão leem o registro do ERP, cada uma do seu jeito.", "tx");
+      if ($("f-09").checked) li("000140 com \"09\": a tela mostra \"em aberto\" e o relatório conta como ativo", "bad");
+      if ($("f-typed").checked) li("000133 com \"1.299\": a tela mostra " + brl(screenBefore(recs[32]).total) + "; o relatório não percebe (é um \"07\")", "bad");
+    } else {
+      li(impl === "modern" ? "Acl.translate(ErpOrder.of(r)) nos 40 registros: switch sobre Ok | Rejected" : "LegacyBackend.all(): toDomain em cada registro, recusados de fora com o motivo", "tx");
+      if (!skipped.length) li("40 de 40 traduzidos; nenhum fora", "ok");
+      skipped.forEach(s => li("⚠ " + s, "warn"));
     }
-    let errors = 0, shadowed = 0;
-    FEATURES.forEach(f => {
-      const s = res.stats[f], tr = document.createElement("tr");
-      errors += s.errors; shadowed += s.div + s.miss;
-      tr.append(cell(FNAME[f] + " · " + Math.floor(s.toNew * 100 / s.requests) + "% no novo", ""), cell(String(s.requests)), cell(String(s.toNew)),
-        cell(String(s.errors), s.errors ? "n bad" : "n"), cell(String(s.div), s.div ? "n bad" : "n"), cell(String(s.miss), s.miss ? "n bad" : "n"));
-      tb.append(tr);
-    });
-    const c = res.stats.CONSULTA;
-    if (impl === "modern" && readCfg().rules.CONSULTA.mode === "SHADOW") li("sombra: Same " + c.same + " · Diverged " + c.div + " · Missing " + c.miss, "tx");
-    if (impl === "modern") {
-      const toNew = FEATURES.reduce((a, f) => a + res.stats[f].toNew, 0);
-      li("das 200 requisições, " + toNew + " vão para o novo; dos 40 cancelamentos, " + res.stats.CANCELAMENTO.toNew, "tx");
+
+    const v = $("verdict");
+    const say = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (before) {
+      if (changes) say("bad", "💥 O ERP mudou e ninguém ficou sabendo: o \"09\" cai no else da tela e no \"não é 07\" do relatório; o \"1.299\" vira R$ 1,30 na tela. Nenhuma exceção, nenhum alerta.");
+      else say("bad", "💥 Três classes leem o ERP direto: a tela quebra em 7 pedidos e mostra os \"08\" como \"em aberto\", o relatório soma R$ 1.667,23 a mais e 38 de 40 datas saem em 2021.");
+    } else if (skipped.length) {
+      say("ok", "O que não traduz para na fronteira, com o número do pedido e o motivo, e os outros " + (40 - skipped.length) + " seguem: o relatório sai com " + count + " ativos. A tela do domínio mostra \"situação indisponível\"; o alerta vai para quem corrige o ERP.");
+    } else {
+      say("ok", "Nenhuma classe fora do ACL sabe o que é \"08\": 40 de 40 pedidos abrem, com as datas certas, e o relatório bate com os itens. Agora marque as mudanças no ERP.");
     }
-    if (!res.notes.length) li("nenhuma divergência, nenhum erro", "ok");
-    res.notes.forEach(n => li(n, n.includes("sombra") ? "" : "bad"));
-    $("v-erp").textContent = String(res.erpCalls); $("k-erp").className = "kpi" + (res.erpCalls === 0 ? " ok" : "");
-    $("v-broken").textContent = errors + " de 200"; $("k-broken").className = "kpi " + (errors ? "bad" : "ok");
-    $("v-back").textContent = impl === "modern" ? "1 linha em List<Rule>" : "1 chamada a route()"; $("k-back").className = "kpi ok";
-    res.shadowed = shadowed; res.errors = errors;
+  }
+
+  // o que uma pessoa lê no texto, em pt-BR: "1.299" é mil duzentos e noventa e nove reais, "12,5" é doze e cinquenta
+  const human = v => /^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(v) ? Math.round(parseFloat(v.replace(/\./g, "").replace(",", ".")) * 100) : null;
+  function renderMoney() {
+    const s = $("vlr").value.trim();
+    const tb = $("money"); tb.replaceChildren();
+    const row = (who, how, out, cls) => { const tr = document.createElement("tr"); tr.append(td(who), td(how, "mono"), td(out, cls)); tb.append(tr); };
+    const meant = human(s);
+    const read = (who, how, f) => {
+      let c;
+      try { c = f(); } catch (e) { row(who, how, "💥 " + (e.message.startsWith("NumberFormat") ? "NumberFormatException" : e.message), "bad"); return; }
+      if (meant !== null && c !== meant) row(who, how, brl(c) + "  💥 em silêncio (era " + brl(meant) + ")", "bad");
+      else row(who, how, brl(c), "ok");
+    };
+    read("tela do antes", "Double.parseDouble(v.replace(\",\", \".\"))", () => screenBefore({ STATUS: "01", VLRTOT: s }).total);
+    read("LegacyErp.cents", "tira . e , e lê como centavos", () => naiveCents(s));
+    try { row("ErpTranslator.money", "confere o formato, depois converte", brl(money(s)), "ok"); }
+    catch (e) { row("ErpTranslator.money", "confere o formato, depois converte", "recusado: " + e.message, "warn"); }
   }
 
   function render() {
     document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
-    $("routing").disabled = impl === "before";
-    $("day").disabled = impl === "before";
-    $("bigbang").disabled = impl !== "before";
-    syncControls();
     renderOrders();
-    renderDay(last);
-    const v = $("verdict");
-    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
-    const nine = $("f-09").checked;
-    if (impl === "before") {
-      if (last && last.bigBang) set("bad", "💥 65 de 200 requisições quebradas no primeiro dia: migração sem novembro, preço truncado e cancelamento pela loja que não existe no novo. O ERP já foi desligado: não há para onde voltar.");
-      else if (nine) set("bad", "💥 O 000140 está bloqueado por fraude e a tela mostra \"em aberto\"; o relatório continua contando como ativo. O código novo passou em silêncio pelo else.");
-      else set("bad", "💥 Três classes leem o ERP direto: a tela quebra em 7 pedidos e mostra os \"08\" como \"em aberto\", o relatório soma R$ 1.667,23 a mais e 38 de 40 datas saem em 2021. Rode a virada big bang.");
-      return;
-    }
-    if (nine && !last) { set("ok", "O \"09\" parou na fronteira, com o número do pedido: " + (impl === "modern" ? "UnknownErpCode no default do switch." : "ErpTranslationException no tradutor.") + " Melhor uma exceção hoje do que um pedido bloqueado \"em aberto\"."); return; }
-    if (!last) { set("", "Nenhuma classe fora do ACL sabe o que é \"08\": 40 de 40 pedidos abrem, com as datas certas. Agora migre: clique na etapa 1."); return; }
-    const cfg = readCfg();
-    const legacyTraffic = FEATURES.some(f => cfg.rules[f].mode !== "NEW" || cfg.rules[f].pct < 100);
-    if (cfg.erpOff && legacyTraffic) set("bad", "💥 O ERP foi desligado com tráfego ainda roteado para ele: " + last.errors + " requisições falharam. Desligar é a última etapa, depois de todas as rotas em 100%.");
-    else if (last.errors) set("bad", "💥 O canário achou um defeito: " + last.errors + " requisições falharam, só dos clientes da fatia. Volte a regra para o legado (ou corrija e vá para a próxima etapa).");
-    else if (last.shadowed) set("ok", "A sombra achou " + last.stats.CONSULTA.div + " divergências e " + last.stats.CONSULTA.miss + " pedidos faltando no novo, e nenhum cliente viu: todos receberam a resposta do legado. Corrija a migração (etapa 2).");
-    else if (cfg.erpOff) set("ok", "O dia inteiro sem chamar o ERP: 0 chamadas e 0 erros. O legado foi estrangulado e pode ser desligado de vez.");
-    else set("ok", "Nenhum erro e nenhuma divergência. Siga para a próxima etapa; o ERP recebeu " + last.erpCalls + " chamadas hoje.");
+    renderMoney();
   }
+  function reset() { $("f-09").checked = false; $("f-typed").checked = false; $("vlr").value = "1.299"; render(); }
 
-  function run() { last = runDay(readCfg()); render(); }
-  function reset() {
-    last = null; stage = 0; $("f-09").checked = false;
-    FEATURES.forEach(f => { $("m-" + f).value = "LEGACY"; $("p-" + f).value = 0; });
-    $("c-mig").checked = false; $("c-new").checked = false; $("c-off").checked = false;
-    render();
-  }
-
-  const st = $("stages");
-  STAGES.forEach((s, k) => {
-    const b = document.createElement("button"); b.type = "button"; b.dataset.stage = String(k + 1); b.textContent = "etapa " + (k + 1); b.title = s.name;
-    b.addEventListener("click", () => { stage = k + 1; applyStage(stage); run(); });
-    st.append(b);
-  });
-  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
-  const manual = () => { stage = 0; last = null; render(); };
-  FEATURES.forEach(f => { $("m-" + f).addEventListener("change", manual); $("p-" + f).addEventListener("input", manual); });
-  ["c-mig", "c-new", "c-off"].forEach(id => $(id).addEventListener("change", manual));
-  $("f-09").addEventListener("change", () => { if (impl === "before" && last) last = null; render(); });
-  $("day").addEventListener("click", () => { stage = 0; run(); });
-  $("bigbang").addEventListener("click", () => { last = { bigBang: bigBang() }; render(); });
-  $("reset").addEventListener("click", reset);
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; render(); }));
+  ["f-09", "f-typed"].forEach(id => $(id).addEventListener("change", render));
+  $("vlr").addEventListener("input", renderMoney);
+  document.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => { $("vlr").value = b.dataset.v; renderMoney(); }));
+  $("reset").addEventListener("click", () => { impl = "before"; reset(); });
   reset();
 })();
 </script>
