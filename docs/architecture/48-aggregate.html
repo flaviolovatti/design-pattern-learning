@@ -547,7 +547,7 @@ estoque de FONE: reservou 2, restam 8</pre>
   <p>O <code>switch</code> sobre <code>Command</code> e sobre <code>Event</code> é exaustivo: um comando novo não compila sem uma decisão, e um evento novo não compila sem o seu efeito.
     A versão é a posição no fluxo de eventos. Ela vai de v3 para v5 num comando só, porque a remoção do Cabo produz dois eventos. É essa versão que o
     <a href="49-optimistic-offline-lock.html">Optimistic Offline Lock (49)</a> confere quando duas pessoas mexem no mesmo agregado ao mesmo tempo. E a mesma separação
-    entre <code>decide</code> e <code>apply</code> é a base do Event Sourcing (capítulo 16 do caderno de system design).</p>
+    entre <code>decide</code> e <code>apply</code> é a base do Event Sourcing (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">capítulo 16 do caderno de system design</a>).</p>
 </section>
 
 <section aria-labelledby="when-h">
@@ -579,7 +579,7 @@ estoque de FONE: reservou 2, restam 8</pre>
         <tr><td><a href="27-data-mapper.html">Data Mapper (27)</a></td><td>O mapper grava o agregado como uma unidade (pedido e linhas) e mantém o domínio livre de anotações de persistência.</td></tr>
         <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Accepted | Rejected</code> no moderno: a recusa vira valor, em vez de exceção.</td></tr>
         <tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado (software-architecture-learning, 02)</a></td><td>A decisão de antes do código: o show, o setor ou o ingresso como agregado, quais regras ficam na transação e quais viram política com compensação, registrada num ADR.</td></tr>
-        <tr><td>Saga (system design, 15)</td><td>Quando um processo atravessa vários agregados (pagar, reservar, faturar), a Saga coordena os passos e as compensações.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">Saga (system design, 15)</a></td><td>Quando um processo atravessa vários agregados (pagar, reservar, faturar), a Saga coordena os passos e as compensações.</td></tr>
       </tbody>
     </table>
   </div>

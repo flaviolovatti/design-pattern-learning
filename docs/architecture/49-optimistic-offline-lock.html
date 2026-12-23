@@ -522,7 +522,7 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
     <div class="note warn"><h3>Contenção alta</h3><p>Se dez pessoas editam o mesmo registro o dia todo, o otimista vira uma fila de conflitos. Aí vale o pessimista, dividir o registro, ou trocar "grave este estado" por comandos de delta ("estoque menos 3"), que podem ser reaplicados.</p></div>
     <div class="note bad"><h3>Quando é excesso</h3><p>Registros que só uma pessoa edita (o próprio perfil), dados só de inserção (logs, eventos) e escritas que já são deltas atômicos (<code>SET stock = stock - 3</code>) não precisam de versão.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma tela carrega, a pessoa edita por um tempo e grava o registro inteiro, e mais de uma pessoa ou processo pode fazer isso ao mesmo tempo: back-office, CMS, cadastro, configuração.</p></div>
-    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento (capítulo 21 do caderno de system design). Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
+    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento (<a href="https://flaviolovatti.github.io/system-design-learning/storage/21-mvcc-isolation.html">capítulo 21 do caderno de system design</a>). Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
   </div>
 </section>
 

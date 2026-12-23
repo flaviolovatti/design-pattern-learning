@@ -416,7 +416,7 @@ bus.onAny(OrderEvent.class, e -> say("[auditoria] %s", describe(e)));
   <h2 id="when-h">Quando não usar, e os erros comuns</h2>
   <div class="notes">
     <div class="note bad"><h3>Lapsed listener</h3><p>O sujeito guarda uma referência forte para cada observador. Tela fechada sem cancelar continua viva e recebendo: na demo, 1.000 observadores e 1.000 entregas inúteis. <code>Subscription</code> como <code>AutoCloseable</code> resolve com try-with-resources.</p></div>
-    <div class="note bad"><h3>Assíncrono em memória perde eventos</h3><p>Se o processo cair entre o commit do pagamento e a entrega, o e-mail nunca sai. Para efeitos que não podem se perder, grave o evento na mesma transação (outbox) e entregue por fila: é o exemplo 14 do caderno de system design.</p></div>
+    <div class="note bad"><h3>Assíncrono em memória perde eventos</h3><p>Se o processo cair entre o commit do pagamento e a entrega, o e-mail nunca sai. Para efeitos que não podem se perder, grave o evento na mesma transação (outbox) e entregue por fila: é o <a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">exemplo 14 do caderno de system design</a>.</p></div>
     <div class="note warn"><h3>Fluxo invisível</h3><p>Ninguém lê <code>pay()</code> e descobre que ele dispara antifraude. Depurar vira caçar assinantes. Dê nome a cada assinatura (o <code>name</code> do <code>subscribe</code>) e exponha a lista.</p></div>
     <div class="note warn"><h3>Cascata e reentrância</h3><p>Observador que publica outro evento que dispara outro observador: ordem imprevisível, risco de loop. Se a reação faz parte da regra de negócio (o pagamento <em>exige</em> reservar estoque), uma chamada direta é mais honesta.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Reações secundárias, de times diferentes, que podem falhar ou atrasar sem invalidar o fato principal.</p></div>
@@ -431,9 +431,9 @@ bus.onAny(OrderEvent.class, e -> say("[auditoria] %s", describe(e)));
       <thead><tr><th>Pattern</th><th>Quem conhece quem</th><th>Onde roda</th><th>Diferença principal</th></tr></thead>
       <tbody>
         <tr class="us"><td>Observer</td><td>Observadores conhecem o sujeito (para assinar); o sujeito só conhece a interface.</td><td>Mesmo processo.</td><td>Notificação direta, geralmente síncrona.</td></tr>
-        <tr><td>Pub/Sub</td><td>Ninguém se conhece: os dois lados só conhecem o tópico no broker.</td><td>Entre processos (Kafka, SNS, Redis).</td><td>Durável, com fan-out, filtros e retries. Exemplo 80 do caderno de system design.</td></tr>
+        <tr><td>Pub/Sub</td><td>Ninguém se conhece: os dois lados só conhecem o tópico no broker.</td><td>Entre processos (Kafka, SNS, Redis).</td><td>Durável, com fan-out, filtros e retries. <a href="https://flaviolovatti.github.io/system-design-learning/messaging/80-pubsub.html">Exemplo 80 do caderno de system design</a>.</td></tr>
         <tr><td>Mediator</td><td>Todos conhecem o mediador, que conhece todos.</td><td>Mesmo processo.</td><td>O mediador <em>coordena</em> (decide quem faz o quê); o sujeito só <em>avisa</em>.</td></tr>
-        <tr><td>Event Sourcing</td><td>—</td><td>Persistência.</td><td>Os eventos são a fonte da verdade do estado, não só notificações. Exemplo 16 do caderno de system design.</td></tr>
+        <tr><td>Event Sourcing</td><td>—</td><td>Persistência.</td><td>Os eventos são a fonte da verdade do estado, não só notificações. <a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">Exemplo 16 do caderno de system design</a>.</td></tr>
         <tr><td>Callback</td><td>Quem chama passa uma função para ser chamada uma vez.</td><td>Mesmo processo.</td><td>Um observador, uma resposta. Observer é o callback com lista e assinatura.</td></tr>
         <tr><td><a href="../ui/56-mvvm.html">MVP e MVVM (56)</a></td><td>O ViewModel é um sujeito observável: as regiões da tela se inscrevem e recebem o estado novo a cada mudança.</td></tr>
         <tr><td><a href="../ui/57-store-reducer.html">Store e reducer (57)</a></td><td>O Store avisa os inscritos depois de cada ação; o Observer é o canal, o reducer decide o estado.</td></tr>
@@ -575,7 +575,7 @@ bus.onAny(OrderEvent.class, e -> say("[auditoria] %s", describe(e)));
       <p class="pit"><b>Erro comum:</b> aumentar o heap.</p></details>
     <details><summary>Um time novo quer reagir ao pagamento, mas mora em outro serviço. Observer serve?</summary>
       <p>Não entre processos. Aí a ideia vira Pub/Sub: o serviço de pedidos publica num tópico (Kafka, SNS) e o outro serviço assina. Ganha durabilidade e retry; perde a simplicidade de uma chamada de método.</p>
-      <p class="fu"><b>Follow-up:</b> "E o contrato do evento?" Passa a ser API pública: precisa de esquema versionado e compatibilidade (exemplo 81 do caderno de system design).</p>
+      <p class="fu"><b>Follow-up:</b> "E o contrato do evento?" Passa a ser API pública: precisa de esquema versionado e compatibilidade (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/81-schema-registry.html">exemplo 81 do caderno de system design</a>).</p>
       <p class="pit"><b>Erro comum:</b> publicar a entidade inteira como evento, e quebrar o consumidor a cada campo renomeado.</p></details>
   </div>
 </section>

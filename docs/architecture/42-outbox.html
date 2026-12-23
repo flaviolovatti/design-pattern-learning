@@ -494,7 +494,7 @@ O único órfão é o P-1150, e ele não sumiu: está na dead letter com o motiv
   </div>
   <p>Durante a queda do broker, o relay tenta uma vez por rodada e para, sem gastar as tentativas das outras linhas. Os pedidos continuam sendo aceitos, e o outbox cresce até 70 linhas.
     Quando o broker volta, o atraso máximo foi de 39 s, e nada se perdeu. O <code>start(ScheduledExecutorService, ...)</code> agenda o relay em produção; a demo chama <code>step(t)</code> com um relógio simulado,
-    para os números se repetirem. O backoff aqui é o mínimo. Retry com jitter, circuit breaker e backpressure estão nos capítulos 06, 08 e 32 do caderno de system design.</p>
+    para os números se repetirem. O backoff aqui é o mínimo. Retry com jitter, circuit breaker e backpressure estão nos capítulos <a href="https://flaviolovatti.github.io/system-design-learning/resilience/06-circuit-breaker.html">06</a>, <a href="https://flaviolovatti.github.io/system-design-learning/resilience/08-retry-backoff.html">08</a> e <a href="https://flaviolovatti.github.io/system-design-learning/resilience/32-backpressure-load-shedding.html">32</a> do caderno de system design.</p>
   <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Desenho</th><th>Órfãos</th><th>Fantasmas</th><th>Baixas em dobro</th><th>Broker fora do ar</th><th>Mensagem que o broker recusa</th></tr></thead>
@@ -516,9 +516,9 @@ O único órfão é o P-1150, e ele não sumiu: está na dead letter com o motiv
     <div class="note warn"><h3>Atraso</h3><p>O evento sai quando o relay roda, e não no commit. No cenário 4, o atraso chegou a 39 s com o broker fora. Um poller frequente pesa no banco; um poller espaçado atrasa o evento.</p></div>
     <div class="note warn"><h3>A tabela cresce</h3><p>Cada evento vira uma linha. É preciso limpar as linhas <code>ENVIADO</code> (um job, ou partições por dia) e indexar <code>(status, seq)</code>, senão o <code>SELECT</code> do relay fica mais lento a cada dia.</p></div>
     <div class="note warn"><h3>Mais de um relay</h3><p>Duas instâncias lendo as mesmas linhas publicam em dobro e embaralham a ordem. As saídas são <code>SELECT ... FOR UPDATE SKIP LOCKED</code>, uma lease com um relay ativo, ou um relay por faixa de agregados.</p></div>
-    <div class="note warn"><h3>Pelo menos uma vez, sempre</h3><p>O outbox não entrega exatamente uma vez. O efeito único vem do consumidor idempotente, e o tema completo (exactly-once) está no capítulo 14 do caderno de system design.</p></div>
+    <div class="note warn"><h3>Pelo menos uma vez, sempre</h3><p>O outbox não entrega exatamente uma vez. O efeito único vem do consumidor idempotente, e o tema completo (exactly-once) está no <a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">capítulo 14 do caderno de system design</a>.</p></div>
     <div class="note bad"><h3>Quando é excesso</h3><p>Num monolito com um banco só, o "evento" pode ser uma chamada na mesma transação, sem broker. E eventos cuja perda é aceitável (métricas, analytics, aquecer cache) podem ser publicados direto.</p></div>
-    <div class="note ok"><h3>Poller ou CDC</h3><p>Em vez de consultar a tabela, um conector de CDC como o Debezium lê o log de transações do banco (WAL, binlog) e publica as linhas do outbox, sem polling e com pouco atraso. O custo é mais infraestrutura. CDC está no capítulo 38 do caderno de system design.</p></div>
+    <div class="note ok"><h3>Poller ou CDC</h3><p>Em vez de consultar a tabela, um conector de CDC como o Debezium lê o log de transações do banco (WAL, binlog) e publica as linhas do outbox, sem polling e com pouco atraso. O custo é mais infraestrutura. CDC está no <a href="https://flaviolovatti.github.io/system-design-learning/dataprocessing/38-change-data-capture.html">capítulo 38 do caderno de system design</a>.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma mudança no banco precisa avisar outro serviço, e o aviso não pode se perder: pagamento, estoque, nota fiscal. O outbox é a base da Saga (15) e do CQRS / Event Sourcing (16), também no caderno de system design.</p></div>
   </div>
 </section>

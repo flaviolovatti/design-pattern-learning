@@ -466,7 +466,7 @@ Lazy&lt;String&gt; pool = Lazy.of(() -> "pool de 10 conexões");
         <tr><td>Service Locator</td><td>Um registro global de onde se busca qualquer dependência</td><td>Generaliza o problema do <code>getInstance()</code> para todas as dependências. Considerado anti-pattern frente a DI.</td></tr>
         <tr><td>Multiton / registry</td><td>Uma instância por chave (por tenant, por região)</td><td>Singleton com um <code>Map</code>. Mesmos cuidados de concorrência (<code>computeIfAbsent</code>).</td></tr>
         <tr><td>Flyweight</td><td>Instâncias compartilhadas para valores iguais</td><td>Muitas instâncias, uma por valor, imutáveis. <code>Integer.valueOf</code>, o cache de <code>Money</code> no <a href="06-factory-method.html">06</a>.</td></tr>
-        <tr><td>Object pool</td><td>Um conjunto limitado de instâncias reaproveitadas</td><td>O pool costuma ser único; os objetos dele, não. O exemplo 69 do caderno de system design.</td></tr>
+        <tr><td>Object pool</td><td>Um conjunto limitado de instâncias reaproveitadas</td><td>O pool costuma ser único; os objetos dele, não. O <a href="https://flaviolovatti.github.io/system-design-learning/traffic/69-connection-pooling.html">exemplo 69 do caderno de system design</a>.</td></tr>
       </tbody>
     </table>
   </div>
@@ -505,7 +505,7 @@ Lazy&lt;String&gt; pool = Lazy.of(() -> "pool de 10 conexões");
       <p><b>Problema:</b> um job agendado (fechar faturas à meia-noite) roda em cada uma das 6 réplicas do serviço.</p>
       <p><b>Escolha:</b> antes de rodar, cada réplica tenta pegar um lock numa tabela ou no Redis; só quem pega executa, com prazo máximo de posse.</p>
       <p><b>Por quê:</b> nenhum singleton de JVM resolve isso: cada réplica tem o seu.</p>
-      <p><b>Trade-off:</b> se o job demora mais que o prazo do lock, outra réplica pega o lock e roda em paralelo; o prazo precisa ser maior que a execução mais lenta (exemplo 12 do system design).</p></div>
+      <p><b>Trade-off:</b> se o job demora mais que o prazo do lock, outra réplica pega o lock e roda em paralelo; o prazo precisa ser maior que a execução mais lenta (<a href="https://flaviolovatti.github.io/system-design-learning/partitioning/12-distributed-lock.html">exemplo 12 do system design</a>).</p></div>
     <div class="case"><span class="who">Kubernetes · leader election</span><h3>Uma réplica ativa por vez</h3>
       <p><b>Problema:</b> controladores e consumidores que só podem ter um ativo, mas precisam de outro pronto para assumir.</p>
       <p><b>Escolha:</b> as réplicas disputam um objeto <code>Lease</code>; quem o renova é o líder, e as outras esperam.</p>

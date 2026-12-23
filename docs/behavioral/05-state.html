@@ -483,8 +483,8 @@ button.solid { background: var(--fg); border-color: var(--fg); color: var(--surf
         <tr><td><a href="01-strategy.html">Strategy</a></td><td>Mesma estrutura (contexto + interface + implementações), intenção oposta: em Strategy quem troca é o cliente, de fora, e as estratégias não se conhecem. Em State quem troca é o próprio objeto, e cada estado sabe o próximo.</td></tr>
         <tr><td><a href="04-command.html">Command</a></td><td>Os eventos do pacote <code>modern</code> (<code>Pay</code>, <code>Ship</code>, <code>Cancel</code>) são comandos como dado. Guardar o log deles e reaplicar com <code>next</code> reconstrói o estado.</td></tr>
         <tr><td><a href="02-observer.html">Observer</a></td><td>O <code>onTransition</code> do contexto é o gancho para publicar "pedido enviado" para e-mail, SMS e analytics.</td></tr>
-        <tr><td>Saga</td><td>Uma máquina de estados distribuída: cada passo é uma transação local, e a compensação é a transição de volta (o 15 do caderno de system design).</td></tr>
-        <tr><td>Workflow engines</td><td>Temporal, Camunda, AWS Step Functions: a máquina de estados persistida, com timers e retomada após crash (o 82 do caderno de system design).</td></tr>
+        <tr><td>Saga</td><td>Uma máquina de estados distribuída: cada passo é uma transação local, e a compensação é a transição de volta (o <a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">15 do caderno de system design</a>).</td></tr>
+        <tr><td>Workflow engines</td><td>Temporal, Camunda, AWS Step Functions: a máquina de estados persistida, com timers e retomada após crash (o <a href="https://flaviolovatti.github.io/system-design-learning/messaging/82-durable-execution.html">82 do caderno de system design</a>).</td></tr>
         <tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/connectivity/11-state-machine.html">Máquina de estados e ACL de status por banco (software-architecture-learning, 11)</a></td><td>Estados com pouco comportamento e muitas transições, numa tabela num enum. As mensagens de cada banco chegam fora de ordem, e a máquina aplica, ignora a atrasada ou manda a contradição para análise.</td></tr>
       </tbody>
     </table>
@@ -523,7 +523,7 @@ button.solid { background: var(--fg); border-color: var(--fg); color: var(--surf
     <div class="case"><span class="who">AWS Step Functions · Temporal</span><h3>A máquina de estados persistida e durável</h3>
       <p><b>Problema:</b> processos de dias (pagamento, envio, devolução) que precisam sobreviver a deploys e esperar por eventos externos.</p>
       <p><b>Escolha:</b> o motor guarda o estado atual e o histórico, executa a próxima etapa, espera por timers ou sinais e retoma depois de uma queda.</p>
-      <p><b>Por quê:</b> a transição deixa de ser um método no objeto e passa a ser um passo registrado (exemplo 82 do system design).</p>
+      <p><b>Por quê:</b> a transição deixa de ser um método no objeto e passa a ser um passo registrado (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/82-durable-execution.html">exemplo 82 do system design</a>).</p>
       <p><b>Trade-off:</b> no Step Functions, o tipo Standard dura até um ano e executa cada passo uma vez; o Express é mais barato e rápido, mas dura até 5 minutos e é "pelo menos uma vez".</p></div>
     <div class="case"><span class="who">XState · statecharts</span><h3>O diagrama é o código</h3>
       <p><b>Problema:</b> telas com estados combinados (carregando, erro, editando, salvando) que viram uma pilha de booleanos.</p>
