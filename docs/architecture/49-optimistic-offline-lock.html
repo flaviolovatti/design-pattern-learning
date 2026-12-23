@@ -548,7 +548,7 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
 <section aria-labelledby="mkt-h">
   <span class="eyebrow">Mercado</span>
   <h2 id="mkt-h">Como o mercado usa</h2>
-  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O caderno de arquitetura (SA, exemplo 02) mostra o <code>@Version</code> dentro do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
+  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado do software-architecture-learning (02)</a> conta esses conflitos para escolher a fronteira do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
     <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>

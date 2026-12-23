@@ -578,6 +578,7 @@ estoque de FONE: reservou 2, restam 8</pre>
         <tr><td><a href="30-service-layer.html">Service Layer (30)</a></td><td>Com agregado, o serviço de aplicação fica fino: carrega, chama a raiz, grava. Sem agregado, as regras vão para o serviço, e o modelo fica anêmico.</td></tr>
         <tr><td><a href="27-data-mapper.html">Data Mapper (27)</a></td><td>O mapper grava o agregado como uma unidade (pedido e linhas) e mantém o domínio livre de anotações de persistência.</td></tr>
         <tr><td><a href="../idioms/40-result.html">Result (40)</a></td><td><code>Accepted | Rejected</code> no moderno: a recusa vira valor, em vez de exceção.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado (software-architecture-learning, 02)</a></td><td>A decisão de antes do código: o show, o setor ou o ingresso como agregado, quais regras ficam na transação e quais viram política com compensação, registrada num ADR.</td></tr>
         <tr><td>Saga (system design, 15)</td><td>Quando um processo atravessa vários agregados (pagar, reservar, faturar), a Saga coordena os passos e as compensações.</td></tr>
       </tbody>
     </table>
@@ -587,7 +588,7 @@ estoque de FONE: reservou 2, restam 8</pre>
 <section aria-labelledby="mkt-h">
   <span class="eyebrow">Mercado</span>
   <h2 id="mkt-h">Como o mercado usa</h2>
-  <p>Agregados são o centro do DDD tático, e o caderno de arquitetura (SA, exemplo 02) trata as fontes clássicas: Vernon, <code>@Version</code>, <code>AbstractAggregateRoot</code> e event sourcing. Aqui o foco é o que o mercado usa para manter a fronteira de pé no código: regras de arquitetura que proíbem referências por objeto, mapeamento que trata as linhas como parte do pedido, versão que sobe na raiz e restrições no banco para as regras que nenhum agregado vê.</p>
+  <p>Agregados são o centro do DDD tático, e o <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado do software-architecture-learning (02)</a> trata a pergunta que vem antes do código: onde traçar a fronteira, medindo três candidatas sob a mesma carga. Aqui o foco é o que o mercado usa para manter a fronteira de pé no código: regras de arquitetura que proíbem referências por objeto, mapeamento que trata as linhas como parte do pedido, versão que sobe na raiz e restrições no banco para as regras que nenhum agregado vê.</p>
     <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
