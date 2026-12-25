@@ -638,6 +638,7 @@ ResponseEntity&lt;?&gt; put(<span class="k">@PathVariable</span> String sku,
       <p class="hint">A tela de Bruno recebe 412 com os valores atuais e decide (merge ou recarregar), em vez de apagar o preço de Ana. O job de reajuste sobe a versão: telas abertas antes dele também conflitam, em vez de gravar o preço antigo por cima.</p>
     </div>
   </div>
+  <p>Aqui fica o mecanismo: a versão no WHERE e a política para o conflito. O contrato HTTP por inteiro (comparação forte e fraca de ETags, o 304 do GET condicional, quando responder 412 e quando 428, e o erro no formato Problem Details) está no <a href="https://flaviolovatti.github.io/api-design-learning/rest/01-recursos-rest.html">Design de recursos REST do api-design-learning (01)</a>.</p>
 </section>
 
 <section aria-labelledby="prod-h">
