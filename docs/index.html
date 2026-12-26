@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caderno de Design Patterns</title>
+<meta name="description" content="Caderno de design patterns em Java: 57 padrões (GoF, arquitetura, princípios, idiomas modernos, concorrência, API, DSL, integração e UI), cada um com código antes e depois, demo executável e página com simulador.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,8 +63,6 @@ li[hidden] { display: none; }
 .three div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .three b { font-family: var(--font-mono); font-size: 0.85rem; }
 .three span { color: var(--muted); font-size: 0.9rem; }
-.next { display: flex; flex-wrap: wrap; gap: 8px; }
-.next span { font-size: 0.85rem; border: 1px dashed var(--line); border-radius: 999px; padding: 3px 12px; color: var(--muted); }
 header a { color: var(--violet); }
 </style>
 
@@ -162,13 +161,6 @@ header a { color: var(--violet); }
       <li data-g="ui"><a class="item g-ui" href="ui/57-store-reducer.html"><span class="num">57</span><span class="name">Store e reducer (Flux e Redux)</span><span class="tag">UI</span><span class="desc">Lista de tarefas: a lista mutável com ids repetidos, um Store genérico com reducer puro, e ações seladas com middleware, desfazer e refazer e um registro que refaz o estado do zero, mesmo depois de desfazer.</span><span class="pkg">src/main/java/designpatterns/ui/store</span></a></li>
     </ol>
   </section>
-
-  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="next-h">
-    <h2 id="next-h">Próximos lotes</h2>
-    <div class="next">
-      <span>Estudos de caso</span>
-    </div>
-  </section>
 </main>
 <script>
 (() => {
@@ -187,4 +179,5 @@ header a { color: var(--violet); }
   if (buttons.some(b => b.dataset.g === h && h)) apply(h);
 })();
 </script>
+</body>
 </html>
