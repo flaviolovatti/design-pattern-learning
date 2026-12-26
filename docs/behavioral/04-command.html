@@ -437,14 +437,14 @@ aplicar Delete(0, "Oi") em "Olá mundo": conflito: o texto mudou</pre>
       </tbody>
     </table>
   </div>
-  <p>Daqui para edição colaborativa é um passo: dois usuários geram <code>Edit</code>s concorrentes, e as posições precisam ser transformadas uma contra a outra (Operational Transformation) ou trocadas por identificadores estáveis (CRDT). É o assunto do <a href="https://flaviolovatti.github.io/system-design-learning/casestudies/52-collaborative-editing.html">52 do caderno de system design</a>. E um log de comandos aplicados, gravado como fonte da verdade, é a ideia de event sourcing (o 16 de lá).</p>
+  <p>Daqui para edição colaborativa é um passo: dois usuários geram <code>Edit</code>s concorrentes, e as posições precisam ser transformadas uma contra a outra (Operational Transformation) ou trocadas por identificadores estáveis (CRDT). É o assunto do <a href="https://flaviolovatti.github.io/system-design-learning/casestudies/52-collaborative-editing.html">Edição colaborativa (system-design-learning, 52)</a>. E um log de comandos aplicados, gravado como fonte da verdade, é a ideia de event sourcing (o 16 de lá).</p>
 </section>
 
 <section aria-labelledby="when-h">
   <span class="eyebrow">Trade-offs</span>
   <h2 id="when-h">Quando não usar, e os erros comuns</h2>
   <div class="notes">
-    <div class="note warn"><h3>Efeitos externos não se desfazem</h3><p>Um comando que mandou e-mail ou cobrou cartão não tem <code>undo()</code> de verdade. O que existe é uma <em>compensação</em> (outro e-mail, um estorno). Em sistemas distribuídos isso vira Saga (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">15 do caderno de system design</a>).</p></div>
+    <div class="note warn"><h3>Efeitos externos não se desfazem</h3><p>Um comando que mandou e-mail ou cobrou cartão não tem <code>undo()</code> de verdade. O que existe é uma <em>compensação</em> (outro e-mail, um estorno). Em sistemas distribuídos isso vira <a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">Saga (system-design-learning, 15)</a>.</p></div>
     <div class="note warn"><h3>Undo que depende do estado atual</h3><p>Um <code>undo()</code> que só funciona se o documento estiver exatamente como depois do <code>execute()</code> quebra se alguém mexer no meio. Por isso o <code>Delete</code> moderno carrega o texto e confere antes de apagar.</p></div>
     <div class="note warn"><h3>Histórico sem limite</h3><p>Mesmo com deltas, uma sessão longa acumula. O <code>History</code> descarta o mais antigo acima de <code>limit</code>; editores reais também fecham grupos por tempo e por movimento do cursor (<code>seal()</code>).</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Você precisa de pelo menos um entre: desfazer, repetir, enfileirar, agendar, registrar ou mandar a operação para outro lugar. Se só precisa chamar um método, chame o método.</p></div>
@@ -483,7 +483,7 @@ aplicar Delete(0, "Oi") em "Olá mundo": conflito: o texto mudou</pre>
         <tr><td>IDEs</td><td>Command palette do IntelliJ (<code>AnAction</code>) e do VS Code</td><td>Toda ação tem id, rótulo e atalho configurável</td></tr>
         <tr><td>Front-end</td><td>Actions do Redux</td><td>Comando como dado: log, replay, time-travel debugging</td></tr>
         <tr><td>Git</td><td>Cada commit</td><td><code>revert</code> é aplicar o inverso; <code>cherry-pick</code> é reaplicar em outro lugar</td></tr>
-        <tr><td>Bancos de dados</td><td>Registros do WAL / redo log</td><td>Recuperação após crash reaplicando o log (<a href="https://flaviolovatti.github.io/system-design-learning/storage/88-wal-aries-recovery.html">88 do caderno de system design</a>)</td></tr>
+        <tr><td>Bancos de dados</td><td>Registros do WAL / redo log</td><td>Recuperação após crash reaplicando o log (<a href="https://flaviolovatti.github.io/system-design-learning/storage/88-wal-aries-recovery.html">WAL e recuperação ARIES (system-design-learning, 88)</a>)</td></tr>
         <tr><td>Back-end</td><td>Jobs em fila, command bus (Axon, MediatR)</td><td>Retry, idempotência, auditoria de quem pediu o quê</td></tr>
       </tbody>
     </table>
@@ -565,11 +565,11 @@ aplicar Delete(0, "Oi") em "Olá mundo": conflito: o texto mudou</pre>
   <span class="eyebrow">Operação</span>
   <h2 id="prod-h">Em produção</h2>
   <div class="notes">
-    <div class="note"><h3>Comando que vai para fila precisa de idempotência</h3><p>Toda fila entrega de novo em algum momento. Um id no comando, conferido antes de executar, transforma "pelo menos uma vez" em "efeito uma vez" (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">exemplo 14 do system design</a>).</p></div>
+    <div class="note"><h3>Comando que vai para fila precisa de idempotência</h3><p>Toda fila entrega de novo em algum momento. Um id no comando, conferido antes de executar, transforma "pelo menos uma vez" em "efeito uma vez" (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/14-exactly-once.html">Exactly-once em mensageria (system-design-learning, 14)</a>).</p></div>
     <div class="note"><h3>Versione o formato</h3><p>Comandos gravados vivem mais que o deploy que os criou. Campos novos com valor padrão, nunca renomear; ou um campo de versão e um tradutor para os antigos.</p></div>
     <div class="note"><h3>Guarde quem pediu</h3><p>Usuário, origem e horário dentro do comando dão auditoria de graça: o log de comandos responde "quem cancelou este pedido?" sem cruzar logs de aplicação.</p></div>
-    <div class="note"><h3>Undo de efeito externo é compensação</h3><p>Estorno, e-mail de correção, cancelamento na transportadora: cada um é outro comando, com suas próprias falhas. Planeje como Saga (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">exemplo 15 do system design</a>), não como <code>undo()</code>.</p></div>
-    <div class="note"><h3>Fila morta para comandos que nunca passam</h3><p>Um comando com dado inválido falha em todas as tentativas. Depois do limite, ele vai para uma fila separada com o erro, em vez de travar os outros (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/13-dead-letter-queue.html">exemplo 13 do system design</a>).</p></div>
+    <div class="note"><h3>Undo de efeito externo é compensação</h3><p>Estorno, e-mail de correção, cancelamento na transportadora: cada um é outro comando, com suas próprias falhas. Planeje como <a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">Saga (system-design-learning, 15)</a>, não como <code>undo()</code>.</p></div>
+    <div class="note"><h3>Fila morta para comandos que nunca passam</h3><p>Um comando com dado inválido falha em todas as tentativas. Depois do limite, ele vai para uma fila separada com o erro, em vez de travar os outros (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/13-dead-letter-queue.html">Fila com dead-letter queue (system-design-learning, 13)</a>).</p></div>
   </div>
 </section>
 
@@ -590,7 +590,7 @@ aplicar Delete(0, "Oi") em "Olá mundo": conflito: o texto mudou</pre>
     <h3 class="iv-group">Follow-ups do entrevistador</h3>
     <details><summary>Dois usuários editam o mesmo documento e o undo de um apagou o texto do outro. O que faltou?</summary>
       <p>O undo assumiu que o documento estava como depois do seu <code>execute()</code>. Com edição concorrente, as posições mudaram. O <code>Delete</code> do pacote <code>modern</code> carrega o texto e confere antes de apagar; editores colaborativos vão além e transformam as operações (OT) ou usam CRDTs.</p>
-      <p class="fu"><b>Follow-up:</b> "E o undo é por usuário ou global?" Por usuário: cada um desfaz as próprias operações, transformadas pelas dos outros (<a href="https://flaviolovatti.github.io/system-design-learning/casestudies/52-collaborative-editing.html">exemplo 52 do system design</a>).</p>
+      <p class="fu"><b>Follow-up:</b> "E o undo é por usuário ou global?" Por usuário: cada um desfaz as próprias operações, transformadas pelas dos outros (<a href="https://flaviolovatti.github.io/system-design-learning/casestudies/52-collaborative-editing.html">Edição colaborativa (system-design-learning, 52)</a>).</p>
       <p class="pit"><b>Erro comum:</b> um histórico global compartilhado, em que o Ctrl+Z de um desfaz o trabalho do outro.</p></details>
     <details><summary>O job de reprocessamento rodou duas vezes depois de um deploy, e o cliente foi cobrado em dobro. Como evitar?</summary>
       <p>O worker caiu depois de cobrar e antes de marcar o job como concluído; no restart, o job foi entregue de novo. A cobrança precisa de uma chave de idempotência que o gateway reconheça, e o handler confere se aquele comando já produziu efeito.</p>

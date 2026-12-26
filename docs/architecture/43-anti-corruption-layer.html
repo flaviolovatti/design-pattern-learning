@@ -135,7 +135,7 @@
   <p class="lede">A camada anticorrupção (Evans, cap. 14) é uma fronteira de tradução entre o seu modelo e o de um sistema que você não controla. Do lado de lá ficam "08", "1.299,00" e
     <code>ddMMyy</code>; do lado de cá, <code>Order</code>, <code>Money</code> e <code>OrderStatus</code>, e um lugar só sabe converter um no outro, nos dois sentidos, inclusive os erros.
     O exemplo é o sistema de pedidos de uma loja que precisa conviver com um ERP de 20 anos. Como trocar esse ERP aos poucos é outro assunto, o
-    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig do software-architecture-learning (05)</a>.</p>
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (software-architecture-learning, 05)</a>.</p>
 </header>
 
 <section aria-labelledby="sim-h">
@@ -532,7 +532,7 @@ O switch sobre o selado é exaustivo: sem o caso Rejected, não compila. Não h�
     <div class="note warn"><h3>Custo da tradução</h3><p>O ACL é código que precisa acompanhar as duas pontas. Cada campo novo no ERP é uma decisão: traduzir, ignorar ou recusar. Sem testes do tradutor, ele vira o novo legado.</p></div>
     <div class="note warn"><h3>Recusar tem dono</h3><p>Uma quarentena que ninguém olha é um "else" com mais passos. Cada recusa precisa de alerta e de alguém que corrija a origem; senão o pedido some do relatório em silêncio, só que de outro jeito.</p></div>
     <div class="note warn"><h3>Não é a migração</h3><p>O ACL protege o modelo enquanto os dois sistemas convivem. Trocar o ERP aos poucos (roteador, sombra, canário, desligar) é o
-      <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig do software-architecture-learning (05)</a>, que costuma usar um ACL atrás da fachada.</p></div>
+      <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (software-architecture-learning, 05)</a>, que costuma usar um ACL atrás da fachada.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Um sistema de fora com vocabulário próprio (códigos, formatos, conceitos que você não tem), que você não pode mudar e com que vai conviver por anos.</p></div>
     <div class="note ok"><h3>Um lugar para mudar</h3><p>Quando o ERP inventa o "10", a mudança é uma linha no mapa do tradutor e um teste. Nenhuma tela, nenhum relatório.</p></div>
   </div>
@@ -557,10 +557,10 @@ O switch sobre o selado é exaustivo: sem o caso Rejected, não compila. Não h�
     </table>
   </div>
   <p>A decisão por trás do código e a migração moram no software-architecture-learning: o ACL como relação entre contextos, ao lado de Conformist e Open Host Service, no
-    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/03-bounded-contexts.html">DDD estratégico (03)</a>; a troca do legado aos poucos no
-    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (05)</a>; a mesma ideia dentro do código no
-    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/22-branch-by-abstraction.html">Branch by Abstraction (22)</a>; e o novo e o velho respondendo juntos, com as respostas
-    comparadas, no <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/23-parallel-run.html">Parallel Run (23)</a>.</p>
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/03-bounded-contexts.html">DDD estratégico: contextos e ACL (software-architecture-learning, 03)</a>; a troca do legado aos poucos no
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (software-architecture-learning, 05)</a>; a mesma ideia dentro do código no
+    <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/22-branch-by-abstraction.html">Branch by Abstraction: trocar um cálculo sem branch longo (software-architecture-learning, 22)</a>; e o novo e o velho respondendo juntos, com as respostas
+    comparadas, no <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/23-parallel-run.html">Parallel run: o motor novo calcula ao lado do legado até o corte (software-architecture-learning, 23)</a>.</p>
 </section>
 
 <section aria-labelledby="mkt-h">

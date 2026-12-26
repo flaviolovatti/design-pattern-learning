@@ -522,7 +522,7 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
     <div class="note warn"><h3>Contenção alta</h3><p>Se dez pessoas editam o mesmo registro o dia todo, o otimista vira uma fila de conflitos. Aí vale o pessimista, dividir o registro, ou trocar "grave este estado" por comandos de delta ("estoque menos 3"), que podem ser reaplicados.</p></div>
     <div class="note bad"><h3>Quando é excesso</h3><p>Registros que só uma pessoa edita (o próprio perfil), dados só de inserção (logs, eventos) e escritas que já são deltas atômicos (<code>SET stock = stock - 3</code>) não precisam de versão.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma tela carrega, a pessoa edita por um tempo e grava o registro inteiro, e mais de uma pessoa ou processo pode fazer isso ao mesmo tempo: back-office, CMS, cadastro, configuração.</p></div>
-    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento (<a href="https://flaviolovatti.github.io/system-design-learning/storage/21-mvcc-isolation.html">capítulo 21 do caderno de system design</a>). Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
+    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento, no <a href="https://flaviolovatti.github.io/system-design-learning/storage/21-mvcc-isolation.html">MVCC e níveis de isolamento (system-design-learning, 21)</a>. Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
   </div>
 </section>
 
@@ -548,7 +548,7 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
 <section aria-labelledby="mkt-h">
   <span class="eyebrow">Mercado</span>
   <h2 id="mkt-h">Como o mercado usa</h2>
-  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado do software-architecture-learning (02)</a> conta esses conflitos para escolher a fronteira do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
+  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado (software-architecture-learning, 02)</a> conta esses conflitos para escolher a fronteira do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
     <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
@@ -638,7 +638,7 @@ ResponseEntity&lt;?&gt; put(<span class="k">@PathVariable</span> String sku,
       <p class="hint">A tela de Bruno recebe 412 com os valores atuais e decide (merge ou recarregar), em vez de apagar o preço de Ana. O job de reajuste sobe a versão: telas abertas antes dele também conflitam, em vez de gravar o preço antigo por cima.</p>
     </div>
   </div>
-  <p>Aqui fica o mecanismo: a versão no WHERE e a política para o conflito. O contrato HTTP por inteiro (comparação forte e fraca de ETags, o 304 do GET condicional, quando responder 412 e quando 428, e o erro no formato Problem Details) está no <a href="https://flaviolovatti.github.io/api-design-learning/rest/01-recursos-rest.html">Design de recursos REST do api-design-learning (01)</a>.</p>
+  <p>Aqui fica o mecanismo: a versão no WHERE e a política para o conflito. O contrato HTTP por inteiro (comparação forte e fraca de ETags, o 304 do GET condicional, quando responder 412 e quando 428, e o erro no formato Problem Details) está no <a href="https://flaviolovatti.github.io/api-design-learning/rest/01-recursos-rest.html">Design de recursos REST (api-design-learning, 01)</a>.</p>
 </section>
 
 <section aria-labelledby="prod-h">

@@ -473,7 +473,7 @@ virtual threads sem limite        315.000       45.000
         <tr><td><a href="../architecture/41-domain-events.html">Domain Events (41)</a> e <a href="../architecture/42-outbox.html">Outbox (42)</a></td><td>Os eventos do pedido são o que o checkout produz; o Outbox dá a eles uma fila durável.</td></tr>
         <tr><td><a href="45-completable-future.html">CompletableFuture (45)</a></td><td>Quando o produtor precisa da resposta, a fila de mão única não basta: entra a composição de futuros.</td></tr>
         <tr><td><a href="46-immutability.html">Imutabilidade (46)</a></td><td>O <code>Job</code> é um record imutável: atravessar a fila de uma thread para outra sem cópia e sem trava é seguro por isso.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/system-design-learning/resilience/32-backpressure-load-shedding.html">Backpressure e Load Shedding (system-design-learning, 32)</a></td><td>A fila limitada vista no servidor inteiro: throughput contra goodput, a lei de Little para o tamanho da fila, descarte por criticidade e o produtor que desacelera.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/system-design-learning/resilience/32-backpressure-load-shedding.html">Backpressure e load shedding (system-design-learning, 32)</a></td><td>A fila limitada vista no servidor inteiro: throughput contra goodput, a lei de Little para o tamanho da fila, descarte por criticidade e o produtor que desacelera.</td></tr>
       </tbody>
     </table>
   </div>

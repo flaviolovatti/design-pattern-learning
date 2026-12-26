@@ -415,7 +415,7 @@
         <tr><td>JDK</td><td><code>RoundingMode</code> (enum)</td><td><code>BigDecimal.setScale</code></td></tr>
         <tr><td>Spring</td><td><code>PasswordEncoder</code>, <code>ResourceLoader</code>, <code>TaskExecutor</code></td><td>Escolha por bean e perfil</td></tr>
         <tr><td>Spring</td><td>Injeção de <code>List&lt;Interface&gt;</code> ou <code>Map&lt;String, Interface&gt;</code></td><td>O registro de estratégias pronto, com o nome do bean como chave</td></tr>
-        <tr><td>Resilience</td><td>Algoritmos de load balancing, backoff, eviction de cache</td><td>Os exemplos <a href="https://flaviolovatti.github.io/system-design-learning/traffic/05-load-balancer.html">05</a>, <a href="https://flaviolovatti.github.io/system-design-learning/resilience/08-retry-backoff.html">08</a> e <a href="https://flaviolovatti.github.io/system-design-learning/caching/09-lru-cache.html">09</a> do caderno de system design</td></tr>
+        <tr><td>Resilience</td><td>Algoritmos de load balancing, backoff, eviction de cache</td><td><a href="https://flaviolovatti.github.io/system-design-learning/traffic/05-load-balancer.html">Load balancer (system-design-learning, 05)</a>, <a href="https://flaviolovatti.github.io/system-design-learning/resilience/08-retry-backoff.html">Retry com backoff (system-design-learning, 08)</a> e <a href="https://flaviolovatti.github.io/system-design-learning/caching/09-lru-cache.html">Cache LRU (system-design-learning, 09)</a></td></tr>
       </tbody>
     </table>
   </div>
@@ -513,7 +513,7 @@
     <div class="note"><h3>Sem estado, ou uma por requisição</h3><p>Beans do Spring são singletons: uma estratégia com campo mutável vira condição de corrida entre requisições. Mantenha-as sem estado, e passe tudo pelo parâmetro (o <code>Parcel</code>).</p></div>
     <div class="note"><h3>Nenhuma estratégia atende: e agora?</h3><p>Defina o caso vazio de propósito: erro claro para o cliente, ou uma estratégia padrão explícita. Uma lista vazia que vira "frete R$ 0,00" é o bug mais caro deste pattern.</p></div>
     <div class="note"><h3>Métrica por estratégia</h3><p>Estratégias que chamam fora (a API da transportadora) têm latência e erro próprios. Meça com o <code>id()</code> como tag, e proteja cada uma com timeout: uma transportadora lenta não pode atrasar a cotação das outras.</p></div>
-    <div class="note"><h3>Ligar sem deploy é outro problema</h3><p><code>@ConditionalOnProperty</code> decide na subida. Para ativar uma modalidade às 18h da Black Friday, a seleção precisa consultar uma feature flag a cada chamada, como no <a href="https://flaviolovatti.github.io/system-design-learning/resilience/57-progressive-delivery.html">exemplo 57 do caderno de system design</a>.</p></div>
+    <div class="note"><h3>Ligar sem deploy é outro problema</h3><p><code>@ConditionalOnProperty</code> decide na subida. Para ativar uma modalidade às 18h da Black Friday, a seleção precisa consultar uma feature flag a cada chamada, como no <a href="https://flaviolovatti.github.io/system-design-learning/resilience/57-progressive-delivery.html">Canary, feature flags e deploy progressivo (system-design-learning, 57)</a>.</p></div>
   </div>
 </section>
 

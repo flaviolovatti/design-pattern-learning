@@ -454,7 +454,7 @@ v1.lines().get(0) == v2.lines().get(0)   <span class="c">// false: notebooks mud
         <tr><td><a href="../creational/09-prototype.html">Prototype</a></td><td>Os dois copiam o estado. Prototype copia para criar um objeto novo e independente; Memento copia para voltar o mesmo objeto a um estado anterior, e esconde a cópia de todo mundo.</td></tr>
         <tr><td><a href="05-state.html">State</a></td><td>Com o estado modelado como dados (o pacote <code>modern</code> do 05), o estado atual já é um memento: guarde o valor.</td></tr>
         <tr><td>Iterator</td><td>Um iterador que precisa voltar a uma posição pode guardar um memento da posição, sem expor a estrutura que percorre.</td></tr>
-        <tr><td>Event sourcing</td><td>Snapshots periódicos são mementos do agregado, e os eventos entre eles são comandos (o <a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">16 do caderno de system design</a>).</td></tr>
+        <tr><td>Event sourcing</td><td>Snapshots periódicos são mementos do agregado, e os eventos entre eles são comandos (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/16-cqrs-event-sourcing.html">CQRS e event sourcing (system-design-learning, 16)</a>).</td></tr>
         <tr><td><a href="../ui/57-store-reducer.html">Store e reducer (57)</a></td><td>Com estado imutável, o histórico guarda os próprios estados e desfazer é mover um ponteiro, sem memento à parte.</td></tr>
       </tbody>
     </table>

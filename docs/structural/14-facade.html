@@ -312,7 +312,7 @@ w.mailer().send(email, "Pedido confirmado, rastreio " + tracking);</pre>
         <text x="110" y="355" class="t-small">e-mail falhou → não desfaz a venda: registra "agendado para nova tentativa" e devolve "ok …"</text>
       </svg>
     </div>
-    <figcaption>Três tipos de falha, três respostas: antes de cobrar é recusa normal; depois de cobrar é compensação em ordem inversa; no e-mail é nova tentativa. Essa decisão é regra de negócio, e agora mora num lugar só. É a mesma ideia da saga orquestrada (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">exemplo 15 do caderno de system design</a>), dentro de um processo.</figcaption>
+    <figcaption>Três tipos de falha, três respostas: antes de cobrar é recusa normal; depois de cobrar é compensação em ordem inversa; no e-mail é nova tentativa. Essa decisão é regra de negócio, e agora mora num lugar só. É a mesma ideia da saga orquestrada (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">Saga (system-design-learning, 15)</a>), dentro de um processo.</figcaption>
   </figure>
 </section>
 
@@ -437,7 +437,7 @@ SEFAZ de volta → Placed[tracking=BR984338, invoice=NFE-19990]</pre>
         <tr class="us"><td>Facade</td><td>Interface nova, mais simples, para um conjunto de subsistemas.</td><td>Vários.</td><td>Os subsistemas não sabem que a fachada existe.</td></tr>
         <tr><td><a href="11-adapter.html">Adapter</a></td><td>Fazer uma interface existente caber num contrato que já existe.</td><td>Normalmente um.</td><td>O cliente conhece o alvo; o adaptado não sabe de nada.</td></tr>
         <tr><td>Mediator</td><td>Coordenar colegas que conversam entre si através dele.</td><td>Vários.</td><td>Os colegas conhecem o mediador e o chamam; a comunicação é nos dois sentidos.</td></tr>
-        <tr><td>API gateway / BFF</td><td>Fachada na borda da rede, para vários serviços (<a href="https://flaviolovatti.github.io/system-design-learning/traffic/93-api-gateway.html">exemplo 93 do caderno de system design</a>).</td><td>Vários serviços.</td><td>Mesma ideia, com rede, autenticação e agregação de respostas.</td></tr>
+        <tr><td>API gateway / BFF</td><td>Fachada na borda da rede, para vários serviços (<a href="https://flaviolovatti.github.io/system-design-learning/traffic/93-api-gateway.html">API gateway e BFF (system-design-learning, 93)</a>).</td><td>Vários serviços.</td><td>Mesma ideia, com rede, autenticação e agregação de respostas.</td></tr>
         <tr><td>Application service (DDD / hexagonal)</td><td>Um caso de uso que orquestra domínio e portas.</td><td>Vários.</td><td>É a fachada da camada de aplicação, com nome de caso de uso.</td></tr>
       </tbody>
     </table>
@@ -477,11 +477,11 @@ SEFAZ de volta → Placed[tracking=BR984338, invoice=NFE-19990]</pre>
       <p><b>Problema:</b> app, site e televendas repetem estoque, cobrança, etiqueta, nota e e-mail, cada um com uma ordem e um tratamento de falha.</p>
       <p><b>Escolha:</b> um <code>CheckoutService.placeOrder</code> que orquestra os subsistemas, com transação local e compensações explícitas.</p>
       <p><b>Por quê:</b> é o <code>CheckoutFacade</code>: a regra "e-mail não desfaz venda" fica num lugar só.</p>
-      <p><b>Trade-off:</b> com subsistemas remotos, a compensação em memória não é suficiente; o progresso precisa ser persistido, o que leva a saga com log ou execução durável (exemplos <a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">15</a> e <a href="https://flaviolovatti.github.io/system-design-learning/messaging/82-durable-execution.html">82</a> do system design).</p></div>
+      <p><b>Trade-off:</b> com subsistemas remotos, a compensação em memória não é suficiente; o progresso precisa ser persistido, o que leva a saga com log ou execução durável (<a href="https://flaviolovatti.github.io/system-design-learning/messaging/15-saga.html">Saga (system-design-learning, 15)</a> e <a href="https://flaviolovatti.github.io/system-design-learning/messaging/82-durable-execution.html">Execução durável (estilo Temporal) (system-design-learning, 82)</a>).</p></div>
     <div class="case"><span class="who">API gateway · BFF</span><h3>A fachada na borda da rede</h3>
       <p><b>Problema:</b> o app precisa de dados de cinco serviços para montar uma tela, e cada ida à rede no celular custa caro.</p>
       <p><b>Escolha:</b> um backend for frontend agrega as chamadas, adapta o formato e expõe um endpoint por tela.</p>
-      <p><b>Por quê:</b> uma chamada do app no lugar de cinco, como o <code>placeOrder</code> no lugar de cinco subsistemas (<a href="https://flaviolovatti.github.io/system-design-learning/traffic/93-api-gateway.html">exemplo 93 do system design</a>).</p>
+      <p><b>Por quê:</b> uma chamada do app no lugar de cinco, como o <code>placeOrder</code> no lugar de cinco subsistemas (<a href="https://flaviolovatti.github.io/system-design-learning/traffic/93-api-gateway.html">API gateway e BFF (system-design-learning, 93)</a>).</p>
       <p><b>Trade-off:</b> o BFF tende a acumular regra de negócio; quando isso acontece, ele vira a fachada-God object da primeira nota.</p></div>
   </div>
 </section>
@@ -544,7 +544,7 @@ SEFAZ de volta → Placed[tracking=BR984338, invoice=NFE-19990]</pre>
   <span class="eyebrow">Operação</span>
   <h2 id="prod-h">Em produção</h2>
   <div class="notes">
-    <div class="note"><h3>Um span por subsistema</h3><p>Trace a operação da fachada com um span filho por subsistema. Quando o checkout fica lento, o trace mostra em segundos se foi a nota fiscal ou a etiqueta (<a href="https://flaviolovatti.github.io/system-design-learning/observability/56-distributed-tracing.html">exemplo 56 do system design</a>).</p></div>
+    <div class="note"><h3>Um span por subsistema</h3><p>Trace a operação da fachada com um span filho por subsistema. Quando o checkout fica lento, o trace mostra em segundos se foi a nota fiscal ou a etiqueta (<a href="https://flaviolovatti.github.io/system-design-learning/observability/56-distributed-tracing.html">Tracing distribuído (system-design-learning, 56)</a>).</p></div>
     <div class="note"><h3>Classifique cada passo</h3><p>Para cada subsistema, escreva: é local ou remoto, desfaz como, e o que acontece se falhar. A tabela vira a especificação da fachada e o roteiro dos testes.</p></div>
     <div class="note"><h3>Compensação idempotente</h3><p>O estorno pode ser chamado de novo num retry. Use a mesma chave de idempotência e confira o estado antes de compensar.</p></div>
     <div class="note"><h3>Reconciliação para o que caiu no meio</h3><p>Um job periódico procura pedidos com cobrança e sem conclusão, e decide: concluir ou estornar. Sem ele, a queda do processo deixa clientes cobrados sem pedido.</p></div>

@@ -535,7 +535,7 @@ PED-2 e PED-3 não foram auditados</pre>
       <p><b>Problema:</b> abrir conexão com o banco custa caro, mas o código precisa chamar <code>close()</code>.</p>
       <p><b>Escolha:</b> o pool entrega um proxy da conexão; <code>close()</code> devolve a conexão ao pool e desfaz o estado alterado (autocommit, isolamento).</p>
       <p><b>Por quê:</b> referência inteligente: o cliente usa a interface normal e o proxy cuida do ciclo de vida.</p>
-      <p><b>Trade-off:</b> quem não chama <code>close()</code> vaza a conexão do pool, e o erro aparece como timeout em outra requisição (<a href="https://flaviolovatti.github.io/system-design-learning/traffic/69-connection-pooling.html">exemplo 69 do system design</a>).</p></div>
+      <p><b>Trade-off:</b> quem não chama <code>close()</code> vaza a conexão do pool, e o erro aparece como timeout em outra requisição (<a href="https://flaviolovatti.github.io/system-design-learning/traffic/69-connection-pooling.html">Connection pooling e head-of-line blocking (system-design-learning, 69)</a>).</p></div>
     <div class="case"><span class="who">OpenFeign · Retrofit</span><h3>Interface anotada, chamada pela rede</h3>
       <p><b>Problema:</b> escrever clientes HTTP para dezenas de endpoints internos.</p>
       <p><b>Escolha:</b> declarar a interface com anotações; a biblioteca gera um <code>java.lang.reflect.Proxy</code> que monta a requisição.</p>
@@ -628,7 +628,7 @@ PED-2 e PED-3 não foram auditados</pre>
       <p class="pit"><b>Erro comum:</b> serializar a entidade JPA direto na resposta.</p></details>
     <details><summary>Um serviço lento derrubou o seu, que só faz chamadas Feign para ele. Como o proxy contribuiu?</summary>
       <p>Cada chamada ficou presa até o <code>readTimeout</code> padrão, de um minuto. As threads do servidor se esgotaram esperando, e requisições que nem dependiam do serviço lento pararam.</p>
-      <p class="fu"><b>Follow-up:</b> "Além do timeout?" Bulkhead (limite de chamadas simultâneas por dependência) e circuit breaker, como nos exemplos <a href="https://flaviolovatti.github.io/system-design-learning/resilience/06-circuit-breaker.html">06</a> e <a href="https://flaviolovatti.github.io/system-design-learning/resilience/07-bulkhead.html">07</a> do system design.</p>
+      <p class="fu"><b>Follow-up:</b> "Além do timeout?" Bulkhead (limite de chamadas simultâneas por dependência) e circuit breaker, como em <a href="https://flaviolovatti.github.io/system-design-learning/resilience/06-circuit-breaker.html">Circuit breaker (system-design-learning, 06)</a> e <a href="https://flaviolovatti.github.io/system-design-learning/resilience/07-bulkhead.html">Bulkhead (system-design-learning, 07)</a>.</p>
       <p class="pit"><b>Erro comum:</b> aumentar o pool de threads do servidor.</p></details>
   </div>
 </section>
