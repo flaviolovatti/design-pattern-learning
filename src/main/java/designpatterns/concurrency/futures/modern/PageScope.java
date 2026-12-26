@@ -18,7 +18,8 @@ import java.util.function.LongSupplier;
  *   <li>a opcional tem prazo e, se estourar, é cancelada e vira {@code Degraded};</li>
  *   <li>{@code close()} cancela o que sobrou e espera: nenhuma subtarefa sobrevive ao bloco.</li>
  * </ul>
- * Com o StructuredTaskScope (ainda preview) o mesmo bloco seria {@code new StructuredTaskScope.ShutdownOnFailure()}.
+ * Com o StructuredTaskScope o mesmo bloco seria {@code new StructuredTaskScope.ShutdownOnFailure()} no JDK 21 (preview,
+ * JEP 453) e {@code StructuredTaskScope.open()} no JDK 25, onde a API foi redesenhada (JEP 505) e o ShutdownOnFailure saiu.
  */
 public final class PageScope implements AutoCloseable {
 

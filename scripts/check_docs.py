@@ -5,14 +5,16 @@ Uso, a partir da raiz do repositório:
 
     python3 scripts/check_docs.py          # conferências estáticas
     python3 scripts/check_docs.py --run    # também compila e compara as saídas das demos
-    python3 scripts/check_docs.py --siblings   # também confere os links para os outros quatro cadernos e para a
+    python3 scripts/check_docs.py --siblings   # também confere os links para os outros cinco cadernos e para a
                                                # trilha (flaviolovatti.github.io), se estiverem clonados ao lado deste
 
 Uma referência a um exemplo de outro caderno escrita só em texto, sem link, é erro.
 Com --siblings, o link para um exemplo de outro caderno deve dizer "Título do Launcher (repo, NN)"; senão, é aviso.
 Erros fazem o script terminar com código 1. Avisos só são listados.
-O mesmo arquivo serve aos cinco cadernos (design-pattern-learning, software-architecture-learning,
-system-design-learning, api-design-learning e security-learning): a configuração é escolhida pelo pacote do Launcher.
+O mesmo arquivo serve aos seis cadernos (design-pattern-learning, software-architecture-learning,
+system-design-learning, api-design-learning, security-learning e modern-java-learning): a configuração é escolhida
+pelo pacote do Launcher. javac e java vêm de $JAVA_HOME, se definido; flags extras da JVM das demos, de
+.mvn/jvm-demo.flags, se existir (o mesmo arquivo que scripts/run_all.sh lê).
 """
 import glob
 import html
@@ -30,17 +32,21 @@ if '--root' in sys.argv:
 DOCS = os.path.join(ROOT, 'docs')
 SRC = os.path.join(ROOT, 'src', 'main', 'java')
 
-# Cinco cadernos: design-pattern-learning, software-architecture-learning, system-design-learning, api-design-learning e security-learning.
+# Seis cadernos: design-pattern-learning, software-architecture-learning, system-design-learning, api-design-learning,
+# security-learning e modern-java-learning.
 # nav:      "all" = cada página lista todos os exemplos, na ordem do Launcher; "dir" = só os do próprio grupo.
 # index:    "filter" = itens <li data-g> com botões de filtro e contagens; "cards" = cartões por seção.
 # caderno:  as páginas usam docs/assets/caderno.css.
 # volatile: demos cuja saída muda a cada execução (medem tempo ou memória de verdade).
+# javac:    flags extras do javac (opcional).
 CONFIG = {
     'security': dict(nav='all', index='cards', caderno=True, volatile=set()),
     'designpatterns': dict(nav='all', index='filter', caderno=True, volatile={'02', '03', '09', '12', '16'}),
     'softwarearchitecture': dict(nav='all', index='cards', caderno=True, volatile=set()),
     'systemdesign': dict(nav='dir', index='filter', caderno=False, volatile={'31'}),
     'apidesign': dict(nav='all', index='cards', caderno=True, volatile=set()),
+    'modernjava': dict(nav='all', index='cards', caderno=True, volatile=set(),
+                       javac=['--release', '25', '--enable-preview', '--add-modules', 'jdk.incubator.vector']),
 }
 
 errors, warnings = [], []
@@ -222,13 +228,19 @@ def check_links():
 
 
 PAGES = 'https://flaviolovatti.github.io/'
-REPOS = ('design-pattern-learning', 'software-architecture-learning', 'system-design-learning', 'api-design-learning', 'security-learning')
+REPOS = ('design-pattern-learning', 'software-architecture-learning', 'system-design-learning', 'api-design-learning',
+         'security-learning', 'modern-java-learning')
 TRAIL = 'flaviolovatti.github.io'
 
 
-def find_sibling(name):
+def sibling_bases():
+    # ao lado deste repositório, um nível acima, na home e em ~/Downloads
     home = os.path.expanduser('~')
-    for base in (os.path.dirname(ROOT), os.path.dirname(os.path.dirname(ROOT)), home):
+    return (os.path.dirname(ROOT), os.path.dirname(os.path.dirname(ROOT)), home, os.path.join(home, 'Downloads'))
+
+
+def find_sibling(name):
+    for base in sibling_bases():
         for cand in (os.path.join(base, name), os.path.join(base, name, name)):
             if os.path.isfile(os.path.join(cand, 'docs', 'index.html')):
                 return cand
@@ -257,8 +269,7 @@ def check_sibling_links():
             if '/' in path:
                 continue
             if 'trail' not in found:
-                found['trail'] = next((c for c in (os.path.join(b, TRAIL) for b in (os.path.dirname(ROOT),
-                                       os.path.dirname(os.path.dirname(ROOT)), os.path.expanduser('~')))
+                found['trail'] = next((c for c in (os.path.join(b, TRAIL) for b in sibling_bases())
                                        if os.path.isfile(os.path.join(c, 'index.html'))), None)
                 if not found['trail']:
                     warn('--siblings', '%s não encontrado ao lado deste repositório; links para a trilha não conferidos' % TRAIL)
@@ -299,9 +310,11 @@ OTHER_NAMES = {
     'software-architecture-learning': r'software-architecture-learning|caderno de arquitetura',
     'system-design-learning': r'system-design-learning|(?:caderno de )?system design',
     'api-design-learning': r'api-design-learning|caderno de (?:design de )?api',
+    'modern-java-learning': r'modern-java-learning|caderno de java moderno',
 }
 SELF_REPO = {'designpatterns': 'design-pattern-learning', 'softwarearchitecture': 'software-architecture-learning',
-             'systemdesign': 'system-design-learning', 'apidesign': 'api-design-learning', 'security': 'security-learning'}
+             'systemdesign': 'system-design-learning', 'apidesign': 'api-design-learning', 'security': 'security-learning',
+             'modernjava': 'modern-java-learning'}
 
 
 def check_text_references(package):
@@ -439,13 +452,24 @@ def check_regions(examples):
                     name.group(1), diff[0][:70] if diff else 'linhas faltando ou fora de ordem'))
 
 
-def compile_classes():
+def jdk_tool(name):
+    home = os.environ.get('JAVA_HOME')
+    return os.path.join(home, 'bin', name) if home else name
+
+
+def demo_flags():
+    path = os.path.join(ROOT, '.mvn', 'jvm-demo.flags')
+    return read(path).split() if os.path.isfile(path) else []
+
+
+def compile_classes(cfg):
     out = tempfile.mkdtemp(prefix='check-docs-')
     files = glob.glob(os.path.join(SRC, '**', '*.java'), recursive=True)
     lst = os.path.join(out, 'files.txt')
     with open(lst, 'w') as f:
         f.write('\n'.join(files))
-    r = subprocess.run(['javac', '-nowarn', '-encoding', 'UTF-8', '-d', os.path.join(out, 'classes'), '@' + lst],
+    r = subprocess.run([jdk_tool('javac'), '-nowarn', '-encoding', 'UTF-8'] + cfg.get('javac', [])
+                       + ['-d', os.path.join(out, 'classes'), '@' + lst],
                        capture_output=True, text=True)
     if r.returncode != 0:
         shutil.rmtree(out)
@@ -459,7 +483,7 @@ def contiguous(block, output):
 
 
 def check_outputs(cfg, package, examples):
-    out = compile_classes()
+    out = compile_classes(cfg)
     try:
         for e in examples:
             page = os.path.join(DOCS, e['doc'])
@@ -473,7 +497,7 @@ def check_outputs(cfg, package, examples):
             if e['num'] in cfg['volatile']:
                 warn(rel(page), 'saída não comparada: a demo mede tempo ou memória de verdade')
                 continue
-            r = subprocess.run(['java', '-cp', os.path.join(out, 'classes'), package + '.Launcher', e['num']],
+            r = subprocess.run([jdk_tool('java')] + demo_flags() + ['-cp', os.path.join(out, 'classes'), package + '.Launcher', e['num']],
                                capture_output=True, text=True, timeout=300, cwd=ROOT, env=dict(os.environ, LC_ALL='C.UTF-8'))
             if r.returncode != 0:
                 err(rel(page), 'a demo %s terminou com erro: %s' % (e['num'], (r.stderr.strip().split('\n') or [''])[0][:120]))

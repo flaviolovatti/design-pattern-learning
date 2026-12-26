@@ -446,7 +446,7 @@ Frete travado
   <h2 id="modern-h">Threads virtuais e um escopo: código bloqueante de novo, sem órfãs</h2>
   <p>O <code>CompletableFuture</code> existe, em boa parte, porque bloquear uma thread de plataforma era caro. Com threads virtuais (Java 21), bloquear custa quase nada:
     dá para escrever a página como no "antes", com <code>get()</code> direto, e pôr as subtarefas dentro de um escopo que é dono delas. O
-    <code>StructuredTaskScope</code> faz exatamente isso, mas no Java 21 ainda é preview (JEP 453); a demo usa um <code>PageScope</code> escrito à mão, sem preview.</p>
+    <code>StructuredTaskScope</code> faz exatamente isso, mas no Java 21 ainda é preview (JEP 453); a demo usa um <code>PageScope</code> escrito à mão, sem preview. No JDK 25 a API foi redesenhada (JEP 505): o escopo abre com <code>StructuredTaskScope.open()</code>, a política de término vira um <code>Joiner</code> e o <code>ShutdownOnFailure</code> deixou de existir; a versão do 25 está em <a href="https://flaviolovatti.github.io/modern-java-learning/concorrencia/02-structured-concurrency.html">Structured concurrency e scoped values (modern-java-learning, 02)</a>.</p>
   <div class="split">
     <div class="codecol">
       <span class="file-tag">futures/modern/ProductPages.java</span>
@@ -489,7 +489,7 @@ executor.submit(() -&gt; {
     f.cancel(<span class="k">true</span>);
     <span class="k">return new</span> Degraded&lt;&gt;("sem resposta em 300 ms");
 }</pre>
-      <span class="file-tag">com --enable-preview (JEP 453), o mesmo escopo pronto</span>
+      <span class="file-tag">no JDK 21 com --enable-preview (JEP 453), o mesmo escopo pronto</span>
 <pre><span class="k">try</span> (<span class="k">var</span> scope = <span class="k">new</span> StructuredTaskScope.ShutdownOnFailure()) {
     Subtask&lt;Price&gt; price = scope.fork(() -&gt; catalog.price(sku));
     Subtask&lt;Integer&gt; stock = scope.fork(() -&gt; catalog.stock(sku));
@@ -505,7 +505,7 @@ executor.submit(() -&gt; {
         <tr><td><code>Future.get()</code></td><td>bloqueante, na ordem</td><td><code>get(timeout)</code>, por chamada</td><td>não</td><td>só se você chamar <code>cancel(true)</code> em cada uma</td><td>uma thread de plataforma por espera</td></tr>
         <tr><td><code>CompletableFuture</code></td><td>callbacks encadeados</td><td><code>orTimeout</code>, <code>completeOnTimeout</code></td><td>à mão (<code>whenComplete</code>)</td><td>não: <code>cancel(true)</code> não interrompe</td><td>nenhum, se ninguém bloquear</td></tr>
         <tr class="us"><td>Virtual threads + escopo</td><td>bloqueante, linear</td><td><code>get(timeout)</code> com prazo comum</td><td>sim</td><td>sim, via <code>Future.cancel(true)</code></td><td>quase nenhum</td></tr>
-        <tr><td><code>StructuredTaskScope</code></td><td>bloqueante, linear</td><td><code>joinUntil</code></td><td>sim (<code>ShutdownOnFailure</code>)</td><td>sim, e aparece no thread dump como árvore</td><td>quase nenhum; preview no 21</td></tr>
+        <tr><td><code>StructuredTaskScope</code></td><td>bloqueante, linear</td><td><code>joinUntil</code></td><td>sim (<code>ShutdownOnFailure</code>)</td><td>sim, e aparece no thread dump como árvore</td><td>quase nenhum; preview no 21, API nova no 25 (JEP 505)</td></tr>
         <tr><td>Reactor <code>Mono.zip</code></td><td>operadores reativos</td><td><code>timeout</code></td><td>sim</td><td>sim (cancela a assinatura)</td><td>nenhum; outra forma de pensar e depurar</td></tr>
       </tbody>
     </table>
@@ -540,6 +540,7 @@ executor.submit(() -&gt; {
         <tr><td><a href="44-producer-consumer.html">Producer-Consumer (44)</a></td><td>Todo executor é uma fila com consumidores. <code>submit</code> produz tarefas; o tamanho do pool é o limite de quantas rodam ao mesmo tempo.</td></tr>
         <tr><td><a href="46-immutability.html">Imutabilidade (46)</a></td><td>As tarefas devolvem valores imutáveis (records) em vez de escrever num estado compartilhado: a composição junta os valores sem lock.</td></tr>
         <tr><td><a href="../idioms/47-execute-around.html">Execute Around (47)</a></td><td>O <code>PageScope</code> com try-with-resources é um Execute Around: o seu bloco roda entre a abertura e um <code>close()</code> que cancela e espera, aconteça o que acontecer.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modern-java-learning/concorrencia/02-structured-concurrency.html">Structured concurrency e scoped values (modern-java-learning, 02)</a></td><td>O mesmo escopo pronto no JDK 25: falha que cancela as irmãs, corrida pela primeira resposta, prazo para o grupo e o contexto por <code>ScopedValue</code>.</td></tr>
       </tbody>
     </table>
   </div>
@@ -558,7 +559,7 @@ executor.submit(() -&gt; {
         <tr><td>Spring</td><td><code>@Async</code> devolvendo <code>CompletableFuture</code></td><td>O método roda no executor do Spring; controllers MVC também aceitam <code>CompletableFuture</code> como retorno.</td></tr>
         <tr><td>Reactor</td><td>WebFlux, <code>Mono.zip</code></td><td>O mesmo grafo da página com <code>timeout</code> e <code>onErrorResume</code>; cancelar a assinatura cancela as chamadas que faltam.</td></tr>
         <tr><td>Resilience4j</td><td><code>TimeLimiter</code></td><td>Põe prazo num <code>CompletionStage</code>, com <code>cancelRunningFuture</code> para tentar interromper a tarefa.</td></tr>
-        <tr><td>JDK 21+</td><td><code>StructuredTaskScope</code>, threads virtuais</td><td>O escopo dono das subtarefas, ainda em preview no 21; as threads virtuais já são finais (JEP 444).</td></tr>
+        <tr><td>JDK 21+</td><td><code>StructuredTaskScope</code>, threads virtuais</td><td>O escopo dono das subtarefas, em preview no 21 e redesenhado no 25 (JEP 505); as threads virtuais já são finais (JEP 444).</td></tr>
       </tbody>
     </table>
   </div>
@@ -660,11 +661,11 @@ CompletableFuture&lt;Shipping&gt; ship = CompletableFuture
 
     <h3 class="iv-group">Aprofundamento</h3>
     <details><summary><code>cancel(true)</code> num <code>CompletableFuture</code> interrompe a tarefa?</summary><p>Não. O parâmetro é ignorado: o futuro passa a estar cancelado, quem espera recebe <code>CancellationException</code>, mas a thread que calcula não sabe de nada. Para interromper, é preciso ter o <code>Future</code> do executor (<code>submit</code>) ou um cancelamento cooperativo, como o timeout do próprio cliente HTTP.</p></details>
-    <details><summary>Por que <code>allOf</code> não falha quando a primeira parte falha?</summary><p>Porque ele completa quando todas as fontes completam; só então olha se alguma falhou. Com o estoque fora aos 30 ms e o frete levando 200, o erro aparece aos 200. Para falhar rápido, registre um <code>whenComplete</code> em cada parte obrigatória que complete a página com a exceção, ou use um escopo com <code>ShutdownOnFailure</code>.</p></details>
+    <details><summary>Por que <code>allOf</code> não falha quando a primeira parte falha?</summary><p>Porque ele completa quando todas as fontes completam; só então olha se alguma falhou. Com o estoque fora aos 30 ms e o frete levando 200, o erro aparece aos 200. Para falhar rápido, registre um <code>whenComplete</code> em cada parte obrigatória que complete a página com a exceção, ou use um escopo que cancela as irmãs na primeira falha (<code>ShutdownOnFailure</code> no 21; no 25, o <code>Joiner</code> padrão de <code>StructuredTaskScope.open()</code>).</p></details>
     <details><summary>Com virtual threads, ainda preciso de <code>CompletableFuture</code>?</summary><p>Menos. Para I/O, código bloqueante em threads virtuais tem o mesmo custo e é muito mais simples de ler e depurar; o que falta é a estrutura (prazo comum, falha rápida, ninguém sobrevivendo ao bloco), que é o papel do <code>StructuredTaskScope</code>. <code>CompletableFuture</code> continua útil para APIs que já devolvem futuros, pipelines de callbacks e integração com bibliotecas assíncronas.</p></details>
     <details><summary>Como manter o id da requisição nos logs de tarefas assíncronas?</summary>
       <p>Copiando o contexto (MDC, trace) da thread que submete para a thread que executa, e limpando no fim. No Spring, um <code>TaskDecorator</code> no executor; com Micrometer, a propagação de contexto faz isso para MDC e observações.</p>
-      <p>Com virtual threads criadas por tarefa, o problema é o mesmo: <code>ThreadLocal</code> não é herdado. <code>ScopedValue</code> resolve no futuro, mas ainda é preview no Java 21.</p></details>
+      <p>Com virtual threads criadas por tarefa, o problema é o mesmo: <code>ThreadLocal</code> não é herdado. <code>ScopedValue</code> resolve: preview no Java 21, final no 25 (JEP 506).</p></details>
 
     <h3 class="iv-group">Follow-ups do entrevistador</h3>
     <details><summary>Depois de paralelizar a página com <code>supplyAsync</code>, o processamento de relatórios com parallel streams ficou lento. Por quê?</summary>

@@ -1,6 +1,6 @@
 # Caderno de Design Patterns
 
-Este é um de cinco cadernos de estudo. A [Trilha dos cadernos](https://flaviolovatti.github.io/) diz por onde começar e onde um continua o outro.
+Este é um de seis cadernos de estudo. A [Trilha dos cadernos](https://flaviolovatti.github.io/) diz por onde começar e onde um continua o outro.
 
 Design patterns implementados em Java puro, sem dependências. Cada exemplo tem:
 
@@ -15,13 +15,14 @@ Veja o [caderno publicado](https://flaviolovatti.github.io/design-pattern-learni
 
 ## Onde cada tema mora
 
-Este caderno é um de cinco, e cada um tem o seu recorte:
+Este caderno é um de seis, e cada um tem o seu recorte:
 
 - **design-pattern-learning** (este caderno): padrões dentro de um processo, isto é, como organizar classes e objetos (GoF, padrões de aplicação do Fowler, princípios, idiomas, concorrência local, cliente de API e UI).
 - [**software-architecture-learning**](https://github.com/flaviolovatti/software-architecture-learning): decisões e estrutura de um sistema e dos times (estilos, DDD, migração, testes, registros de decisão e conectividade bancária).
 - [**system-design-learning**](https://github.com/flaviolovatti/system-design-learning): o que acontece entre várias máquinas e em escala (dados, consistência, tráfego, observabilidade e estudos de caso).
 - [**api-design-learning**](https://github.com/flaviolovatti/api-design-learning): o contrato de uma API visto de fora (recursos, formatos, semântica HTTP, gRPC e GraphQL, erros e evolução).
 - [**security-learning**](https://github.com/flaviolovatti/security-learning): o que pode dar errado de propósito (identidade e tokens, identidade de workload, chaves e segredos, ameaças e cadeia de suprimentos).
+- [**modern-java-learning**](https://github.com/flaviolovatti/modern-java-learning): o que a JVM faz por baixo do código (threads, medição, coleta de lixo, startup e acesso nativo).
 
 Quando um tema aparece em mais de um caderno, ele tem uma casa, onde recebe o tratamento completo. Nos outros fica uma seção curta, com link para a casa. Os vizinhos de cada exemplo, inclusive os de outros cadernos, estão na seção *Vizinhos* de cada página.
 
@@ -51,7 +52,7 @@ As páginas são HTML estático, e os trechos de código e as saídas que elas m
 ```bash
 python3 scripts/check_docs.py              # conferências estáticas
 python3 scripts/check_docs.py --run        # também compila e compara as saídas mostradas com as das demos
-python3 scripts/check_docs.py --siblings   # também os links para os outros quatro cadernos, clonados ao lado
+python3 scripts/check_docs.py --siblings   # também os links para os outros cinco cadernos, clonados ao lado
 scripts/run_all.sh                         # roda todas as demos e falha se alguma der erro
 ```
 
