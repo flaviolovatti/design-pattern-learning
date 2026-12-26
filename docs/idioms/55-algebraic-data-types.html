@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tipos algébricos</title>
+<title>Tipos algébricos (sealed, records e switch)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,7 +105,7 @@
     <a href="../ui/57-store-reducer.html">57 Store e reducer</a>
   </nav>
   <span class="eyebrow">55 · Modernos</span>
-  <h1>Tipos algébricos: sealed, records e switch</h1>
+  <h1>Tipos algébricos (sealed, records e switch)</h1>
   <p class="lede">Um dado que é “um de poucos casos” costuma virar um campo de texto e uma cadeia de ifs. Um tipo algébrico modela esse dado como uma lista fechada de casos (o tipo soma, em Java a interface selada), cada um com os seus campos (o tipo produto, em Java o record). O compilador passa a conhecer os casos: recusa o <code>switch</code> que esquece um deles, e o construtor recusa o valor que não deveria existir. O <a href="../behavioral/22-visitor.html">Visitor (22)</a> mostra o despacho duplo dando lugar ao <code>switch</code>; aqui o foco é modelar o domínio.</p>
 </header>
 
